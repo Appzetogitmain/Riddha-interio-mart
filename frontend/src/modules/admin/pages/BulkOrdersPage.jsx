@@ -450,7 +450,7 @@ const BulkOrdersPage = () => {
       <div className="w-full">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Bulk Orders</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-800">Bulk Orders</h1>
             <p className="text-sm text-gray-500">Manage all bulk order inquiries from one place.</p>
           </div>
 

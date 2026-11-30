@@ -172,6 +172,10 @@ exports.importProducts = async (req, res, next) => {
       return res.status(400).json({ success: false, error: `Missing column(s): ${missingCols.join(', ')}. Found: ${headers.slice(0, 12).join(', ') || 'none'}. Please use the downloaded template and save as "CSV UTF-8 (Comma delimited)".` });
     }
 
+    // Sellers import only NEW products for themselves; "saveAs" decides draft vs straight to admin review.
+    const isSeller = req.user.role === 'seller';
+    const newStatus = isSeller && String(req.body?.saveAs) === 'submit' ? 'pending' : 'draft';
+
     const [categories, brands] = await Promise.all([Category.find().lean(), Brand.find().lean()]);
     const catByName = new Map(categories.map(c => [c.name.trim().toLowerCase(), c]));
 
@@ -209,6 +213,9 @@ exports.importProducts = async (req, res, next) => {
         }
 
         const existingId = sku ? skuIndex.get(sku) : null;
+        if (isSeller && existingId) {
+          throw new Error(`SKU "${sku}" already exists. Edit that product from My Products, or use a new SKU`);
+        }
         const existing = existingId ? await Product.findById(existingId) : null;
 
         const data = {};
@@ -289,12 +296,12 @@ exports.importProducts = async (req, res, next) => {
             ...data,
             ...(sku ? { sku } : {}),
             seller: req.user.id,
-            sellerType: 'Admin',
+            sellerType: isSeller ? 'Seller' : 'Admin',
             source: 'new',
             // Imported rows are saved as drafts: hidden from customers until an admin reviews
             // them and publishes (individually or in bulk) from the inventory list.
             isApproved: false,
-            approvalStatus: 'draft'
+            approvalStatus: isSeller ? newStatus : 'draft'
           });
           created++;
         }
@@ -319,8 +326,26 @@ exports.importProducts = async (req, res, next) => {
 
     res.json({
       success: true,
-      data: { total: rows.length, created, updated, failed: errors.length, errors: errors.slice(0, 200) }
+      data: { total: rows.length, created, updated, failed: errors.length, status: isSeller ? newStatus : 'draft', errors: errors.slice(0, 200) }
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/products/bulk/submit-drafts  (seller) — send draft products to admin review
+exports.submitDrafts = async (req, res, next) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(id => mongoose.Types.ObjectId.isValid(id)) : [];
+    const filter = { seller: req.user.id, approvalStatus: 'draft' };
+    if (ids.length) filter._id = { $in: ids };
+
+    const result = await Product.updateMany(filter, { $set: { approvalStatus: 'pending', isApproved: false } });
+    if (!result.modifiedCount) {
+      return res.status(400).json({ success: false, error: 'No draft products to submit.' });
+    }
+    cacheService.delPattern('products:list:*');
+    res.json({ success: true, data: { submitted: result.modifiedCount } });
   } catch (err) {
     next(err);
   }

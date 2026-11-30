@@ -23,10 +23,13 @@ const AddCategoryPage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const iconInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
+  const [bannerFile, setBannerFile] = useState(null);
 
   const [category, setCategory] = useState({
     name: '',
     image: '',
+    bannerImage: '',
     description: '',
     defaultGstRate: 18,
   });
@@ -107,6 +110,20 @@ const AddCategoryPage = () => {
     }
   };
 
+  const handleBannerUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveError('Banner image too large (max 5MB).');
+      return;
+    }
+    setSaveError('');
+    setBannerFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setCategory(prev => ({ ...prev, bannerImage: reader.result }));
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -117,6 +134,11 @@ const AddCategoryPage = () => {
       let mainImageUrl = category.image;
       if (imgFile) {
         mainImageUrl = await uploadImage(imgFile);
+      }
+
+      let bannerUrl = category.bannerImage;
+      if (bannerFile) {
+        bannerUrl = await uploadImage(bannerFile);
       }
 
       // 1.5. Upload custom icon if selected
@@ -150,6 +172,7 @@ const AddCategoryPage = () => {
         name: category.name,
         description: category.description,
         image: mainImageUrl,
+        bannerImage: bannerUrl || '',
         icon: finalIcon,
         subcategories: updatedSubcategories.filter(s => s !== null),
         attributes: formattedAttributes,
@@ -197,7 +220,7 @@ const AddCategoryPage = () => {
             <FiArrowLeft size={18} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-display font-bold text-deep-espresso truncate">Create Category</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso truncate">Create Category</h1>
             <p className="text-warm-sand text-[10px] md:text-sm font-medium tracking-tight">Define a new top-level category collection.</p>
           </div>
         </div>
@@ -588,7 +611,7 @@ const AddCategoryPage = () => {
           {/* Sidebar / Media */}
           <div className="space-y-6">
             <div className="bg-white p-6 md:p-8 rounded-3xl md:rounded-[40px] border border-soft-oatmeal shadow-sm space-y-6 md:space-y-8 sticky top-24">
-              <h3 className="text-base md:text-lg font-black text-deep-espresso border-b border-soft-oatmeal pb-4 uppercase tracking-[0.1em]">Banner Media</h3>
+              <h3 className="text-base md:text-lg font-black text-deep-espresso border-b border-soft-oatmeal pb-4 uppercase tracking-[0.1em]">Category Image</h3>
               
               <div className="space-y-6">
                 <input 
@@ -627,9 +650,35 @@ const AddCategoryPage = () => {
                 <div className="space-y-3">
                   <p className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Media Format</p>
                   <p className="px-4 py-3 bg-soft-oatmeal/10 rounded-xl text-[10px] font-medium text-warm-sand border border-soft-oatmeal/50">
-                    Supports JPG, PNG, WEBP. Recommended Aspect Ratio: 4:5
+                    Supports JPG, PNG, WEBP. Square or 4:5 card image shown on the homepage and category lists. Not used as the page banner when a banner is uploaded.
                   </p>
                 </div>
+              </div>
+
+              <div className="space-y-4 pt-2 border-t border-soft-oatmeal">
+                <h3 className="text-base font-black text-deep-espresso pt-4 uppercase tracking-[0.1em]">Page Banner (optional)</h3>
+                <input type="file" ref={bannerInputRef} onChange={handleBannerUpload} accept="image/*" className="hidden" />
+                <div onClick={() => bannerInputRef.current.click()} className="aspect-[16/3] bg-soft-oatmeal/10 rounded-2xl border-2 border-dashed border-soft-oatmeal overflow-hidden relative group cursor-pointer hover:border-warm-sand/50 transition-all">
+                  {category.bannerImage ? (
+                    <img src={category.bannerImage} alt="Banner preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-warm-sand p-2 text-center">
+                      <FiUploadCloud size={22} className="opacity-40 mb-1" />
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em]">Upload Banner</p>
+                    </div>
+                  )}
+                  {category.bannerImage && (
+                    <div className="absolute inset-0 bg-deep-espresso/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Change Banner</span>
+                    </div>
+                  )}
+                </div>
+                {category.bannerImage && (
+                  <button type="button" onClick={() => { setBannerFile(null); setCategory(prev => ({ ...prev, bannerImage: '' })); }} className="text-[10px] font-black uppercase tracking-widest text-red-400 hover:text-red-600 pl-1">Remove banner</button>
+                )}
+                <p className="px-4 py-3 bg-soft-oatmeal/10 rounded-xl text-[10px] font-medium text-warm-sand border border-soft-oatmeal/50 leading-relaxed">
+                  Shown at the top of the category page. Recommended ratio 16:3 (e.g. 1920&times;360), keep the subject centered. JPG, PNG, WEBP, max 5MB. If no banner is uploaded, the Category Image above is used instead.
+                </p>
               </div>
 
               <div className="pt-4">

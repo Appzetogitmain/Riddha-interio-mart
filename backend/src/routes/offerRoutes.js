@@ -7,7 +7,8 @@ const {
   getOffer,
   updateOffer,
   deleteOffer,
-  updateApprovalStatus
+  updateApprovalStatus,
+  getPublicOffers
 } = require('../controllers/offerController');
 const OFFER_TYPES = require('../constants/offerTypes');
 
@@ -21,6 +22,9 @@ const validate = (req, res, next) => {
   }
   next();
 };
+
+// Public: live offers for the storefront banner (must stay above the auth middleware)
+router.get('/public', getPublicOffers);
 
 // Apply auth middleware
 router.use(protect);

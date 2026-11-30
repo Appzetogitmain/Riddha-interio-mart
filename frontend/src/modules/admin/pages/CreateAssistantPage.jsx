@@ -91,7 +91,7 @@ const CreateAssistantPage = () => {
             <FiArrowLeft /> Back to Team
           </button>
           <div className="flex items-center justify-between gap-4">
-            <h1 className="text-3xl font-black text-deep-espresso tracking-tight uppercase italic">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso tracking-tight">
               {isEditing ? 'Edit' : 'Create'} <span className="text-warm-sand">Assistant</span>
             </h1>
             {!canManageTeam && (

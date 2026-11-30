@@ -189,7 +189,7 @@ const OrderDetailPage = () => {
             </button>
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl md:text-3xl font-display font-bold text-deep-espresso">
+                <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
                   ORD-{order._id.slice(-8).toUpperCase()}
                 </h1>
                 <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusColors[order.status] || 'bg-gray-100 text-gray-700'}`}>

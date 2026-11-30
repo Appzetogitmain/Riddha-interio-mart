@@ -40,7 +40,7 @@ const ManageFeaturedProducts = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-5xl font-display font-extrabold text-[#240046] tracking-tight leading-none">
+            <h1 className="text-xl md:text-2xl font-bold text-[#240046] tracking-tight leading-none">
               Featured Products
             </h1>
             <p className="subtitle mt-2">

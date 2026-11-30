@@ -23,7 +23,7 @@ const TeamManagementPage = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
-            <h1 className="text-3xl font-black text-deep-espresso tracking-tight uppercase italic flex items-center gap-3">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso tracking-tight flex items-center gap-3">
               <FiUsers className="text-warm-sand" /> Team <span className="text-warm-sand">Management</span>
             </h1>
             <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">Manage assistant roles and access permissions.</p>

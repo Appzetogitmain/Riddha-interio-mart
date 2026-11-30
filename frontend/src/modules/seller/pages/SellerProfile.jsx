@@ -287,7 +287,7 @@ const SellerProfile = () => {
                       <CheckCircle2 size={10} /> Verified
                     </span>
                   </div>
-                  <h1 className="text-2xl md:text-4xl font-semibold text-slate-900 tracking-tighter leading-none">{profileData.shopName}</h1>
+                  <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tighter leading-none">{profileData.shopName}</h1>
                   <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-slate-400 font-semibold text-[9px] md:text-[10px] uppercase tracking-widest">
                     <p className="flex items-center gap-1.5">
                        <User size={12} className="text-seller-primary" /> {profileData.fullName}

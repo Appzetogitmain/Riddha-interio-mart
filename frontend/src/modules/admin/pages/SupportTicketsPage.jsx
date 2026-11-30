@@ -183,7 +183,7 @@ const SupportTicketsPage = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-deep-espresso">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
               Support Inquiries
             </h1>
             <p className="text-warm-sand text-sm">

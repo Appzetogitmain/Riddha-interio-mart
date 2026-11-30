@@ -46,6 +46,9 @@ function getTheme(notif) {
 
 function getNavTarget(notif, isSeller, isAdmin) {
   const data = notif.data || {};
+  // Notifications created with a redirect URL always go there
+  const url = notif.link || notif.actionUrl || data.actionUrl;
+  if (url) return { label: isAdmin ? 'Review Request' : 'Open', path: url };
   switch (notif.type) {
     case 'seller_approval':
       return { label: 'View Batch History', path: '/seller/bulk-upload?tab=history' };
@@ -129,14 +132,16 @@ const NotificationDetail = ({ notif, onBack, onNavigate, isSeller, isAdmin }) =>
 };
 
 // ── Main Dropdown ──────────────────────────────────────────────────
-const NotificationDropdown = ({ isMobile = false, buttonClassName = '', viewAllPath = '' }) => {
+const NotificationDropdown = ({ isMobile = false, buttonClassName = '', viewAllPath = '', feed = null }) => {
   const [isOpen, setIsOpen]     = useState(false);
   const [selected, setSelected] = useState(null);
   const [rightOffset, setRightOffset] = useState(0);
   const dropdownRef = useRef(null);
   const buttonRef   = useRef(null);
   const navigate    = useNavigate();
-  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotification();
+  const ctx = useNotification();
+  // `feed` (admin) replaces the shared context, which is switched off for admins
+  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } = feed || ctx;
 
   const isSeller = window.location.pathname.startsWith('/seller');
   const isAdmin  = window.location.pathname.startsWith('/admin');

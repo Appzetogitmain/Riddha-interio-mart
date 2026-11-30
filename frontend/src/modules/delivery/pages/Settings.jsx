@@ -136,7 +136,7 @@ const Settings = () => {
     <PageWrapper>
       <div className="max-w-3xl mx-auto space-y-4 pb-12">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Settings</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Settings</h1>
           <p className="text-xs font-medium text-slate-500 mt-1">Customize your account preferences.</p>
         </div>
 

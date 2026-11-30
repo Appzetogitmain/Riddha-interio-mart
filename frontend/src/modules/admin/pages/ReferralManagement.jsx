@@ -120,7 +120,7 @@ const ReferralManagement = () => {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
           <div className="space-y-0.5">
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
               <FiGift className="text-[var(--color-primary)]" size={20} /> Referral System
             </h1>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Configure client viral onboarding rewards</p>
@@ -224,7 +224,7 @@ const ReferralManagement = () => {
                        
                        <button 
                          onClick={() => setActiveTab('settings')}
-                         className="relative z-10 mt-4 bg-[var(--color-primary)] text-white hover:opacity-90 font-bold text-[9px] uppercase tracking-wider py-2 px-4 rounded-lg w-full transition-all shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                         className="relative z-10 mt-4 bg-[var(--color-primary)] text-white hover:opacity-90 font-bold text-[11px] uppercase tracking-wider py-3.5 px-8 rounded-xl w-fit transition-all shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]"
                        >
                          Configure Reward Settings <FiArrowRight />
                        </button>

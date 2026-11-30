@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import OfferTag from '../components/OfferTag';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { setTrailLabel } from '../utils/navTrail';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -269,7 +270,7 @@ const ProductDetailsPage = () => {
         const dp = Number(found.discountPrice || 0);
         const basePrice = Number(found.price);
         // discountPrice is valid only if it's > 0, less than full price, and at least 50% of it (guards stale/wrong values)
-        const validDiscount = dp > 0 && dp < basePrice && dp >= basePrice * 0.5;
+        const validDiscount = dp > 0 && dp < basePrice && (dp >= basePrice * 0.5 || Boolean(found.appliedOffer));
         found._displayPrice = validDiscount ? dp : basePrice;
         found._hasDiscount = found._displayPrice < basePrice;
         if (!found.specifications) {
@@ -597,6 +598,7 @@ const ProductDetailsPage = () => {
                 </>
               )}
             </div>
+            {product.appliedOffer && <OfferTag offer={product.appliedOffer} price={product.price} discountPrice={product.discountPrice} variant="banner" className="mt-3" />}
             {displaySku && (
               <div className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mt-1">
                 SKU: {displaySku}
@@ -755,7 +757,7 @@ const ProductDetailsPage = () => {
                 categoryName={typeof product.category === 'string' ? product.category : product.category?.name || ''}
                 variant="outline"
                 size="sm"
-                label="Request a Quote"
+                label="Request a Bulk Quote"
               />
               <RequestSampleButton product={product} variant="ghost" size="sm" />
             </div>

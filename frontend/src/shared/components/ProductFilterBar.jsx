@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { EMPTY_PRODUCT_FILTERS, productFilterChips, removeProductChip } from '../utils/productListFilters';
 
 /** Shared filter panel for Product List (admin + seller). */
-const ProductFilterBar = ({ filters, onApply, categories = [], brands = [], accent = '#059669' }) => {
+const ProductFilterBar = ({ filters, onApply, categories = [], brands = [], accent = '#189D91' }) => {
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
 

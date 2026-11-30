@@ -562,7 +562,7 @@ const AddProductPage = () => {
           >
             <FiArrowLeft size={18} /> Back to Catalog
           </button>
-          <h1 className="text-2xl font-display font-bold text-deep-espresso">Add New Product</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Add New Product</h1>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-4">

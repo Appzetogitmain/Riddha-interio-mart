@@ -343,7 +343,7 @@ const HelpCenter = () => {
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-full border border-slate-100 text-slate-400 text-[10px] font-semibold uppercase tracking-widest">
                  <LifeBuoy size={14} className="text-seller-primary" /> Seller Support Center
               </div>
-              <h1 className="text-4xl md:text-5xl font-semibold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight leading-tight">
                  How can we help you <br />
                  <span className="text-[#E36666]">grow your business?</span>
               </h1>

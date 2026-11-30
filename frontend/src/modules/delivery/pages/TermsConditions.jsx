@@ -38,7 +38,7 @@ const TermsConditions = () => {
           <div className="flex items-center gap-4">
             <img src={logo} alt="Riddha Logo" className="h-14 w-auto object-contain hidden md:block" />
             <div>
-              <h1 className="text-3xl md:text-4xl font-display font-bold text-deep-espresso flex items-center gap-3">
+              <h1 className="text-xl md:text-2xl font-bold text-deep-espresso flex items-center gap-3">
                 <LuScale className="text-[#2A458A]" /> Terms & Conditions
               </h1>
               <p className="text-slate-500 mt-2 text-sm">

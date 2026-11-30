@@ -3,6 +3,14 @@ const Product = require('../models/Product');
 const OFFER_TYPES = require('../constants/offerTypes');
 const paginate = require('../utils/paginate');
 
+// A date-only end date ("2026-12-01") parses as 00:00 of that day, which made offers expire the moment
+// their last day began (a one-day offer never showed). Treat date-only values as end of that day.
+const endOfDay = (value) => {
+  const d = new Date(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) d.setUTCHours(23, 59, 59, 999);
+  return d;
+};
+
 exports.createOffer = async (req, res, next) => {
   try {
     const { type, title, description, products, startDate, endDate, discountType, discountValue, minQuantity, couponCode, usageLimit, comboPrice } = req.body;
@@ -67,7 +75,7 @@ exports.createOffer = async (req, res, next) => {
       approvalStatus: userRole === 'seller' ? 'pending' : 'approved',
       isActive: true,
       startDate: new Date(startDate),
-      endDate: new Date(endDate)
+      endDate: endOfDay(endDate)
     };
 
     // Add pricing fields based on type
@@ -95,6 +103,18 @@ exports.createOffer = async (req, res, next) => {
 
     const offer = await Offer.create(offerData);
     await offer.populate('products', 'name price images');
+
+    if (offerData.approvalStatus === 'pending') {
+      try {
+        require('../socket').notifyAdminRequest({
+          kind: 'offer',
+          title: 'New Offer Awaiting Approval',
+          message: `${req.user.shopName || req.user.fullName || 'A seller'} submitted the offer "${title}" (${type}) for approval.`,
+          actionUrl: '/admin/offers',
+          metadata: { offerId: String(offer._id) }
+        });
+      } catch (_) { /* never break the request */ }
+    }
 
     res.status(201).json({
       success: true,
@@ -190,6 +210,21 @@ exports.updateOffer = async (req, res, next) => {
       return res.status(403).json({ error: 'Not authorized to update this offer' });
     }
 
+    // What a shopper would see — used to decide whether this save really changes the offer
+    const snapshot = () => JSON.stringify({
+      title: offer.title,
+      description: offer.description || '',
+      start: offer.startDate ? new Date(offer.startDate).toISOString().slice(0, 10) : '',
+      end: offer.endDate ? new Date(offer.endDate).toISOString().slice(0, 10) : '',
+      products: (offer.products || []).map(String).sort(),
+      discountType: offer.discountType,
+      discountValue: offer.discountValue,
+      comboPrice: offer.comboPrice,
+      minQuantity: offer.minQuantity,
+      usageLimit: offer.usageLimit ?? null
+    });
+    const before = snapshot();
+
     // If products array changes, re-validate ownership for sellers
     if (products && Array.isArray(products) && products.length > 0) {
       const foundProducts = await Product.find({ _id: { $in: products } });
@@ -203,26 +238,14 @@ exports.updateOffer = async (req, res, next) => {
         }
       }
       offer.products = products;
-
-      // Reset approval status if products change (for sellers)
-      if (userRole === 'seller' && (offer.products.length !== products.length || !products.every(p => offer.products.includes(p)))) {
-        offer.approvalStatus = 'pending';
-      }
     }
 
     // Update fields
     if (title !== undefined) offer.title = title;
     if (description !== undefined) offer.description = description;
     if (startDate !== undefined) offer.startDate = new Date(startDate);
-    if (endDate !== undefined) offer.endDate = new Date(endDate);
+    if (endDate !== undefined) offer.endDate = endOfDay(endDate);
     if (isActive !== undefined) offer.isActive = isActive;
-
-    // Only update approval status if isActive is the only change (toggling)
-    if (Object.keys(req.body).filter(k => k !== 'isActive').length === 0) {
-      // Reset approval on other changes
-    } else if (userRole === 'seller' && req.body.approvalStatus === undefined) {
-      offer.approvalStatus = 'pending';
-    }
 
     // Update pricing fields based on type
     if (offer.type === 'Combo Offers') {
@@ -240,8 +263,29 @@ exports.updateOffer = async (req, res, next) => {
       }
     }
 
+    // A seller's real change (title, dates, products, discount...) needs approval again.
+    // Saving without changing anything, or just toggling active, keeps the current status.
+    if (userRole === 'seller' && snapshot() !== before) {
+      offer.approvalStatus = 'pending';
+      offer.rejectionReason = undefined;
+    }
+
     await offer.save();
     await offer.populate('products', 'name price images');
+    try { const cs = require('../services/cacheService'); cs.delPattern('products:list:*'); cs.delPattern('products:single:*'); } catch (_) { /* optional */ }
+
+    // A seller edit sends the offer back for approval -> tell admin
+    if (userRole === 'seller' && offer.approvalStatus === 'pending') {
+      try {
+        require('../socket').notifyAdminRequest({
+          kind: 'offer',
+          title: 'Offer Updated — Needs Re-approval',
+          message: `${req.user.shopName || req.user.fullName || 'A seller'} updated the offer "${offer.title}" and it needs approval again.`,
+          actionUrl: '/admin/offers',
+          metadata: { offerId: String(offer._id) }
+        });
+      } catch (_) { /* never break the update */ }
+    }
 
     res.json({
       success: true,
@@ -272,6 +316,21 @@ exports.updateApprovalStatus = async (req, res, next) => {
     if (!offer) {
       return res.status(404).json({ error: 'Offer not found' });
     }
+
+    // Tell the seller the decision (with a link to their offers page)
+    if (offer.creatorType === 'Seller' && ['approved', 'rejected'].includes(approvalStatus)) {
+      try {
+        require('../socket').notifySellerOfferReview(offer.createdBy, {
+          offerId: String(offer._id),
+          status: approvalStatus,
+          message: approvalStatus === 'approved'
+            ? `Your offer "${offer.title}" was approved and is now live for shoppers.`
+            : `Your offer "${offer.title}" was rejected.${rejectionReason ? ` Reason: ${rejectionReason}` : ''}`
+        });
+      } catch (_) { /* never break the approval */ }
+    }
+
+    try { const cs = require('../services/cacheService'); cs.delPattern('products:list:*'); cs.delPattern('products:single:*'); } catch (_) { /* optional */ }
 
     res.json({
       success: true,
@@ -304,6 +363,50 @@ exports.deleteOffer = async (req, res, next) => {
       success: true,
       message: 'Offer deleted successfully'
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Live offers for the storefront banner (public): approved, active and inside their date range.
+//          Covers offers created by sellers AND admin; pending/rejected/expired offers never appear.
+// @route   GET /api/offers/public
+exports.getPublicOffers = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const offers = await Offer.find({
+      isActive: true,
+      approvalStatus: 'approved',
+      startDate: { $lte: now },
+      endDate: { $gte: now }
+    })
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .populate({ path: 'products', select: 'images isActive approvalStatus', options: { limit: 6 } })
+      .lean();
+
+    const data = offers
+      .map((o) => {
+        const live = (o.products || []).filter((p) => p && p.isActive !== false && (!p.approvalStatus || String(p.approvalStatus).toLowerCase() === 'approved'));
+        if (!live.length) return null; // nothing for a shopper to open
+        return {
+          _id: o._id,
+          type: o.type,
+          title: o.title,
+          description: o.description || '',
+          discountType: o.discountType,
+          discountValue: o.discountValue,
+          comboPrice: o.comboPrice,
+          minQuantity: o.minQuantity,
+          couponCode: o.type === 'Coupon' ? o.couponCode : undefined,
+          endDate: o.endDate,
+          creatorType: o.creatorType,
+          image: live.map((p) => (p.images || [])[0]).find(Boolean) || ''
+        };
+      })
+      .filter(Boolean);
+
+    res.status(200).json({ success: true, count: data.length, data });
   } catch (err) {
     next(err);
   }

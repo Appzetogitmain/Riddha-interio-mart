@@ -138,7 +138,7 @@ const SellerReviews = () => {
     <div className="w-full space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
           Reviews & <span className="text-seller-primary font-bold">Ratings</span>
         </h1>
         <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest mt-1">Monitor your premium brand reputation</p>

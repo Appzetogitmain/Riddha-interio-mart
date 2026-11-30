@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import api from '../../../shared/utils/api';
 import { connectSocket } from '../../../shared/utils/socket';
 import PageWrapper from '../components/PageWrapper';
+import { CsvUploadTab, DraftsTab } from '../components/SellerCsvImport';
 
 const statusColors = {
   pending:  { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',  dot: 'bg-amber-500'  },
@@ -131,9 +132,11 @@ const BatchCard = ({ batch }) => {
 const BulkProductUpload = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState(
-    new URLSearchParams(location.search).get('tab') === 'history' ? 'history' : 'submit'
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    return ['upload', 'drafts', 'submit', 'history'].includes(tab) ? tab : 'upload';
+  });
+  const [drafts, setDrafts] = useState([]);
   const [pendingProducts, setPendingProducts] = useState([]);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [loadingProducts, setLoadingProducts] = useState(false);
@@ -146,6 +149,7 @@ const BulkProductUpload = () => {
     try {
       const res = await api.get('/products/my-products');
       const all = res.data.data || [];
+      setDrafts(all.filter(p => p.approvalStatus === 'draft'));
       const eligible = all.filter(p => p.approvalStatus === 'pending' && !p.batchId);
       setPendingProducts(eligible);
       setSelectedIds(new Set(eligible.map(p => p._id)));
@@ -224,15 +228,17 @@ const BulkProductUpload = () => {
 
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Batch Submission</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Bulk Upload</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Submit your pending products to admin for approval in one go.
+            Upload products with a CSV, review your drafts, then submit them to admin for approval in one go.
           </p>
         </div>
 
         {/* Tabs */}
         <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
           {[
+            { key: 'upload',  label: 'CSV Upload',    badge: 0                      },
+            { key: 'drafts',  label: 'Drafts',        badge: drafts.length          },
             { key: 'submit',  label: 'Submit Batch',  badge: pendingProducts.length },
             { key: 'history', label: 'Batch History', badge: batches.length         },
           ].map(tab => (
@@ -260,6 +266,20 @@ const BulkProductUpload = () => {
         </div>
 
         <AnimatePresence mode="wait">
+          {/* ── CSV Upload Tab ── */}
+          {activeTab === 'upload' && (
+            <motion.div key="upload" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+              <CsvUploadTab onImported={fetchPending} onOpenDrafts={() => setActiveTab('drafts')} />
+            </motion.div>
+          )}
+
+          {/* ── Drafts Tab ── */}
+          {activeTab === 'drafts' && (
+            <motion.div key="drafts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+              <DraftsTab drafts={drafts} loading={loadingProducts} onChanged={fetchPending} onGoToUpload={() => setActiveTab('upload')} />
+            </motion.div>
+          )}
+
           {/* ── Submit Batch Tab ── */}
           {activeTab === 'submit' && (
             <motion.div

@@ -9,9 +9,14 @@ import {
 } from "react-icons/fi";
 import NotificationDropdown from "../../../shared/components/NotificationDropdown";
 import { useRBAC } from "../data/RBACContext";
+import { useUser } from "../../user/data/UserContext";
+import useAdminRequestFeed from "../hooks/useAdminRequestFeed";
 import AiAssistantWidget from "../../user/components/AiAssistantWidget";
 
 const AdminLayoutContent = () => {
+  const { user: adminUser } = useUser();
+  // The shared user notification context is off for admins, so the bell uses the admin feed
+  const adminFeed = useAdminRequestFeed(adminUser?.token);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { role } = useRBAC();
@@ -74,7 +79,7 @@ const AdminLayoutContent = () => {
                   {role === "admin" ? "Super Admin" : "Assistant"}
                 </span>
               </div>
-              <h2 className="text-sm font-black text-slate-800 tracking-tight mt-1 leading-none">
+              <h2 className="text-2xl md:text-4xl font-bold text-slate-800 tracking-tight mt-1 leading-none">
                 Riddha Interior Mart
               </h2>
             </div>
@@ -104,6 +109,7 @@ const AdminLayoutContent = () => {
 
             <NotificationDropdown
               isMobile={false}
+              feed={adminFeed}
               buttonClassName="p-2 text-slate-500 hover:text-slate-850 hover:bg-slate-100 rounded-xl transition-colors relative"
               viewAllPath="/admin/notifications"
             />

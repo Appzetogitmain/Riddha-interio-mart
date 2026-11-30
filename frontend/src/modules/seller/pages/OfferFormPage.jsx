@@ -1,23 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
-import { OFFER_TYPES } from '../../../shared/constants/offerTypes';
+import { OFFER_TYPES, slugToLabel } from '../../../shared/constants/offerTypes';
 import ProductMultiSelect from '../components/ProductMultiSelect';
 import OfferPricingFields from '../components/OfferPricingFields';
 
 const OfferFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isEdit = !!id;
+  // Coming from an offer-type page (e.g. Vendor Offers) pre-selects that type
+  const presetType = slugToLabel(searchParams.get('type'));
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [productsData, setProductsData] = useState([]);
   const [formData, setFormData] = useState({
-    type: "Today's Deals",
+    type: presetType || "Today's Deals",
     title: '',
     description: '',
     products: [],
@@ -143,7 +146,7 @@ const OfferFormPage = () => {
   const selectedProductsData = productsData.filter(p => selectedProducts.includes(p._id));
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-6 w-full">
       <button
         onClick={() => navigate('/seller/offers')}
         className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6 font-semibold"
@@ -151,7 +154,7 @@ const OfferFormPage = () => {
         <ArrowLeft size={20} /> Back to Offers
       </button>
 
-      <h1 className="text-3xl font-bold text-slate-900 mb-6">
+      <h1 className="text-xl md:text-2xl font-bold text-slate-900 mb-6">
         {isEdit ? 'Edit Offer' : 'Create New Offer'}
       </h1>
 
@@ -281,11 +284,11 @@ const OfferFormPage = () => {
         </div>
 
         {/* Submit */}
-        <div className="flex gap-3 pt-6">
+        <div className="flex items-center gap-3 pt-6">
           <button
             type="submit"
             disabled={submitting}
-            className="flex-1 px-6 py-3 bg-seller-primary hover:bg-seller-dark disabled:bg-slate-300 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2"
+            className="px-5 py-2 text-sm bg-seller-primary hover:bg-seller-dark disabled:bg-slate-300 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2"
           >
             {submitting && <Loader className="animate-spin" size={18} />}
             {isEdit ? 'Update Offer' : 'Create Offer'}
@@ -293,7 +296,7 @@ const OfferFormPage = () => {
           <button
             type="button"
             onClick={() => navigate('/seller/offers')}
-            className="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-900 font-semibold rounded-lg transition"
+            className="px-5 py-2 text-sm bg-slate-200 hover:bg-slate-300 text-slate-900 font-semibold rounded-lg transition"
           >
             Cancel
           </button>

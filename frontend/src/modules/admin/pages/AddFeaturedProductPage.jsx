@@ -86,7 +86,7 @@ const AddFeaturedProductPage = () => {
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-display font-bold text-deep-espresso flex items-center gap-3">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso flex items-center gap-3">
               <LuStar className="text-golden-glow fill-golden-glow shrink-0" size={28} />
               Add Featured
             </h1>

@@ -10,6 +10,7 @@ import Button from '../../../shared/components/Button';
 // Requirement A — per-card B2B quote & sample entry points
 import RequestQuoteButton from './RFQ/RequestQuoteButton';
 import ProductBadge from './ProductBadge';
+import OfferTag from './OfferTag';
 import StarRating from './StarRating';
 import { useProductDisplay } from '../../../shared/hooks/useDisplayConfig';
 import RequestSampleButton from './Samples/RequestSampleButton';
@@ -86,7 +87,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
 
   // discountPrice is valid only if > 0, less than full price, and at least 50% of it
   const parsedDiscount = Number(product.discountPrice || 0);
-  const validDiscount = parsedDiscount > 0 && parsedDiscount < originalPrice && parsedDiscount >= originalPrice * 0.5;
+  const validDiscount = parsedDiscount > 0 && parsedDiscount < originalPrice && (parsedDiscount >= originalPrice * 0.5 || Boolean(product.appliedOffer));
   
   let displayPrice = validDiscount ? parsedDiscount : originalPrice;
   
@@ -214,6 +215,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
                 </div>
               )}
             </div>
+            <OfferTag offer={product.appliedOffer} price={originalPrice} discountPrice={product.discountPrice} className="mt-1" />
             {!isList && (
               <span className="text-[8px] md:text-[11px] text-gray-400 font-medium">
                 Incl. GST {product.unitValue && product.unit && product.unit !== 'piece' && (

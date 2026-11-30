@@ -289,7 +289,7 @@ const FleetConsole = () => {
         {/* ── Page Header ─────────────────────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
           <div>
-            <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-2">
               <LuTruck className="text-[var(--color-primary)]" size={20} />
               Fleet Operations Console
             </h1>

@@ -20,7 +20,7 @@ const AddProductFlowPage = () => {
 
         {/* Compact Title & Subtitle */}
         <div className="text-center space-y-1.5">
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight flex items-center justify-center gap-2">
+          <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight flex items-center justify-center gap-2">
             <LuSparkles className="text-[var(--color-accent-pink)]" size={20} /> Create Listing Flow
           </h1>
           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">How would you like to catalog this item?</p>

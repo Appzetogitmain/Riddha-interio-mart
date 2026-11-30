@@ -20,7 +20,7 @@ const {
   smartSearch
 } = require('../controllers/productController');
 const { protect, authorize, tryProtect } = require('../middleware/auth');
-const { downloadTemplate, exportProducts, importProducts } = require('../controllers/productCsvController');
+const { downloadTemplate, exportProducts, importProducts, submitDrafts } = require('../controllers/productCsvController');
 
 const csvMulter = require('multer');
 const csvUpload = csvMulter({
@@ -43,9 +43,10 @@ const router = express.Router();
 router.use('/:productId/reviews', reviewRouter);
 
 // CSV bulk upload / export (admin only). Must stay above any '/:id' route.
-router.get('/bulk/template', protect, authorize('admin'), downloadTemplate);
+router.get('/bulk/template', protect, authorize('admin', 'seller'), downloadTemplate);
 router.get('/bulk/export', protect, authorize('admin'), exportProducts);
-router.post('/bulk/import', protect, authorize('admin'), csvUpload.single('file'), importProducts);
+router.post('/bulk/import', protect, authorize('admin', 'seller'), csvUpload.single('file'), importProducts);
+router.post('/bulk/submit-drafts', protect, authorize('seller', 'admin'), submitDrafts);
 router.post('/bulk/publish', protect, authorize('admin'), bulkPublishProducts);
 
 router.get('/check-sku/:sku', protect, authorize('seller', 'admin'), checkProductSku);

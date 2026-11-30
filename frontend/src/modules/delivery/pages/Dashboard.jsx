@@ -227,7 +227,7 @@ const Dashboard = () => {
            <div className="space-y-1">
               <div className="flex items-center gap-2">
                  <div className="w-1.5 h-6 bg-[#2A458A] rounded-full"></div>
-                 <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                 <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
                     Delivery Dashboard
                  </h1>
               </div>

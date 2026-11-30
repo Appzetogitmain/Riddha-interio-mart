@@ -42,6 +42,11 @@ const CategorySchema = new mongoose.Schema({
     type: String,
     default: 'no-photo.jpg'
   },
+  // Optional wide banner for the category page hero; falls back to `image` when empty
+  bannerImage: {
+    type: String,
+    default: ''
+  },
   icon: {
     type: String,
     default: ''

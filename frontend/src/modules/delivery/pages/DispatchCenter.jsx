@@ -362,7 +362,7 @@ const DispatchCenter = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-3">
               <div className="w-1.5 h-8 bg-[#189D91] rounded-full"></div>
-              <h1 className="text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
                 Dispatch <span className="text-[#189D91]">Console</span>
               </h1>
               <span className="bg-[#189D91]/10 text-[#189D91] border border-[#189D91]/20 text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-[0.1em] hidden sm:inline">

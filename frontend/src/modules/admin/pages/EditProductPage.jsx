@@ -305,7 +305,7 @@ const EditProductPage = () => {
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-display font-bold text-deep-espresso">Edit Product</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Edit Product</h1>
             <p className="text-warm-sand mt-1">Update specifications for <span className="text-deep-espresso font-bold">{formData.name || 'this item'}</span>.</p>
           </div>
           {statusMessage && (

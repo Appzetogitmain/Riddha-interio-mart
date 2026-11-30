@@ -22,6 +22,6 @@ router.put('/admin/ads/:id/end', protect, authorize('admin'), c.endAd);
 router.get('/availability', protect, authorize('seller'), c.availability);
 router.post('/ads', protect, authorize('seller'), c.createAd);
 router.post('/ads/:id/verify-payment', protect, authorize('seller'), c.verifyPayment);
-router.get('/my-ads', protect, authorize('seller'), c.myAds);
+router.get('/my-ads', protect, authorize('seller', 'admin'), c.myAds);
 
 module.exports = router;

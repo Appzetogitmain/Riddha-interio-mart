@@ -261,7 +261,7 @@ const ManageHeroBanner = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black tracking-tight text-gray-900">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
             Hero <span className="text-teal-600">Banners</span>
           </h1>
           <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-0.5">

@@ -100,7 +100,7 @@ const SellerSamples = () => {
             <Layers size={20} />
           </div>
           <div>
-            <h1 className="font-display text-xl font-black text-slate-900">Sample requests</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900">Sample requests</h1>
             <p className="text-xs font-semibold text-slate-500">
               Swatches convert browsers into buyers — approve and dispatch quickly.
             </p>

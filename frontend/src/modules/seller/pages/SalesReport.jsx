@@ -152,7 +152,7 @@ const SalesReport = () => {
               <button onClick={() => navigate(-1)} className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400">
                  <ChevronLeft size={24} />
               </button>
-              <h1 className="text-xl font-semibold text-slate-900 tracking-tight uppercase">Merchant <span className="text-seller-primary font-semibold">Analytics</span></h1>
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Merchant <span className="text-seller-primary font-semibold">Analytics</span></h1>
               <div className="w-10" />
            </div>
            

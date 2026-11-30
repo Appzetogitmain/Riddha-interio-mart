@@ -83,6 +83,7 @@ const SORT_OPTIONS = [
 const CategoryDetailPage = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const catFilter = slug === 'all' ? searchParams.get('cat') : null;
   const subFilter = searchParams.get('sub');
   const subSubFilter = searchParams.get('subsub');
   const sortKey = SORT_OPTIONS.some(o => o.key === searchParams.get('sort')) ? searchParams.get('sort') : 'handpicked';
@@ -96,7 +97,7 @@ const CategoryDetailPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const cacheKey = `${slug}|${subFilter || ''}|${subSubFilter || ''}|${page}|${sortKey}`;
+    const cacheKey = `${slug}|${catFilter || ''}|${subFilter || ''}|${subSubFilter || ''}|${page}|${sortKey}`;
     let cancelled = false;
     const cached = pageCache.get(cacheKey);
     if (cached) {
@@ -113,10 +114,19 @@ const CategoryDetailPage = () => {
       try {
         // Fire the independent requests together instead of one after another
         const allCategoriesReq = api.get('/categories');
-        const catRes = await api.get(`/categories/slug/${slug}`);
-        const currentCategory = catRes.data.data;
+        // `/category/all` is a virtual category: every product, no category filter
+        const isAll = slug === 'all';
+        const currentCategory = isAll
+          ? {
+              name: 'All Products',
+              slug: 'all',
+              description: 'Browse everything on Riddha Mart across all categories.',
+              image: '',
+              subcategories: [],
+            }
+          : (await api.get(`/categories/slug/${slug}`)).data.data;
 
-        let productUrl = `/products?category=${encodeURIComponent(currentCategory.name)}&page=${page}&limit=${PAGE_SIZE}&sort=${encodeURIComponent(sortApi)}`;
+        let productUrl = `/products?${isAll ? (catFilter ? `category=${encodeURIComponent(catFilter)}&` : '') : `category=${encodeURIComponent(currentCategory.name)}&`}page=${page}&limit=${PAGE_SIZE}&sort=${encodeURIComponent(sortApi)}`;
         if (subFilter) {
           productUrl += `&subcategory=${encodeURIComponent(subFilter)}`;
         }
@@ -150,12 +160,26 @@ const CategoryDetailPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [slug, subFilter, subSubFilter, page, sortKey, sortApi]);
+  }, [slug, catFilter, subFilter, subSubFilter, page, sortKey, sortApi]);
 
   const changeSort = (key) => {
     const next = new URLSearchParams(searchParams);
     next.delete('page');
     if (key === 'handpicked') next.delete('sort'); else next.set('sort', key);
+    setSearchParams(next);
+  };
+
+  // /category/all only: pick a category, then optionally one of its subcategories
+  const changeCat = (name) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page'); next.delete('sub'); next.delete('subsub');
+    if (name) next.set('cat', name); else next.delete('cat');
+    setSearchParams(next);
+  };
+  const changeSub = (name) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page'); next.delete('subsub');
+    if (name) next.set('sub', name); else next.delete('sub');
     setSearchParams(next);
   };
 
@@ -189,12 +213,12 @@ const CategoryDetailPage = () => {
   return (
     <div className="min-h-svh bg-[#F5F7F8] overflow-x-clip">
       {/* Paid banner ads for this category (renders nothing when there are none) */}
-      <SponsoredBanner categoryId={category._id} />
+      {category._id && <SponsoredBanner categoryId={category._id} />}
 
       {/* Category Hero */}
       <div className="relative h-[160px] md:h-[240px] overflow-hidden">
         <img
-          src={category.image && !category.image.startsWith('C:') ? category.image : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&q=80'}
+          src={category.bannerImage ? category.bannerImage : category.image && !category.image.startsWith('C:') ? category.image : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&q=80'}
           alt={category.name}
           className="absolute inset-0 w-full h-full object-cover scale-105"
         />
@@ -222,7 +246,7 @@ const CategoryDetailPage = () => {
               source="category-page"
               categoryId={category._id}
               categoryName={category.name}
-              label={`Request a Quote for ${category.name}`}
+              label={`Request a Bulk Quote for ${category.name}`}
               variant="card"
               size="sm"
             />
@@ -274,7 +298,7 @@ const CategoryDetailPage = () => {
 
             <div className="flex flex-col md:flex-row items-baseline justify-between mb-4 md:mb-6 gap-4 border-b border-soft-oatmeal/20 pb-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-display font-semibold text-deep-espresso mb-1.5 leading-tight">Superior {category.name}</h2>
+                <h2 className="text-2xl md:text-3xl font-display font-semibold text-deep-espresso mb-1.5 leading-tight">{slug === 'all' ? category.name : `Superior ${category.name}`}</h2>
                 <div className="flex items-center gap-2.5">
                   <span className="h-px w-6 bg-warm-sand" />
                   <p className="text-[11px] md:text-xs text-warm-sand font-semibold uppercase tracking-wider">{pagination.totalResults > 0
@@ -282,7 +306,35 @@ const CategoryDetailPage = () => {
                       : 'Showing 0 Masterpieces'}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 text-[10px] md:text-[11px] font-semibold uppercase tracking-wider text-deep-espresso/50">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-[10px] md:text-[11px] font-semibold uppercase tracking-wider text-deep-espresso/50">
+                {slug === 'all' && (
+                  <>
+                    <label className="flex items-center gap-3">
+                      <span>Category:</span>
+                      <select
+                        value={catFilter || ''}
+                        onChange={(e) => changeCat(e.target.value)}
+                        className="bg-transparent border-b border-soft-oatmeal pb-0.5 focus:outline-none text-deep-espresso font-semibold cursor-pointer max-w-[160px]"
+                      >
+                        <option value="">All Categories</option>
+                        {allCategories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
+                      </select>
+                    </label>
+                    {catFilter && (allCategories.find(c => c.name === catFilter)?.subcategories?.length > 0) && (
+                      <label className="flex items-center gap-3">
+                        <span>Subcategory:</span>
+                        <select
+                          value={subFilter || ''}
+                          onChange={(e) => changeSub(e.target.value)}
+                          className="bg-transparent border-b border-soft-oatmeal pb-0.5 focus:outline-none text-deep-espresso font-semibold cursor-pointer max-w-[160px]"
+                        >
+                          <option value="">All Subcategories</option>
+                          {allCategories.find(c => c.name === catFilter).subcategories.map(s => <option key={s._id || s.name} value={s.name}>{s.name}</option>)}
+                        </select>
+                      </label>
+                    )}
+                  </>
+                )}
                 <span>Sort By:</span>
                 <select
                   value={sortKey}
@@ -297,7 +349,7 @@ const CategoryDetailPage = () => {
 
 
             {/* Products Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 md:gap-5 [&>*]:min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 [&>*]:min-w-0">
               <AnimatePresence>
                 {products.length > 0 ? (
                   products.map((product, index) => (

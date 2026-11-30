@@ -74,7 +74,7 @@ const Recommendation = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <h1 className="text-4xl font-black uppercase italic tracking-tight text-gray-900 flex items-center justify-center md:justify-start gap-3">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900 flex items-center justify-center md:justify-start gap-3">
             Suggest <span className="text-[#bd3b64]">Features</span>
             <FiZap className="text-amber-400" />
           </h1>

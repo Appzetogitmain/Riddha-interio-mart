@@ -131,7 +131,7 @@ const Notifications = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[#189D91]">
               <LuBell size={20} className="animate-bounce" />
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
                 Notifications
               </h1>
             </div>

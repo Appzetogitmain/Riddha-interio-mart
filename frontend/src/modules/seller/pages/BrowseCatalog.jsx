@@ -76,7 +76,7 @@ const BrowseCatalog = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Master Catalog</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Master Catalog</h1>
             <p className="text-sm font-medium text-slate-500">Global product database for merchant selection</p>
           </div>
           
@@ -117,7 +117,7 @@ const BrowseCatalog = () => {
           </div>
         </div>
 
-        <CatalogFilterBar filters={filters} onApply={setFilters} categories={categories} brands={brands} accent="#4f46e5" />
+        <CatalogFilterBar filters={filters} onApply={setFilters} categories={categories} brands={brands} />
 
         {/* Catalog Content */}
         {loading ? (

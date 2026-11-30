@@ -63,24 +63,52 @@ const mapPromoBanner = (item, index) => {
   };
 };
 
+// A live seller/admin offer (Offer model) -> banner slide. Opens the product list filtered to that offer type.
+const mapLiveOffer = (offer, index) => {
+  if (!offer?.title) return null;
+  let headline;
+  if (offer.type === 'Combo Offers' && offer.comboPrice) headline = `COMBO AT ₹${Number(offer.comboPrice).toLocaleString('en-IN')}`;
+  else if (offer.discountType === 'percentage') headline = `${offer.discountValue}% OFF`;
+  else if (offer.discountType === 'flat') headline = `₹${Number(offer.discountValue).toLocaleString('en-IN')} OFF`;
+  else if (offer.discountType === 'fixedPrice') headline = `AT ₹${Number(offer.discountValue).toLocaleString('en-IN')}`;
+  else headline = 'SPECIAL DEAL';
+  const subtitle = offer.type === 'Coupon' && offer.couponCode ? `${offer.title} · Code ${offer.couponCode}` : offer.title;
+
+  return {
+    id: `offer-${offer._id || index}`,
+    badge: String(offer.type || 'OFFER').toUpperCase(),
+    headline,
+    subtitle,
+    btnText: 'View Offer',
+    image: offer.image || defaultSlides[index % defaultSlides.length].image,
+    ctaLink: `/products?offerType=${encodeURIComponent(offer.type)}`,
+    themeColor: 'from-[#0F766E] via-[#14B8A6] to-[#0D9488]',
+    accentColor: 'from-[#F59E0B] to-[#FBBF24]',
+    cornerColor: 'from-[#BE123C] to-[#E11D48]',
+  };
+};
+
 const OfferBanner = () => {
   const [current, setCurrent] = useState(0);
   const [slides, setSlides] = useState(defaultSlides);
 
   useEffect(() => {
     const fetchPromoBanners = async () => {
-      try {
-        const { data } = await api.get('/promo-banner');
-        const list = Array.isArray(data?.data) ? data.data : [];
-        const mapped = list.map(mapPromoBanner).filter(Boolean);
+      // Admin promo banners and live seller/admin offers load independently so one failing never hides the other
+      const [promoRes, offerRes] = await Promise.allSettled([
+        api.get('/promo-banner'),
+        api.get('/offers/public'),
+      ]);
+      const promoList = promoRes.status === 'fulfilled' && Array.isArray(promoRes.value.data?.data) ? promoRes.value.data.data : [];
+      const offerList = offerRes.status === 'fulfilled' && Array.isArray(offerRes.value.data?.data) ? offerRes.value.data.data : [];
 
-        if (mapped.length > 0) {
-          // Prepend the iconic 50% off slide as the hero default
-          setSlides([defaultSlides[0], ...mapped]);
-          setCurrent(0);
-        }
-      } catch (err) {
-        console.warn('Failed to load dynamic promo banners, using curated offer slides');
+      const promos = promoList.map(mapPromoBanner).filter(Boolean);
+      const offers = offerList.map(mapLiveOffer).filter(Boolean);
+
+      if (promos.length || offers.length) {
+        // Hero default first, then live offers (what sellers/admin created), then admin promo banners
+        setSlides([defaultSlides[0], ...offers, ...promos]);
+        setCurrent(0);
       }
     };
 

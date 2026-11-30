@@ -101,7 +101,7 @@ const AddFavouriteCategoryItemPage = () => {
         </button>
 
         <div className="mb-12">
-          <h1 className="text-4xl font-display font-bold text-deep-espresso">Add Category Item</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Add Category Item</h1>
           <p className="text-warm-sand mt-2">Create a new visual card for the "Our Favourite Categories" section.</p>
         </div>
 

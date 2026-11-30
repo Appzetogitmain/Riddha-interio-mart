@@ -267,7 +267,7 @@ const BulkProductUpload = () => {
               <FiDatabase size={20} />
             </div>
             <div>
-              <h1 className="text-lg md:text-xl font-bold text-gray-900 tracking-tight">Catalog Master Studio</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-lg text-gray-900 tracking-tight">Catalog Master Studio</h1>
               <p className="text-[10px] md:text-xs text-gray-500 font-medium">Bulk Product Management System</p>
             </div>
           </div>

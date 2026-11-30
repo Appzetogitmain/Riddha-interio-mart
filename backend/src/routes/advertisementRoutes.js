@@ -26,6 +26,6 @@ router.get('/plans', protect, authorize('admin', 'seller'), getAllPlans);
 router.post('/purchase', protect, authorize('seller'), purchasePlan);
 router.post('/verify-payment', protect, authorize('seller'), require('../controllers/advertisementController').verifyAdPayment);
 router.post('/:id/select-products', protect, authorize('seller'), selectProductsForAd);
-router.get('/my-ads', protect, authorize('seller'), getMyAdvertisements);
+router.get('/my-ads', protect, authorize('seller', 'admin'), getMyAdvertisements);
 
 module.exports = router;

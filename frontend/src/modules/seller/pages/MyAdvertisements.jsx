@@ -101,7 +101,7 @@ const MyAdvertisements = () => {
   return (
     <PageWrapper>
       <div className="p-4 md:p-8 w-full">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">My Advertisements</h1>
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-8">My Advertisements</h1>
 
         {loading ? (
           <div className="flex justify-center items-center h-64">

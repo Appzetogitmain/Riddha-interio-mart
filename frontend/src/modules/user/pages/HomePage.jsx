@@ -9,6 +9,7 @@ import TrustBar from '../components/TrustBar';
 import ExpressDeliveryBanner from '../components/ExpressDeliveryBanner';
 import DynamicSections from '../components/DynamicSections';
 import ProductCard from '../components/ProductCard';
+import OfferTag from '../components/OfferTag';
 import ProductImage from '../../../shared/components/ProductImage';
 import Button from '../../../shared/components/Button';
 import { Link } from 'react-router-dom';
@@ -97,7 +98,7 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
           const productId = product._id || product.id;
           const rawPrice = Number(product?.price) || 0;
           const rawDiscount = Number(product?.discountPrice) || 0;
-          const hasDiscount = rawDiscount > 0 && rawDiscount < rawPrice && rawDiscount >= rawPrice * 0.5;
+          const hasDiscount = rawDiscount > 0 && rawDiscount < rawPrice && (rawDiscount >= rawPrice * 0.5 || Boolean(product?.appliedOffer));
           const displayPrice = hasDiscount ? rawDiscount : rawPrice;
           const originalPrice = hasDiscount ? rawPrice : null;
 
@@ -173,6 +174,7 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
                         </span>
                       )}
                     </div>
+                    <OfferTag offer={product?.appliedOffer} price={product?.price} discountPrice={product?.discountPrice} className="mt-1" />
                   </div>
                   
                   {/* Compact Delivery Estimate UI */}
@@ -199,6 +201,7 @@ const HomePage = () => {
   const [advertisedProducts, setAdvertisedProducts] = useState([]);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dealProducts, setDealProducts] = useState([]);
   const [whatsappNumber, setWhatsappNumber] = useState("9111661100");
   const { user } = useUser();
 
@@ -249,6 +252,16 @@ const HomePage = () => {
     fetchProducts();
     fetchBanners();
     fetchAdvertisements();
+    // Products that are part of a live (approved, in-date) offer, from sellers or admin
+    const fetchDeals = async () => {
+      try {
+        const res = await api.get('/products', { params: { offerType: 'any', limit: 10 } });
+        setDealProducts(Array.isArray(res.data?.data) ? res.data.data : []);
+      } catch (err) {
+        console.warn('Failed to fetch offer products:', err);
+      }
+    };
+    fetchDeals();
     fetchSettings();
   }, []);
 
@@ -345,6 +358,33 @@ const HomePage = () => {
 
       {/* Offer Banner */}
       <OfferBanner />
+
+      {/* Products that are on a live offer (hidden when there are none) */}
+      {dealProducts.length > 0 && (
+        <section
+          className="py-8 md:py-14 my-0 border-y"
+          style={{
+            background: 'linear-gradient(180deg, #DCF5F0 0%, #E6F9F5 50%, #D5F2EC 100%)',
+            borderColor: '#AEE4DA',
+          }}
+        >
+          <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12">
+            <div className="flex items-center justify-between mb-4 md:mb-6">
+              <div>
+                <span className="inline-block px-3 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.25em] bg-[#0D9488]/15 text-[#0F766E] mb-1 border border-[#0D9488]/30">
+                  Limited Time
+                </span>
+                <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight leading-tight">Deals &amp; Offers</h2>
+                <p className="text-[11px] md:text-xs text-gray-600 mt-1 font-medium">Products with a live offer right now.</p>
+              </div>
+              <Link to="/products?offerType=any" className="flex items-center gap-1 text-[11px] md:text-sm font-bold text-[#0D9488] hover:underline bg-white px-3 py-1.5 rounded-xl border border-[#AEE4DA] shadow-2xs shrink-0">
+                View All <LuChevronRight size={14} />
+              </Link>
+            </div>
+            <SectionGrid products={dealProducts} loading={false} containerVariants={containerVariants} autoSlide fadeColor="from-[#E6F9F5]" />
+          </div>
+        </section>
+      )}
 
       {/* Admin-Created Custom Sections */}
       <DynamicSections />

@@ -136,7 +136,7 @@ const ActivityPage = () => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <div className="w-1.5 h-7 bg-[#189D91] rounded-full" />
-              <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
                 System Activity Logs
               </h1>
             </div>

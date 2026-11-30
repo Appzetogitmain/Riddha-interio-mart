@@ -28,7 +28,7 @@ const CategoriesPage = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl md:text-5xl font-display font-extrabold text-[#240046] tracking-tight leading-none">Categories</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-[#240046] tracking-tight leading-none">Categories</h1>
             <p className="subtitle mt-2">Organize your products into collections.</p>
           </div>
           <button 

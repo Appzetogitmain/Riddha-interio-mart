@@ -140,7 +140,7 @@ const PendingSellers = () => {
       <div className="w-full space-y-6 pb-32">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold text-deep-espresso">Pending Sellers</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Pending Sellers</h1>
             <p className="text-warm-sand text-sm font-medium">Review and approve new seller registration requests.</p>
           </div>
           <div className="px-4 py-2 bg-warm-sand/10 border border-warm-sand/20 rounded-xl text-xs font-bold text-warm-sand uppercase tracking-widest">

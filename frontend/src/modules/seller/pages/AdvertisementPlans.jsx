@@ -127,7 +127,7 @@ const AdvertisementPlans = () => {
     <PageWrapper>
       <div className="p-4 md:p-8 w-full">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Boost Your Sales</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-4">Boost Your Sales</h1>
           <p className="text-gray-600">
             Choose an advertisement plan to feature your products on the homepage and reach more customers.
           </p>

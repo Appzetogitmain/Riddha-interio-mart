@@ -82,7 +82,7 @@ const ManageAdvertisementPlans = () => {
       <div className="p-4 md:p-8 w-full">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Advertisement Plans</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900">Advertisement Plans</h1>
             <p className="text-gray-500 mt-1">Manage product advertisement packages for sellers</p>
           </div>
           <button

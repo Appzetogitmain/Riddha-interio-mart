@@ -149,7 +149,7 @@ const MyProducts = () => {
         {/* Header & Primary Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Inventory Management</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900">Inventory Management</h1>
             <p className="text-sm font-medium text-slate-500 mt-1">Manage your product listings and tracking</p>
           </div>
           
@@ -198,7 +198,7 @@ const MyProducts = () => {
           </div>
         </div>
 
-        <ProductFilterBar filters={filters} onApply={setFilters} categories={categories} brands={brandOptions} accent="#ea580c" />
+        <ProductFilterBar filters={filters} onApply={setFilters} categories={categories} brands={brandOptions} />
 
         {/* Products Display */}
         {loading ? (

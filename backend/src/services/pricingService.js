@@ -1,4 +1,6 @@
 const Product = require('../models/Product');
+const Offer = require('../models/Offer');
+const { pickBestOffer } = require('../utils/offerPricing');
 
 /**
  * Calculates secure pricing breakdowns and validates cart items from database records.
@@ -71,6 +73,30 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
       displayPrice = discountPrice;
     }
 
+    let appliedOfferInfo = null;
+    // A live, approved offer (seller or admin) lowers the price only if it beats the current price —
+    // the same rule the product pages use, so what shoppers see is what they are charged.
+    if (!isB2bEligible) {
+      const now = new Date();
+      const liveOffers = await Offer.find({
+        products: product._id,
+        isActive: true,
+        approvalStatus: 'approved',
+        startDate: { $lte: now },
+        endDate: { $gte: now }
+      }).lean();
+      const bestOffer = pickBestOffer(originalPrice, liveOffers);
+      if (bestOffer && Math.round(bestOffer.price) < displayPrice) {
+        displayPrice = Math.round(bestOffer.price);
+        appliedOfferInfo = {
+          type: bestOffer.offer.type,
+          title: bestOffer.offer.title,
+          discountType: bestOffer.offer.discountType,
+          discountValue: bestOffer.offer.discountValue
+        };
+      }
+    }
+
     const lineOriginal = originalPrice * qty;
     const lineDiscount = (originalPrice - displayPrice) * qty;
     const lineSellingTotal = displayPrice * qty;
@@ -97,6 +123,8 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
       quantity: qty,
       image: (variant && variant.image) || (product.images && product.images.length > 0 ? product.images[0] : (product.image || '')),
       price: displayPrice, // Persisted selling price validated from DB
+      mrp: originalPrice, // list price, so the cart can show the cut
+      offer: appliedOfferInfo || undefined,
       seller: product.seller,
       sellerType: product.sellerType || 'Seller',
       gstRate,

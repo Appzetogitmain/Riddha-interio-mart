@@ -336,7 +336,7 @@ const EditInventoryPage = () => {
           >
             <LuArrowLeft size={18} /> Back to Inventory
           </button>
-          <h1 className="text-2xl font-display font-bold text-deep-espresso">Edit Product</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Edit Product</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">

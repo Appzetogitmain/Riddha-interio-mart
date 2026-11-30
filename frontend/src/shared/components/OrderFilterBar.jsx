@@ -8,7 +8,7 @@ import {
  * variant: 'admin' shows Seller Type + Delivery Assignment; 'seller' shows Delivery Type.
  * hideStatus: for pages whose status is fixed by the route.
  */
-const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = false, accent = '#059669', orders = [] }) => {
+const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = false, accent = '#189D91', orders = [] }) => {
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
 

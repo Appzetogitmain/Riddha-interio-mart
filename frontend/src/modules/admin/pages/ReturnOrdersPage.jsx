@@ -64,7 +64,7 @@ const ReturnOrdersPage = () => {
       <div className="p-4 md:p-8 w-full font-sans">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-gray-900 font-display">All Return Requests</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900">All Return Requests</h1>
             <p className="text-gray-500 text-sm mt-1">Global oversight of all platform returns.</p>
           </div>
         </div>

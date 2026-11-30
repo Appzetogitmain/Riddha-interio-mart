@@ -156,6 +156,15 @@ exports.requestSellerWithdrawal = async (req, res, next) => {
     }
 
     const payout = await walletService.requestSellerPayout(req.user.id, Number(amount), bankDetails);
+    try {
+      require('../socket').notifyAdminRequest({
+        kind: 'seller_payout',
+        title: 'New Payout Request',
+        message: `${req.user.shopName || req.user.fullName || 'A seller'} requested a payout of ₹${Number(amount).toLocaleString('en-IN')}.`,
+        actionUrl: '/admin/payments/seller-payouts',
+        metadata: { payoutId: String(payout._id), amount: Number(amount) }
+      });
+    } catch (_) { /* never break the request */ }
 
     res.status(201).json({
       success: true,
@@ -176,6 +185,15 @@ exports.claimOrderPayout = async (req, res, next) => {
   try {
     const { bankDetails } = req.body || {};
     const payout = await walletService.claimOrderPayout(req.user.id, req.params.orderId, bankDetails);
+    try {
+      require('../socket').notifyAdminRequest({
+        kind: 'seller_payout',
+        title: 'New Payout Request',
+        message: `${req.user.shopName || req.user.fullName || 'A seller'} claimed a payout of ₹${Number(payout.amount || 0).toLocaleString('en-IN')} for an order.`,
+        actionUrl: '/admin/payments/seller-payouts',
+        metadata: { payoutId: String(payout._id), amount: Number(payout.amount || 0) }
+      });
+    } catch (_) { /* never break the request */ }
 
     res.status(201).json({
       success: true,

@@ -11,7 +11,7 @@ const {
 
 // Seller routes
 router.post('/', protect, authorize('seller'), submitBatch);
-router.get('/my-batches', protect, authorize('seller'), getSellerBatches);
+router.get('/my-batches', protect, authorize('seller', 'admin'), getSellerBatches);
 
 // Admin routes
 router.get('/', protect, authorize('admin'), getAllBatches);

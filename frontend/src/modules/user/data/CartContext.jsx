@@ -284,6 +284,14 @@ export const CartProvider = ({ children }) => {
 
   const cartTotal = pricingBreakdown.totalPrice;
 
+  // Server-validated price for a cart line (includes live offers), so the cart shows what is charged
+  const getLinePricing = (item) => {
+    const list = pricingBreakdown.enrichedItems || [];
+    return list.find(
+      (x) => String(x.product) === String(item._id || item.id) && String(x.variantId || '') === String(item.variantId || '')
+    ) || null;
+  };
+
   const contextValue = React.useMemo(() => ({
     cart,
     loading,
@@ -294,6 +302,7 @@ export const CartProvider = ({ children }) => {
     clearCart,
     cartTotal,
     pricingBreakdown,
+    getLinePricing,
     cartCount: cart.reduce((sum, item) => sum + item.quantity, 0),
   }), [cart, loading, cartTotal, pricingBreakdown]);
 

@@ -69,7 +69,7 @@ const AdminCampaignBuilderPage = () => {
             <LuSparkles className="text-amber-400" />
             <span>Admin Campaign Manager & Gemini AI A/B Tester</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-black !text-white tracking-tight">
+          <h1 className="text-xl md:text-2xl font-bold !text-white tracking-tight">
             Notification Campaign Control Center
           </h1>
           <p className="text-slate-200 text-xs sm:text-sm max-w-2xl leading-relaxed">

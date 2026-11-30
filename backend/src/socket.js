@@ -140,7 +140,7 @@ const NOTIFICATION_TYPE_CATEGORY = {
 };
 const categoryForType = (type) => NOTIFICATION_TYPE_CATEGORY[type] || 'orders';
 
-async function persistNotification({ recipient, recipientModel, title, message, type, metadata }) {
+async function persistNotification({ recipient, recipientModel, title, message, type, metadata, actionUrl }) {
   try {
     const notification = await Notification.create({
       userId: recipient,
@@ -149,7 +149,8 @@ async function persistNotification({ recipient, recipientModel, title, message, 
       type,
       category: categoryForType(type),
       isRead: false,
-      data: metadata || {}
+      actionUrl: actionUrl || undefined,
+      data: { ...(metadata || {}), ...(actionUrl ? { actionUrl } : {}) }
     });
     return notification;
   } catch (err) {
@@ -158,7 +159,7 @@ async function persistNotification({ recipient, recipientModel, title, message, 
   }
 }
 
-async function persistForAdmins({ title, message, type, metadata }) {
+async function persistForAdmins({ title, message, type, metadata, actionUrl }) {
   try {
     const Admin = require('./models/Admin');
     const admins = await Admin.find({}).lean();
@@ -169,7 +170,8 @@ async function persistForAdmins({ title, message, type, metadata }) {
       type,
       category: categoryForType(type),
       isRead: false,
-      data: metadata || {}
+      actionUrl: actionUrl || undefined,
+      data: { ...(metadata || {}), ...(actionUrl ? { actionUrl } : {}) }
     }));
     if (notifications.length > 0) {
       const saved = await Notification.insertMany(notifications);
@@ -276,7 +278,8 @@ async function notifyAdminNewProduct(payload) {
     title: 'New Product Approval',
     message: payload.message || 'A seller has requested product approval.',
     type: 'admin_alert',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/admin/inventory/pending'
   });
   io.to('role:admin').emit('product:new_request', payload);
   if (notif) io.to('role:admin').emit('notification:new', notif);
@@ -296,7 +299,8 @@ async function notifySellerProductApproval(sellerId, payload) {
     title: 'Product Status Update',
     message: payload.message || 'Your product status has been updated.',
     type: 'seller_approval',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/seller/my-products'
   });
   io.to(`seller:${sellerId}`).emit('product:approval_update', payload);
   if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
@@ -475,7 +479,8 @@ async function notifyAdminNewDelivery(payload) {
     title: 'New Delivery Partner',
     message: payload.message || 'A new delivery partner has registered.',
     type: 'admin_alert',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/admin/delivery/pending'
   });
   io.to('role:admin').emit('delivery:new_registration', payload);
   if (notif) io.to('role:admin').emit('notification:new', notif);
@@ -493,7 +498,8 @@ async function notifyAdminNewSeller(payload) {
     title: 'New Seller Registration',
     message: payload.message || `${payload.fullName} has registered a new seller account.`,
     type: 'admin_alert',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/admin/sellers/pending'
   });
   io.to('role:admin').emit('seller:new_registration', payload);
   if (notif) io.to('role:admin').emit('notification:new', notif);
@@ -551,7 +557,8 @@ async function notifyAdminNewBatch(payload) {
     title: 'New Product Batch',
     message: `${payload.shopName} submitted ${payload.totalProducts} product${payload.totalProducts !== 1 ? 's' : ''} for review.`,
     type: 'admin_alert',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/admin/product-batches'
   });
   io.to('role:admin').emit('batch:new', payload);
   if (notif) io.to('role:admin').emit('notification:new', notif);
@@ -570,7 +577,8 @@ async function notifySellerBatchReview(sellerId, payload) {
     title: payload.action === 'approved' ? 'Product Approved' : 'Product Rejected',
     message: payload.message || 'Your product has been reviewed.',
     type: 'seller_approval',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/seller/my-products'
   });
   io.to(`seller:${sellerId}`).emit('batch:product_reviewed', payload);
   if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
@@ -611,7 +619,8 @@ async function notifyAdminNewBulkOrder(payload) {
     title: 'New Bulk Order Request',
     message,
     type: 'order_update',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/admin/bulk-orders'
   });
   io.to('role:admin').emit('bulk_order:new', payload);
   if (adminNotif) io.to('role:admin').emit('notification:new', adminNotif);
@@ -732,7 +741,56 @@ async function notifyLowStock(sellerId, payload) {
   });
 }
 
+// Generic "a request was submitted to admin" notification.
+// kind: short id (e.g. 'return', 'support_ticket'); actionUrl: admin page where it can be approved/handled.
+async function notifyAdminRequest({ kind = 'request', title, message, actionUrl, metadata = {} }) {
+  if (!io) return;
+  const payload = { ...metadata, kind, title, message, actionUrl };
+  const { admins, sample: notif } = await persistForAdmins({
+    title,
+    message,
+    type: 'admin_alert',
+    metadata: payload,
+    actionUrl
+  });
+  io.to('role:admin').emit('admin:request', payload);
+  if (notif) io.to('role:admin').emit('notification:new', notif);
+
+  await maybePushToOfflineAdmins(admins, {
+    title,
+    body: message,
+    data: { type: 'admin_alert', kind, actionUrl: actionUrl || '' }
+  });
+}
+
+// Admin approved / rejected a seller's offer
+async function notifySellerOfferReview(sellerId, payload) {
+  if (!io) return;
+  const approved = payload.status === 'approved';
+  const title = approved ? 'Offer Approved' : 'Offer Rejected';
+  const message = payload.message || (approved ? 'Your offer is approved and now live.' : 'Your offer was rejected.');
+  const notif = await persistNotification({
+    recipient: sellerId,
+    recipientModel: 'Seller',
+    title,
+    message,
+    type: 'seller_approval',
+    metadata: payload,
+    actionUrl: '/seller/offers'
+  });
+  io.to(`seller:${sellerId}`).emit('offer:review_update', payload);
+  if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
+
+  await maybePushToUser('seller', sellerId, 'Seller', {
+    title,
+    body: message,
+    data: { type: 'seller_approval', offerId: String(payload.offerId || ''), actionUrl: '/seller/offers' }
+  });
+}
+
 module.exports = {
+  notifySellerOfferReview,
+  notifyAdminRequest,
   initSocket,
   getIO,
   isUserOnline,

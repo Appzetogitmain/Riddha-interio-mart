@@ -148,7 +148,7 @@ const BOQSourcingRequestsPage = () => {
             <LuSparkles />
             <span>Procurement Control Center</span>
           </div>
-          <h1 className="text-2xl font-bold font-display">BOQ Unlisted Sourcing Requests</h1>
+          <h1 className="text-xl md:text-2xl font-bold">BOQ Unlisted Sourcing Requests</h1>
           <p className="text-xs text-slate-300 mt-1">Review unlisted interior items requested by clients & designers, quote vendor prices, and link catalog products.</p>
         </div>
 

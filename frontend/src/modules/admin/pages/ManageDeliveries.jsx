@@ -69,7 +69,7 @@ const ManageDeliveries = () => {
             <div className="w-10 h-10 bg-warm-sand rounded-2xl flex items-center justify-center text-deep-espresso shadow-lg shadow-warm-sand/20">
               <LuTruck size={24} />
             </div>
-            <h1 className="text-3xl md:text-4xl font-display font-black text-deep-espresso tracking-tight uppercase italic">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso tracking-tight">
               Logistics <span className="text-warm-sand">Network</span>
             </h1>
           </div>

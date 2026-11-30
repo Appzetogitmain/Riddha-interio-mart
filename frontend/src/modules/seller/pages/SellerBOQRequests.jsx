@@ -68,7 +68,7 @@ const SellerBOQRequests = () => {
     <PageWrapper>
       <div className="w-full space-y-6">
         <header className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl font-black text-slate-900">Custom Sourcing Requests</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Custom Sourcing Requests</h1>
           <p className="text-sm font-semibold text-slate-500">
             Clients requested these custom unlisted items. Submit your best price to win the order.
           </p>

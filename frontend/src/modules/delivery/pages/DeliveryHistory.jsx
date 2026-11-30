@@ -88,7 +88,7 @@ const DeliveryHistory = () => {
       <div className="max-w-5xl mx-auto space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-deep-espresso">Delivery History</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Delivery History</h1>
             <p className="text-warm-sand mt-2">
               View your completed deliveries ({totalResults} total)
               {isFilterActive && (

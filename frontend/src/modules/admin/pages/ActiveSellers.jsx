@@ -46,7 +46,7 @@ const ActiveSellers = () => {
       <div className="w-full space-y-8 pb-32">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <h1 className="text-3xl font-display font-bold text-deep-espresso">Active Sellers</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Active Sellers</h1>
             <p className="text-warm-sand text-sm font-medium">Monitoring and managing your verified seller network.</p>
           </div>
           

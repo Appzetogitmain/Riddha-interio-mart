@@ -4,6 +4,8 @@ import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useUser } from "../../user/data/UserContext";
 import api from "../../../shared/utils/api";
 import { useRBAC } from "../data/RBACContext";
+import useAdminRequestFeed from "../hooks/useAdminRequestFeed";
+import { formatDistanceToNow } from "date-fns";
 import { permissionsMap } from "../data/permissionsMap";
 import { OFFER_TYPES } from "../../../shared/constants/offerTypes";
 import {
@@ -520,6 +522,8 @@ const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { logout, user } = useUser();
   const { role } = useRBAC();
+  const feed = useAdminRequestFeed(user?.token, { limit: 20 });
+  const unreadRequests = feed.notifications.filter((n) => !n.read).slice(0, 4);
   const [expandedItems, setExpandedItems] = useState(() => {
     const initial = {};
     menuGroups.forEach((group) => {
@@ -661,6 +665,58 @@ const Sidebar = ({ isOpen, onClose }) => {
             </div>
           ))}
         </nav>
+
+        {/* Requests submitted to admin (with a link to the page that handles each one) */}
+        <div className="relative z-10 mx-4 mb-3 rounded-xl border border-slate-200/60 bg-white overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+            <Link
+              to="/admin/notifications"
+              onClick={onClose}
+              className="flex items-center gap-2 text-[10px] font-bold text-slate-600 uppercase tracking-wider hover:text-slate-900"
+            >
+              <FiBell size={12} /> Requests
+              {feed.unreadCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {feed.unreadCount > 99 ? "99+" : feed.unreadCount}
+                </span>
+              )}
+            </Link>
+            {feed.unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={feed.markAllAsRead}
+                className="text-[10px] font-semibold text-[#189D91] hover:underline cursor-pointer"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+          {unreadRequests.length === 0 ? (
+            <p className="px-4 py-3 text-[11px] text-slate-400">No new requests</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 max-h-48 overflow-y-auto custom-scrollbar">
+              {unreadRequests.map((n) => (
+                <li key={n._id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      feed.markAsRead(n._id);
+                      navigate(n.link || "/admin/notifications");
+                      onClose?.();
+                    }}
+                    className="w-full text-left px-4 py-2.5 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <p className="text-xs font-bold text-slate-800 truncate">{n.title}</p>
+                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">{n.message}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      {n.createdAt ? formatDistanceToNow(new Date(n.createdAt), { addSuffix: true }) : "Just now"}
+                    </p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {/* Live System Status Card */}
         <div className="relative z-10 px-5 py-3.5 mx-4 mb-3 rounded-xl bg-slate-50 border border-slate-200/60">

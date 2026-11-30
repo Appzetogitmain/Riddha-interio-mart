@@ -50,7 +50,7 @@ const Notifications = () => {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-4 md:px-0">
           <div className="space-y-1">
-            <h1 className="text-3xl font-semibold text-slate-900 tracking-tight">Notification Center</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Notification Center</h1>
             <p className="text-sm font-medium text-slate-500">Stay synchronized with your store's latest events</p>
           </div>
           

@@ -18,7 +18,7 @@ const SellerRFQs = () => (
           <FileText size={20} />
         </div>
         <div>
-          <h1 className="font-display text-xl font-black text-slate-900">Quotation requests</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Quotation requests</h1>
           <p className="text-xs font-semibold text-slate-500">
             Respond within 24 hours — the SLA timer is visible to you and the Riddha team.
           </p>

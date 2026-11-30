@@ -86,9 +86,9 @@
 }
 
 /* Uniform section-heading size, weight and spacing across the user module */
-.user-theme h2 {
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
-  line-height: 1.2;
+.user-theme:not(.portal-layout) h2 {
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.005em;
 }

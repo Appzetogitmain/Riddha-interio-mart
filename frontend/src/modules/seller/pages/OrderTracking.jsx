@@ -71,7 +71,7 @@ const OrderTracking = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
           <div>
-            <h1 className="text-4xl font-display font-black text-gray-900 tracking-tight uppercase italic">
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">
               Live <span className="text-red-800">Tracking</span>
             </h1>
             <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.2em] mt-2">

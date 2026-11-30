@@ -207,7 +207,7 @@ const Orders = () => {
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className="w-1.5 h-8 bg-[#189D91] rounded-full"></div>
-              <h1 className="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
                 Active Deliveries
               </h1>
             </div>

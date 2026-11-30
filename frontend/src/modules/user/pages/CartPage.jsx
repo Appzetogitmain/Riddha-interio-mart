@@ -7,13 +7,16 @@ import { FiArrowRight, FiShoppingBag, FiTrash2, FiClock, FiPlus, FiMinus, FiSear
 import Button from '../../../shared/components/Button';
 import { getDeliveryEstimate } from '../../../shared/utils/delivery';
 import SmartGuide from '../components/SmartGuide';
+import OfferTag from '../components/OfferTag';
 // Requirement A — capture bulk buyers who will not check out at list price
 import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
 import BulkOrderModal from '../components/BulkOrderModal';
 import ProductImage from '../../../shared/components/ProductImage';
 
 const CartPage = () => {
-  const { cart, updateQuantity, removeFromCart, pricingBreakdown } = useCart();
+  const { cart, updateQuantity, removeFromCart, pricingBreakdown, getLinePricing } = useCart();
+  // Unit price actually charged (offer applied) + original price and offer for display
+  const unitPrice = (item) => getLinePricing(item)?.price ?? item.price;
   const { isLoggedIn, address } = useUser();
   const navigate = useNavigate();
 
@@ -140,7 +143,13 @@ const CartPage = () => {
                       <div className="flex justify-between items-start">
                         <div>
                           <h3 className="font-bold text-gray-900 text-lg">{item.name}</h3>
-                          <p className="text-sm font-semibold text-gray-500 mt-1">₹{item.price?.toLocaleString('en-IN')}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-gray-700">₹{unitPrice(item)?.toLocaleString('en-IN')}</p>
+                            {getLinePricing(item)?.mrp > unitPrice(item) && (
+                              <span className="text-xs text-gray-400 line-through">₹{getLinePricing(item).mrp.toLocaleString('en-IN')}</span>
+                            )}
+                            <OfferTag offer={getLinePricing(item)?.offer} price={getLinePricing(item)?.mrp} discountPrice={unitPrice(item)} />
+                          </div>
                         </div>
                         <button
                           onClick={() => removeFromCart(item._id || item.id, item.variantId || null)}
@@ -167,6 +176,10 @@ const CartPage = () => {
                             <FiPlus size={14} />
                           </button>
                         </div>
+                        <span className="ml-auto text-sm text-gray-500">
+                          {item.quantity > 1 && <>₹{unitPrice(item)?.toLocaleString('en-IN')} × {item.quantity} = </>}
+                          <span className="text-base font-bold text-gray-900">₹{((unitPrice(item) || 0) * item.quantity).toLocaleString('en-IN')}</span>
+                        </span>
                       </div>
                     </div>
                   </motion.div>
@@ -196,9 +209,9 @@ const CartPage = () => {
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
                         <h4 className="text-[15px] font-bold text-gray-800 line-clamp-1">{item.name}</h4>
-                        <span className="text-[15px] font-bold text-gray-900 ml-2">₹{item.price?.toLocaleString('en-IN')}</span>
+                        <span className="text-[15px] font-bold text-gray-900 ml-2">₹{((unitPrice(item) || 0) * item.quantity).toLocaleString('en-IN')}</span>
                       </div>
-                      <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity}</p>
+                      <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity}{item.quantity > 1 ? ` · ₹${unitPrice(item)?.toLocaleString('en-IN')} each` : ''}</p>
                     </div>
                   </div>
                 ))}
@@ -217,6 +230,12 @@ const CartPage = () => {
                   </div>
                   <span className="text-gray-900 font-bold">₹{mrpValue?.toLocaleString('en-IN')}</span>
                 </div>
+                {discountOnMRP > 0 && (
+                  <div className="flex justify-between text-[15px]">
+                    <span className="text-gray-500 font-medium">Discount &amp; offers</span>
+                    <span className="text-emerald-600 font-bold">-₹{discountOnMRP?.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[15px]">
                   <span className="text-gray-500 font-medium">Shipping</span>
                   <span className="text-[#189D91] font-bold uppercase tracking-wide">
@@ -318,7 +337,7 @@ const CartPage = () => {
                     </div>
                     <div className="flex-1 pt-1 pr-6">
                       <h3 className="text-[15px] font-bold text-gray-900 leading-tight mb-1">{item.name}</h3>
-                      <p className="text-[13px] font-medium text-gray-500 mb-1">Price- ₹{item.price?.toLocaleString('en-IN')}</p>
+                      <p className="text-[13px] font-medium text-gray-500 mb-1">Price- ₹{unitPrice(item)?.toLocaleString('en-IN')}</p>
                       <div className="flex items-center text-[13px] font-medium text-gray-500">
                         <span>Rating- <span className="text-amber-400 mx-0.5">⭐</span> {item.averageRating || '4.7'} ({item.totalReviews || '913'})</span>
                       </div>

@@ -131,6 +131,15 @@ exports.createAd = async (req, res, next) => {
         referenceId: ad._id, balanceAfter: wallet.withdrawableBalance, status: 'cleared'
       });
       await wallet.save();
+      try {
+        require('../socket').notifyAdminRequest({
+          kind: 'category_banner_ad',
+          title: 'Category Banner Ad Awaiting Review',
+          message: `${req.user.shopName || req.user.fullName || 'A seller'} purchased the "${plan.name}" category banner and it needs review.`,
+          actionUrl: '/admin/manage-category-banners',
+          metadata: { adId: String(ad._id) }
+        });
+      } catch (_) { /* never break the request */ }
       return res.status(201).json({ success: true, data: ad });
     }
 

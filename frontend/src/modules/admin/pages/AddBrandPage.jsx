@@ -125,7 +125,7 @@ const AddBrandPage = () => {
               <FiChevronLeft size={20} />
             </button>
             <div>
-              <h1 className="text-2xl font-display font-bold text-deep-espresso">Initialize New Partner</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Initialize New Partner</h1>
               <p className="text-[10px] text-warm-sand font-black uppercase tracking-widest mt-1">Expanding the Riddha Brand Directory</p>
             </div>
           </div>

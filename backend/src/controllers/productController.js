@@ -12,7 +12,8 @@ exports.getProducts = async (req, res, next) => {
     const cacheService = require('../services/cacheService');
     const userRole = req.user?.role || 'public';
     const cacheKey = `products:list:${userRole}:${JSON.stringify(req.query)}`;
-    const cachedData = cacheService.get(cacheKey);
+    // Offer-filtered lists depend on the clock (offers start/expire), so they are never served from cache
+    const cachedData = req.query.offerType ? null : cacheService.get(cacheKey);
     if (cachedData) {
       return res.status(200).json({
         success: true,
@@ -261,7 +262,7 @@ exports.getProducts = async (req, res, next) => {
     };
 
     // Store in-memory cache
-    cacheService.set(cacheKey, outputPayload, 300); // 5 minutes cache
+    if (!req.query.offerType) cacheService.set(cacheKey, outputPayload, 300); // 5 minutes cache
 
     // Write to local debug file
     try {
@@ -1393,11 +1394,16 @@ async function attachOfferPricing(products) {
 
       const best = pickBestOffer(product.price, applicable);
       if (best && best.price < (product.discountPrice || product.price)) {
+        const priceBefore = product.discountPrice || product.price;
         product.discountPrice = Math.round(best.price);
         product.appliedOffer = {
           id: best.offer._id,
           type: best.offer.type,
-          title: best.offer.title
+          title: best.offer.title,
+          discountType: best.offer.discountType,
+          discountValue: best.offer.discountValue,
+          // what the offer takes off on top of the product's own price/discount
+          extraOff: Math.max(0, Math.round(priceBefore - best.price))
         };
       }
     }
@@ -1564,7 +1570,8 @@ exports.getProductsWithFilters = async (req, res, next) => {
 
     // Build cache key from all filter parameters
     const cacheKey = `products:filters:${JSON.stringify(req.query)}`;
-    const cachedData = cacheService.get(cacheKey);
+    // Offer-filtered lists depend on the clock (offers start/expire), so they are never served from cache
+    const cachedData = req.query.offerType ? null : cacheService.get(cacheKey);
     if (cachedData) {
       return res.status(200).json({
         success: true,

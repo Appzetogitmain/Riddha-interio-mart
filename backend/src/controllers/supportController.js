@@ -25,6 +25,16 @@ exports.createTicket = async (req, res) => {
       status: 'Open'
     });
 
+    try {
+      require('../socket').notifyAdminRequest({
+        kind: 'support_ticket',
+        title: 'New Support Ticket',
+        message: `${req.user.shopName || req.user.fullName || 'A seller'} raised a ticket: ${subject}`,
+        actionUrl: '/admin/support-tickets',
+        metadata: { ticketId: String(ticket._id), priority: ticket.priority }
+      });
+    } catch (_) { /* notification failure must never break the request */ }
+
     res.status(201).json({
       success: true,
       message: 'Support ticket created successfully',

@@ -22,7 +22,7 @@ const RequestQuoteButton = ({
   source = 'unknown',
   variant = 'primary',
   size = 'md',
-  label = 'Request a Quote',
+  label = 'Request a Bulk Quote',
   className = '',
   fullWidth = false,
   onClick

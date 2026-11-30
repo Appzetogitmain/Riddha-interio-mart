@@ -89,11 +89,11 @@ const OffersListPage = () => {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Offers & Deals</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Offers & Deals</h1>
           <p className="text-sm text-slate-500 mt-1">Manage your promotional offers</p>
         </div>
         <button
-          onClick={() => navigate('/seller/offers/add')}
+          onClick={() => navigate(`/seller/offers/add${typeSlug ? `?type=${typeSlug}` : ''}`)}
           className="flex items-center gap-2 px-6 py-2 bg-seller-primary hover:bg-seller-dark text-white font-semibold rounded-lg transition"
         >
           <Plus size={20} /> Create Offer

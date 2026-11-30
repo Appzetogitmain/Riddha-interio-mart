@@ -114,8 +114,9 @@ const validatePayload = async (payload) => {
     const invalidProduct = item.productIds.find((productId) => {
       const product = productMap.get(String(productId));
       if (!product) return true;
-      const productCategory = normalizeText(product.category);
-      const isMatch = productCategory === categoryName;
+      // Product.category is a Category ObjectId, so compare by id (not by name)
+      const productCategory = String(product.category?._id || product.category);
+      const isMatch = productCategory === String(item.categoryId);
       
       if (!isMatch) {
         console.log('Validation failed: Product category mismatch', {
@@ -130,8 +131,7 @@ const validatePayload = async (payload) => {
 
     if (invalidProduct) {
       const product = productMap.get(String(invalidProduct));
-      const productCategory = normalizeText(product?.category);
-      return `Product "${product?.name}" must belong to category "${categoryName}" (found "${productCategory}").`;
+      return `Product "${product?.name}" must belong to category "${categoryName}".`;
     }
   }
 

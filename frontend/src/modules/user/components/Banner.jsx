@@ -91,7 +91,7 @@ const Banner = ({ banners }) => {
                     ✦ ARCHITECTURAL EXCELLENCE
                   </span>
                   {slides[currentSlide]?.title && (
-                    <h2 className="text-base sm:text-lg md:text-3xl lg:text-4xl font-black mb-1 md:mb-2.5 tracking-tight drop-shadow-md max-w-2xl text-white line-clamp-1 sm:line-clamp-none">
+                    <h2 className="!text-xl sm:!text-2xl md:!text-4xl lg:!text-5xl !leading-tight font-black mb-1 md:mb-2.5 tracking-tight drop-shadow-md max-w-2xl text-white line-clamp-1 sm:line-clamp-none">
                       {slides[currentSlide].title}
                     </h2>
                   )}

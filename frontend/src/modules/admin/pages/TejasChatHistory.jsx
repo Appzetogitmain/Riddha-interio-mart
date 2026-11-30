@@ -71,7 +71,7 @@ const TejasChatHistory = () => {
       <div className="w-full space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Tejas Chat History</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900">Tejas Chat History</h1>
             <p className="text-sm text-gray-500 mt-0.5">Customer-wise conversations and what each customer was looking for, so you can follow up.</p>
           </div>
           <button onClick={loadCustomers} className="p-2 bg-white border border-gray-200 rounded-xl text-gray-500 hover:text-teal-600"><LuRefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button>

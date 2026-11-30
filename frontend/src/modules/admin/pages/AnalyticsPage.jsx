@@ -80,7 +80,7 @@ const AnalyticsPage = () => {
             <span className="bg-[#189D91]/10 text-[#189D91] text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit">
               <FiActivity size={11} className="animate-pulse" /> Telemetry & Intelligence
             </span>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">
               Performance Insights
             </h1>
             <p className="text-slate-400 font-bold uppercase tracking-widest text-[9px]">

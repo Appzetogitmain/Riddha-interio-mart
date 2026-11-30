@@ -267,7 +267,7 @@ const DashboardPage = () => {
               </span>
               <span className="bg-slate-100 text-slate-500 text-[10px] font-semibold px-2 py-1 rounded-full">v2.5 Enterprise</span>
             </div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
               Riddha Admin Center
             </h1>
             <p className="text-slate-500 text-sm max-w-xl font-normal leading-relaxed">

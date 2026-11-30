@@ -230,7 +230,7 @@ const Marketing = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-0.5">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Growth Center</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Growth Center</h1>
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Deploying advanced merchant marketing strategies</p>
           </div>
           

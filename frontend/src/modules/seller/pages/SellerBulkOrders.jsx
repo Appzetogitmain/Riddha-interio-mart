@@ -401,7 +401,7 @@ const SellerBulkOrders = () => {
 
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Bulk Orders</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Bulk Orders</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Customers who enquired about your products in bulk.
           </p>

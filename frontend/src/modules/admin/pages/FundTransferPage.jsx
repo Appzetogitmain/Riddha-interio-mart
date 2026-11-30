@@ -94,7 +94,7 @@ const FundTransferPage = () => {
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-display font-bold text-deep-espresso">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
               Fund Transfer
             </h1>
             <p className="text-warm-sand text-sm md:text-base">

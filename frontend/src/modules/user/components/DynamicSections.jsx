@@ -42,7 +42,7 @@ const ProductTile = ({ product }) => {
   const display = useProductDisplay(product);
   const rawPrice = Number(product?.price) || 0;
   const rawDiscount = Number(product?.discountPrice) || 0;
-  const hasDiscount = rawDiscount > 0 && rawDiscount < rawPrice && rawDiscount >= rawPrice * 0.5;
+  const hasDiscount = rawDiscount > 0 && rawDiscount < rawPrice && (rawDiscount >= rawPrice * 0.5 || Boolean(product?.appliedOffer));
   const displayPrice = hasDiscount ? rawDiscount : rawPrice;
   const originalPrice = hasDiscount ? rawPrice : null;
 
@@ -274,6 +274,8 @@ const DynamicSections = () => {
         const banners = getSectionBanners(section);
 
         if (section.displayType === 'product') {
+          // A product section with nothing in it (e.g. its products were deleted) is hidden, not shown empty
+          if (products.length === 0) return null;
           const sectionId = getId(section);
           const activeFilter = selectedFilters[sectionId];
 

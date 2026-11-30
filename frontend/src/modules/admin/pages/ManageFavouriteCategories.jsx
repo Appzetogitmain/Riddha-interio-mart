@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LuLayoutGrid,
+  LuCheck,
+  LuChevronDown,
   LuLoader,
+  LuSearch,
   LuPen,
   LuPlus,
   LuRotateCcw,
@@ -13,6 +16,113 @@ import {
 import PageWrapper from '../components/PageWrapper';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
+
+// Searchable multi-select dropdown for picking products inside a category block
+const ProductPicker = ({ options, selectedIds, onChange, disabled, placeholder }) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const selected = new Set(selectedIds.map(String));
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? options.filter((o) => `${o.name} ${o.sku || ''}`.toLowerCase().includes(q))
+    : options;
+  const allFilteredSelected = filtered.length > 0 && filtered.every((o) => selected.has(String(o._id)));
+
+  const toggle = (id) => {
+    const key = String(id);
+    onChange(selected.has(key) ? selectedIds.filter((x) => String(x) !== key) : [...selectedIds, key]);
+  };
+  const toggleAllFiltered = () => {
+    if (allFilteredSelected) {
+      const drop = new Set(filtered.map((o) => String(o._id)));
+      onChange(selectedIds.filter((x) => !drop.has(String(x))));
+    } else {
+      const merged = new Set([...selectedIds.map(String), ...filtered.map((o) => String(o._id))]);
+      onChange(Array.from(merged));
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-2 rounded-2xl border border-soft-oatmeal bg-white px-4 py-3.5 text-sm text-deep-espresso text-left focus:outline-none focus:ring-2 focus:ring-warm-sand disabled:bg-soft-oatmeal/40 disabled:cursor-not-allowed cursor-pointer"
+      >
+        <span className={selectedIds.length ? '' : 'text-deep-espresso/40'}>
+          {disabled
+            ? 'Choose a category first'
+            : selectedIds.length
+              ? `${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''} selected`
+              : placeholder}
+        </span>
+        <LuChevronDown size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && !disabled && (
+        <div className="absolute z-40 mt-2 w-full rounded-2xl border border-soft-oatmeal bg-white shadow-xl overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-soft-oatmeal px-3 py-2.5">
+            <LuSearch size={15} className="text-deep-espresso/40 shrink-0" />
+            <input
+              autoFocus
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="w-full text-sm text-deep-espresso placeholder:text-deep-espresso/30 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center justify-between px-3 py-2 text-[11px] text-deep-espresso/50 border-b border-soft-oatmeal/60">
+            <span>{filtered.length} of {options.length} products</span>
+            {filtered.length > 0 && (
+              <button type="button" onClick={toggleAllFiltered} className="font-bold text-dusty-cocoa hover:underline cursor-pointer">
+                {allFilteredSelected ? 'Clear shown' : 'Select all shown'}
+              </button>
+            )}
+          </div>
+          <ul className="max-h-60 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <li className="px-4 py-6 text-center text-sm text-deep-espresso/45">
+                {options.length === 0 ? 'No products in this category.' : 'No products match your search.'}
+              </li>
+            ) : (
+              filtered.map((o) => {
+                const isOn = selected.has(String(o._id));
+                return (
+                  <li key={o._id}>
+                    <button
+                      type="button"
+                      onClick={() => toggle(o._id)}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-soft-oatmeal/30 cursor-pointer ${isOn ? 'bg-soft-oatmeal/20' : ''}`}
+                    >
+                      <span className={`h-4 w-4 shrink-0 rounded border flex items-center justify-center ${isOn ? 'bg-deep-espresso border-deep-espresso text-white' : 'border-soft-oatmeal bg-white'}`}>
+                        {isOn && <LuCheck size={12} />}
+                      </span>
+                      <span className="flex-1 min-w-0 truncate text-deep-espresso">{o.name}</span>
+                      {o.price != null && <span className="shrink-0 text-xs text-deep-espresso/45">Rs. {Number(o.price).toLocaleString('en-IN')}</span>}
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const createBlockId = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -109,7 +219,7 @@ const ManageFavouriteCategories = () => {
       const [{ data: sectionRes }, { data: categoryRes }, { data: productRes }] = await Promise.all([
         api.get('/favourite-section'),
         api.get('/categories'),
-        api.get('/products')
+        api.get('/products?limit=1000')
       ]);
 
       setSections(Array.isArray(sectionRes?.data) ? sectionRes.data : []);
@@ -318,28 +428,28 @@ const ManageFavouriteCategories = () => {
   return (
     <PageWrapper>
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6 md:space-y-8">
-        <div className="rounded-[2rem] border border-soft-oatmeal bg-gradient-to-r from-white via-soft-oatmeal/20 to-white p-6 md:p-8 shadow-sm">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="rounded-3xl border border-soft-oatmeal bg-gradient-to-r from-white via-soft-oatmeal/20 to-white p-5 md:p-6 shadow-sm">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-3">
               <div className="space-y-2">
-                <h1 className="text-3xl md:text-5xl font-display font-bold text-deep-espresso tracking-tight">
+                <h1 className="text-xl md:text-2xl font-bold text-deep-espresso tracking-tight">
                   Favourite Section
                 </h1>
-                <p className="max-w-3xl text-sm md:text-base leading-relaxed text-deep-espresso/60">
+                <p className="max-w-3xl text-sm leading-relaxed text-deep-espresso/60">
                   Create a featured homepage module with a centered heading, supporting text, and
                   category-led product tabs that feel premium on the storefront.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <div className="rounded-2xl border border-soft-oatmeal bg-white px-4 py-3 shadow-sm">
+            <div className="flex flex-wrap lg:flex-nowrap gap-3 lg:shrink-0">
+              <div className="min-w-[150px] rounded-2xl border border-soft-oatmeal bg-white px-5 py-3.5 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-warm-sand">Total sections</p>
-                <p className="mt-1 text-2xl font-display font-bold text-deep-espresso">{sections.length}</p>
+                <p className="mt-1 text-xl font-bold text-deep-espresso">{sections.length}</p>
               </div>
-              <div className="rounded-2xl border border-soft-oatmeal bg-white px-4 py-3 shadow-sm">
+              <div className="min-w-[150px] rounded-2xl border border-soft-oatmeal bg-white px-5 py-3.5 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-warm-sand">Display type</p>
-                <p className="mt-1 text-2xl font-display font-bold text-deep-espresso">Category + Product</p>
+                <p className="mt-1 text-base font-bold text-deep-espresso">Category + Product</p>
               </div>
             </div>
           </div>
@@ -393,12 +503,12 @@ const ManageFavouriteCategories = () => {
                   onSubmit={handleSubmit}
                   className="bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm space-y-8"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 relative">
+                  <div className="flex flex-col 2xl:flex-row 2xl:items-start justify-between gap-4 relative">
                     <div className="flex-1">
-                      <h3 className="text-xl md:text-2xl font-display font-bold text-deep-espresso">
+                      <h3 className="text-lg md:text-xl font-bold text-deep-espresso">
                         {editingId ? 'Edit Favourite Section' : 'Create Favourite Section'}
                       </h3>
-                      <p className="max-w-2xl text-sm md:text-base leading-relaxed text-deep-espresso/60 mt-2">
+                      <p className="max-w-2xl text-sm leading-relaxed text-deep-espresso/60 mt-1.5">
                         Add a headline, supporting text, and one or more category blocks. Each block
                         can display selected products from a single category.
                       </p>
@@ -492,7 +602,7 @@ const ManageFavouriteCategories = () => {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <h4 className="text-lg font-display font-bold text-deep-espresso">Category blocks</h4>
+                        <h4 className="text-base font-bold text-deep-espresso">Category blocks</h4>
                         <p className="text-sm text-deep-espresso/60">
                           Select a category, then choose the products that should appear under it.
                         </p>
@@ -561,29 +671,13 @@ const ManageFavouriteCategories = () => {
                                 <label className="text-[10px] font-black uppercase tracking-[0.22em] text-warm-sand">
                                   Products
                                 </label>
-                                <select
-                                  multiple
+                                <ProductPicker
+                                  options={productOptions}
+                                  selectedIds={block.productIds}
                                   disabled={!categoryId}
-                                  value={block.productIds}
-                                  onChange={(event) => {
-                                    const selected = Array.from(event.target.selectedOptions).map((option) => option.value);
-                                    updateBlock(block.id, 'productIds', selected);
-                                  }}
-                                  className="min-h-[140px] w-full rounded-2xl border border-soft-oatmeal bg-white px-4 py-3 text-sm text-deep-espresso focus:outline-none focus:ring-2 focus:ring-warm-sand disabled:bg-soft-oatmeal/40"
-                                >
-                                  {!categoryId ? (
-                                    <option value="">Choose a category first</option>
-                                  ) : (
-                                    productOptions.map((product) => (
-                                      <option key={product._id} value={product._id}>
-                                        {product.name}
-                                      </option>
-                                    ))
-                                  )}
-                                </select>
-                                <p className="text-[11px] text-deep-espresso/45">
-                                  Hold Ctrl or Cmd to select multiple products.
-                                </p>
+                                  placeholder="Search and select products"
+                                  onChange={(ids) => updateBlock(block.id, 'productIds', ids)}
+                                />
                               </div>
                             </div>
 
@@ -610,14 +704,14 @@ const ManageFavouriteCategories = () => {
                 </form>
 
                 <aside className="space-y-6">
-                  <div className="p-2">
+                  <div className="p-6 md:p-8 rounded-3xl border border-soft-oatmeal bg-white shadow-sm">
                     <div className="text-center space-y-4">
                       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-soft-oatmeal/40 border border-soft-oatmeal/60 text-[9px] font-black uppercase tracking-[0.3em] text-warm-sand mb-2 transition-all">
                         <LuLayoutGrid size={10} />
                         Live storefront preview
                       </div>
                       
-                      <h3 className="text-3xl md:text-5xl lg:text-6xl font-display font-bold text-deep-espresso tracking-tight">
+                      <h3 className="text-2xl md:text-3xl font-bold text-deep-espresso tracking-tight">
                         {sectionForm.heading || 'Your Favourite Section'}
                       </h3>
                       
@@ -628,7 +722,7 @@ const ManageFavouriteCategories = () => {
                       </div>
 
                       {sectionForm.subheading && (
-                        <p className="mx-auto max-w-2xl text-sm md:text-lg leading-relaxed text-deep-espresso/60 font-light italic">
+                        <p className="mx-auto max-w-2xl text-sm leading-relaxed text-deep-espresso/60 italic">
                           {sectionForm.subheading}
                         </p>
                       )}
@@ -698,10 +792,10 @@ const ManageFavouriteCategories = () => {
             <div className="space-y-4 md:space-y-5">
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h3 className="text-xl md:text-2xl font-display font-bold text-deep-espresso">
+                  <h3 className="text-lg md:text-xl font-bold text-deep-espresso">
                     {activeTab === 'create' ? 'Saved Favourite Sections' : 'All Favourite Sections'}
                   </h3>
-                  <p className="text-sm md:text-base text-deep-espresso/60">
+                  <p className="text-sm text-deep-espresso/60">
                     Manage the sections already published for the storefront.
                   </p>
                 </div>
@@ -736,7 +830,7 @@ const ManageFavouriteCategories = () => {
                             </div>
 
                             <div>
-                              <h4 className="text-2xl font-display font-bold text-deep-espresso">
+                              <h4 className="text-lg font-bold text-deep-espresso">
                                 {section.heading}
                               </h4>
                               {section.subheading && (
@@ -789,11 +883,11 @@ const ManageFavouriteCategories = () => {
                         <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div className="rounded-2xl border border-soft-oatmeal/70 bg-soft-oatmeal/10 p-4">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-warm-sand">Categories</p>
-                            <p className="mt-2 text-2xl font-display font-bold text-deep-espresso">{blockCount}</p>
+                            <p className="mt-2 text-xl font-bold text-deep-espresso">{blockCount}</p>
                           </div>
                           <div className="rounded-2xl border border-soft-oatmeal/70 bg-soft-oatmeal/10 p-4">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-warm-sand">Products</p>
-                            <p className="mt-2 text-2xl font-display font-bold text-deep-espresso">{productCount}</p>
+                            <p className="mt-2 text-xl font-bold text-deep-espresso">{productCount}</p>
                           </div>
                           <div className="rounded-2xl border border-soft-oatmeal/70 bg-soft-oatmeal/10 p-4">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-warm-sand">Created</p>

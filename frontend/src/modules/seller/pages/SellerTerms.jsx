@@ -48,7 +48,7 @@ const SellerTerms = () => {
         {/* Content Card */}
         <div className="bg-white rounded-3xl shadow-xl shadow-[#E36666]/5 border border-slate-100 p-6 md:p-12 space-y-6">
           <div className="border-b border-slate-100 pb-6">
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-slate-800">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800">
               Seller Terms & Conditions
             </h1>
             <p className="text-slate-400 text-xs mt-2">

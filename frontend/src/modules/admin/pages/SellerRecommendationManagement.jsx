@@ -105,7 +105,7 @@ const SellerRecommendationManagement = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-black uppercase italic tracking-tight text-gray-900">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
             Seller <span className="text-indigo-600">Recommendations</span>
           </h1>
           <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mt-1">

@@ -83,7 +83,7 @@ const ReturnOrders = () => {
       <div className="w-full font-sans">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-gray-900 font-display">Manage Returns</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900">Manage Returns</h1>
             <p className="text-gray-500 text-sm mt-1">Review and process customer return requests.</p>
           </div>
         </div>

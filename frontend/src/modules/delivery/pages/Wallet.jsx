@@ -85,7 +85,7 @@ const Wallet = () => {
     <PageWrapper>
       <div className="max-w-5xl mx-auto space-y-8 pb-10">
         <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-deep-espresso">Wallet</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Wallet</h1>
           <p className="text-warm-sand mt-2">Manage your earnings and withdrawals.</p>
         </div>
 

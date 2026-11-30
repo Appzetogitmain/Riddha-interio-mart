@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiPackage, FiX, FiArrowRight, FiTruck, FiBriefcase, FiLayers } from 'react-icons/fi';
+import { FiPackage, FiX, FiArrowRight, FiTruck, FiBriefcase, FiLayers, FiBell } from 'react-icons/fi';
 import { connectSocket, disconnectSocket } from '../../../shared/utils/socket';
 import { useNavigate } from 'react-router-dom';
 
@@ -69,6 +69,13 @@ const AdminNotifications = ({ token }) => {
       setActiveNotification({ ...payload, type: 'batch' });
     });
 
+    // Any other request submitted to admin (return, support ticket, payout, offer, ...):
+    // the payload carries title / message / actionUrl (the page that handles it).
+    socket.on('admin:request', (payload) => {
+      playSound();
+      setActiveNotification({ ...payload, type: 'request' });
+    });
+
     socket.on('connect_error', (err) => {
       console.error('Admin socket connection error:', err.message);
       if (err.message === 'AUTH_INVALID_TOKEN' || err.message === 'AUTH_TOKEN_REQUIRED' || err.message === 'AUTH_INVALID') {
@@ -85,10 +92,56 @@ const AdminNotifications = ({ token }) => {
       socket.off('delivery:response');
       socket.off('order:seller_response');
       socket.off('batch:new');
+      socket.off('admin:request');
       socket.off('connect');
       socket.off('connect_error');
     };
   }, [token, playSound]);
+
+  if (activeNotification?.type === 'request') {
+    return (
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`request-${activeNotification.title}-${activeNotification.actionUrl}`}
+          initial={{ opacity: 0, scale: 0.8, y: 50, x: '-50%' }}
+          animate={{ opacity: 1, scale: 1, y: 0, x: '-50%' }}
+          exit={{ opacity: 0, scale: 0.8, y: 20, x: '-50%' }}
+          className="fixed bottom-10 left-1/2 z-[9999] w-[90%] max-w-md bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-soft-oatmeal p-6 flex items-start gap-4 overflow-hidden"
+        >
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-[#189D91]" />
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 bg-teal-50 text-teal-600">
+            <FiBell size={26} className="animate-bounce" />
+          </div>
+          <div className="flex-1 space-y-1">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-widest text-deep-espresso">{activeNotification.title}</h3>
+              <button onClick={() => setActiveNotification(null)} className="p-1 hover:bg-soft-oatmeal rounded-full transition-colors text-brand-teal">
+                <FiX size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-slate-600 leading-snug">{activeNotification.message}</p>
+            <div className="pt-3 flex gap-3">
+              <button
+                onClick={() => {
+                  navigate(activeNotification.actionUrl || '/admin/notifications');
+                  setActiveNotification(null);
+                }}
+                className="flex-1 text-[10px] font-black uppercase tracking-widest py-3 rounded-xl bg-[#189D91] text-white hover:bg-[#0D5C55] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                Review Request <FiArrowRight size={14} />
+              </button>
+              <button
+                onClick={() => setActiveNotification(null)}
+                className="px-6 py-3 border border-soft-oatmeal rounded-xl text-[10px] font-black uppercase tracking-widest text-brand-teal hover:bg-soft-oatmeal transition-all cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    );
+  }
 
   const getIcon = () => {
      if (activeNotification.type === 'batch') return <FiLayers size={28} className="animate-bounce" />;
@@ -201,7 +254,9 @@ const AdminNotifications = ({ token }) => {
                <div className="pt-4 flex gap-3">
                   <button 
                     onClick={() => {
-                        if (activeNotification.type === 'batch') {
+                        if (activeNotification.actionUrl && activeNotification.type !== 'order') {
+                          navigate(activeNotification.actionUrl);
+                        } else if (activeNotification.type === 'batch') {
                           navigate('/admin/product-batches');
                         } else if (activeNotification.type === 'product') {
                           navigate('/admin/inventory');

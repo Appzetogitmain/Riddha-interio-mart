@@ -149,7 +149,7 @@ const AssignDeliveryBoy = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
           <div>
-            <h1 className="text-4xl font-display font-black text-slate-900 tracking-tight uppercase italic">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
               Delivery <span className="text-seller-primary">Dispatch</span>
             </h1>
             <p className="text-slate-400 font-bold text-xs uppercase tracking-[0.2em] mt-2">

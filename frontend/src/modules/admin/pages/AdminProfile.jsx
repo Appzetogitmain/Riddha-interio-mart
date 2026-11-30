@@ -157,7 +157,7 @@ const AdminProfile = () => {
                     Authorized Personnel
                   </span>
                 </div>
-                <h1 className="text-2xl md:text-3xl font-display font-bold text-deep-espresso">{profileData.name}</h1>
+                <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">{profileData.name}</h1>
                 <div className="flex flex-wrap justify-center md:justify-start gap-4 mt-3 text-dusty-cocoa text-sm">
                    <div className="flex items-center gap-2 font-medium">
                      <FiMail className="text-warm-sand" /> {profileData.email}

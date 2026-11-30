@@ -209,7 +209,7 @@ const Orders = () => {
         {/* Header Section - Compact */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Orders</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Orders</h1>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Manage partner transactions</p>
           </div>
           
@@ -519,7 +519,7 @@ const Orders = () => {
                   </button>
                   <button
                     onClick={() => setShowRangeModal(false)}
-                    className="flex-1 py-3 md:py-4 bg-seller-primary text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20"
+                    className="flex-1 py-3 md:py-4 bg-[#189D91] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#0D5C55] transition-all shadow-lg shadow-[#189D91]/20"
                   >
                     Apply Filter
                   </button>

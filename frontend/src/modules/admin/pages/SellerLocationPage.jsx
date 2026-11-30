@@ -62,7 +62,7 @@ const SellerLocationPage = () => {
       <div className="w-full space-y-6">
         {/* Breadcrumbs & Title */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl font-display font-bold text-deep-espresso">Seller Locations</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Seller Locations</h1>
           <nav className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <span className="text-red-800">Home</span>
             <span className="text-warm-sand">/</span>

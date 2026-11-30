@@ -30,7 +30,7 @@ const ManageCategoryGrid = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-deep-espresso">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
               Category Grid
             </h1>
             <p className="text-warm-sand mt-1 text-sm md:text-base">

@@ -684,7 +684,7 @@ const ProductBatchesPage = () => {
         {/* Header */}
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-2xl font-black text-slate-900">Bulk Orders</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900">Bulk Orders</h1>
             <p className="text-sm text-slate-500 mt-0.5">
               {activeTab === 'seller'
                 ? 'Review seller product submissions batch by batch.'

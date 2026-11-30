@@ -113,7 +113,7 @@ const OrderTracking = () => {
         {/* Header Block */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
           <div className="space-y-1">
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
               <LuNavigation className="text-[var(--color-primary)]" size={20} /> Live Order Tracking
             </h1>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">

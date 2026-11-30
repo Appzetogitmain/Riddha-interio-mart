@@ -126,7 +126,7 @@ const CatalogPage = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-3xl md:text-5xl font-display font-extrabold text-[#240046] tracking-tight leading-none">Product Catalog</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-[#240046] tracking-tight leading-none">Product Catalog</h1>
             <p className="subtitle mt-2">Manage your inventory and product codes.</p>
           </div>
           <button 

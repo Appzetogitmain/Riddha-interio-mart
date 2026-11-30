@@ -102,14 +102,15 @@ const validateSectionPayload = async (payload) => {
       return 'One or more selected categories are no longer available.';
     }
 
-    const allowedCategoryNames = new Set(categories.map((category) => normalizeText(category.name)));
+    // Product.category is a Category ObjectId, so compare by id (not by name)
+    const allowedCategoryIds = new Set(categories.map((category) => String(category._id)));
     const products = await Product.find({ _id: { $in: payload.productIds } }).select('category name');
     if (products.length !== payload.productIds.length) {
       return 'One or more selected products are no longer available.';
     }
 
     const invalidProduct = products.find(
-      (product) => !allowedCategoryNames.has(normalizeText(product.category))
+      (product) => !allowedCategoryIds.has(String(product.category?._id || product.category))
     );
     if (invalidProduct) {
       return 'Every selected product must belong to one of the chosen categories.';

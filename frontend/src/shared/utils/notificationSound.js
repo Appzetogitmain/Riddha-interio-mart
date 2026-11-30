@@ -43,9 +43,16 @@ if (typeof document !== 'undefined') {
   setupAutoPrime();
 }
 
+// Several listeners can react to the same event (pop-up + sidebar feed); ring only once per burst.
+let lastRingAt = 0;
+
 export async function playNotificationSound({ volume = 0.6 } = {}) {
   if (!isSoundEnabled()) return false;
-  
+  const nowMs = Date.now();
+  if (nowMs - lastRingAt < 2500) return false;
+  lastRingAt = nowMs;
+
+
   const ctx = getAudioContext();
   if (!ctx) return false;
   if (ctx.state === 'suspended') {

@@ -226,7 +226,7 @@ const ProjectDetailPage = () => {
               projectName={project.projectName}
               source="project"
               size="sm"
-              label="Request a Quote"
+              label="Request a Bulk Quote"
             />
           </div>
         </div>

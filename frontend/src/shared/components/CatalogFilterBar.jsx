@@ -5,7 +5,7 @@ import { EMPTY_FILTERS, activeFilterChips, removeChip } from '../utils/catalogFi
  * Shared filter row for the Product Catalog (admin + seller).
  * Props: filters (applied), onApply(filters), categories[], brands[], accent (tailwind color classes)
  */
-const CatalogFilterBar = ({ filters, onApply, categories = [], brands = [], accent = '#240046' }) => {
+const CatalogFilterBar = ({ filters, onApply, categories = [], brands = [], accent = '#189D91' }) => {
   const [draft, setDraft] = useState(filters);
 
   useEffect(() => setDraft(filters), [filters]);

@@ -56,6 +56,16 @@ exports.requestReturn = async (req, res, next) => {
       cacheService.del('analytics:admin:dashboard');
     } catch (_) {}
 
+    try {
+      require('../socket').notifyAdminRequest({
+        kind: 'return',
+        title: 'New Return Request',
+        message: `A customer requested a return (${reason || 'no reason given'}).`,
+        actionUrl: '/admin/returns',
+        metadata: { returnId: String(returnRequest._id), orderId: String(orderId) }
+      });
+    } catch (_) { /* notification failure must never break the request */ }
+
     res.status(201).json({
       success: true,
       data: returnRequest

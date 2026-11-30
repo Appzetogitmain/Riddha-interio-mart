@@ -31,7 +31,7 @@ const About = () => {
     <PageWrapper>
       <div className="max-w-4xl mx-auto space-y-8">
         <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-deep-espresso">About</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">About</h1>
           <p className="text-warm-sand mt-2">Learn more about Riddha Delivery.</p>
         </div>
 

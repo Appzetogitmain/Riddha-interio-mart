@@ -31,7 +31,7 @@ const AdminRecommendationAnalytics = () => {
             <Sparkles className="w-4 h-4 text-emerald-600" />
             <span>AI Analytics & Performance</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">
             Recommendation Engine Analytics
           </h1>
           <p className="text-sm text-gray-500 mt-1">

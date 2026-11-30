@@ -880,7 +880,7 @@ const ManageSellerListPage = () => {
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <h1 className="text-xl md:text-2xl font-display font-bold text-deep-espresso">
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
               Manage Sellers
             </h1>
             <p className="text-warm-sand text-xs">

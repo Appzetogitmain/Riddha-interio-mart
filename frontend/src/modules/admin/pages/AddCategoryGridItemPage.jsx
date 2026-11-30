@@ -56,7 +56,7 @@ const AddCategoryGridItemPage = () => {
             <FiArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-3xl font-display font-bold text-deep-espresso">Add Grid Item</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Add Grid Item</h1>
             <p className="text-warm-sand text-sm font-medium">Create a new quick-access category circle for the homepage.</p>
           </div>
         </div>

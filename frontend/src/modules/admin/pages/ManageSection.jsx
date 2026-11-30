@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import PageWrapper from '../components/PageWrapper';
@@ -20,6 +20,7 @@ import {
   LuSave,
   LuSearch,
   LuTrash2,
+  LuX,
 } from 'react-icons/lu';
 
 const DISPLAY_TYPES = [
@@ -67,6 +68,10 @@ const createEmptyBannerItem = () => ({
 const getId = (item) => item?._id || item?.id || item;
 
 const normalizeText = (value) => String(value || '').trim().toLowerCase();
+
+// Product.brand can come back as a string or as a populated { name } object
+const getBrandName = (product) =>
+  typeof product?.brand === 'string' ? product.brand : product?.brand?.name || '';
 
 const toIdArray = (items = []) =>
   Array.isArray(items)
@@ -160,6 +165,236 @@ const SelectionTile = ({ title, subtitle, image, selected, onClick, badge }) => 
     </div>
   </button>
 );
+
+// Two-step picker for product sections: 1) categories (become the storefront tabs), 2) products
+const ProductSelector = ({
+  allCategories,
+  selectedCategoryIds,
+  onToggleCategory,
+  products,
+  selectedProductIds,
+  onChangeProducts,
+  countByCategory,
+}) => {
+  const [catSearch, setCatSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState('all');
+
+  const selectedCats = allCategories.filter((c) => selectedCategoryIds.includes(getId(c)));
+  const selectedCatNames = selectedCats.map((c) => normalizeText(c.name));
+  const pool = products.filter((p) => selectedCatNames.includes(normalizeText(p.category)));
+  const activeTab = tab === 'all' || selectedCatNames.includes(tab) ? tab : 'all';
+
+  const q = search.trim().toLowerCase();
+  const shown = pool.filter(
+    (p) =>
+      (activeTab === 'all' || normalizeText(p.category) === activeTab) &&
+      (!q || `${p.name} ${getBrandName(p)} ${p.sku || ''}`.toLowerCase().includes(q))
+  );
+
+  const selectedSet = new Set(selectedProductIds.map(String));
+  const allShownSelected = shown.length > 0 && shown.every((p) => selectedSet.has(String(getId(p))));
+  const selectedProducts = pool.filter((p) => selectedSet.has(String(getId(p))));
+
+  const toggleOne = (id) => {
+    const key = String(id);
+    onChangeProducts(
+      selectedSet.has(key) ? selectedProductIds.filter((x) => String(x) !== key) : [...selectedProductIds, key]
+    );
+  };
+  const toggleShown = () => {
+    const shownIds = shown.map((p) => String(getId(p)));
+    if (allShownSelected) {
+      const drop = new Set(shownIds);
+      onChangeProducts(selectedProductIds.filter((x) => !drop.has(String(x))));
+    } else {
+      onChangeProducts(Array.from(new Set([...selectedProductIds.map(String), ...shownIds])));
+    }
+  };
+
+  const cq = catSearch.trim().toLowerCase();
+  const visibleCats = allCategories.filter((c) => !cq || c.name.toLowerCase().includes(cq));
+
+  return (
+    <div className="space-y-8 bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm">
+      {/* Step 1 */}
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <span className="h-7 w-7 shrink-0 rounded-full bg-deep-espresso text-white text-xs font-bold flex items-center justify-center">1</span>
+          <div className="flex-1">
+            <h3 className="text-base font-bold text-deep-espresso">Choose categories</h3>
+            <p className="text-sm text-deep-espresso/60">
+              Each selected category becomes a tab on the home page. {selectedCats.length} selected.
+            </p>
+          </div>
+          <div className="relative hidden sm:block w-56">
+            <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-warm-sand" size={14} />
+            <input
+              type="text"
+              value={catSearch}
+              onChange={(e) => setCatSearch(e.target.value)}
+              placeholder="Find a category"
+              className="w-full bg-soft-oatmeal/20 border border-soft-oatmeal rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-warm-sand"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {visibleCats.map((category) => {
+            const id = getId(category);
+            const on = selectedCategoryIds.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onToggleCategory(id)}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
+                  on
+                    ? 'bg-deep-espresso text-white border-deep-espresso'
+                    : 'bg-white text-deep-espresso border-soft-oatmeal hover:border-warm-sand'
+                }`}
+              >
+                {on && <LuCheck size={14} />}
+                {category.name}
+                <span className={`text-xs ${on ? 'text-white/70' : 'text-deep-espresso/40'}`}>
+                  {countByCategory.get(normalizeText(category.name)) ?? 0}
+                </span>
+              </button>
+            );
+          })}
+          {visibleCats.length === 0 && <p className="text-sm text-deep-espresso/50">No category matches.</p>}
+        </div>
+      </div>
+
+      {/* Step 2 */}
+      <div className="space-y-4 border-t border-soft-oatmeal/50 pt-6">
+        <div className="flex items-start gap-3">
+          <span className="h-7 w-7 shrink-0 rounded-full bg-deep-espresso text-white text-xs font-bold flex items-center justify-center">2</span>
+          <div className="flex-1">
+            <h3 className="text-base font-bold text-deep-espresso">Choose products</h3>
+            <p className="text-sm text-deep-espresso/60">
+              Search by name, brand or SKU, or add a whole category at once. {selectedProducts.length} selected.
+            </p>
+          </div>
+        </div>
+
+        {selectedCats.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-soft-oatmeal p-8 text-center text-sm text-deep-espresso/60">
+            Select at least one category in step 1 to see its products.
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {[{ key: 'all', label: 'All', total: pool.length, picked: selectedProducts.length }, ...selectedCats.map((c) => {
+                const key = normalizeText(c.name);
+                const inCat = pool.filter((p) => normalizeText(p.category) === key);
+                return { key, label: c.name, total: inCat.length, picked: inCat.filter((p) => selectedSet.has(String(getId(p)))).length };
+              })].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === t.key ? 'bg-soft-oatmeal text-deep-espresso' : 'text-deep-espresso/55 hover:bg-soft-oatmeal/30'
+                  }`}
+                >
+                  {t.label} <span className="font-semibold text-deep-espresso/40">{t.picked}/{t.total}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-warm-sand" size={16} />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search products..."
+                  className="w-full bg-soft-oatmeal/20 border border-soft-oatmeal rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-warm-sand"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={toggleShown}
+                disabled={!shown.length}
+                className="rounded-xl border border-soft-oatmeal bg-white px-4 py-3 text-sm font-semibold text-deep-espresso hover:border-dusty-cocoa hover:text-dusty-cocoa disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                {allShownSelected ? 'Clear shown' : `Select all shown (${shown.length})`}
+              </button>
+            </div>
+
+            <ul className="max-h-[420px] overflow-y-auto rounded-2xl border border-soft-oatmeal divide-y divide-soft-oatmeal/60">
+              {shown.length === 0 ? (
+                <li className="p-8 text-center text-sm text-deep-espresso/50">
+                  {pool.length === 0 ? 'No products in the selected categories.' : 'No products match your search.'}
+                </li>
+              ) : (
+                shown.map((product) => {
+                  const id = getId(product);
+                  const on = selectedSet.has(String(id));
+                  const image = getProductImage(product);
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleOne(id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-soft-oatmeal/20 cursor-pointer ${on ? 'bg-soft-oatmeal/20' : ''}`}
+                      >
+                        <span className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center ${on ? 'bg-deep-espresso border-deep-espresso text-white' : 'border-soft-oatmeal bg-white'}`}>
+                          {on && <LuCheck size={13} />}
+                        </span>
+                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-soft-oatmeal/30">
+                          {image && <img src={image} alt="" className="h-full w-full object-cover" />}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block truncate text-sm font-semibold text-deep-espresso">{product.name}</span>
+                          <span className="block truncate text-xs text-deep-espresso/50">
+                            {product.category}{getBrandName(product) ? ` · ${getBrandName(product)}` : ''}
+                          </span>
+                        </span>
+                        {product.price != null && (
+                          <span className="shrink-0 text-sm font-semibold text-deep-espresso/70">
+                            Rs. {Number(product.discountPrice || product.price).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+
+            {selectedProducts.length > 0 && (
+              <div className="rounded-2xl bg-soft-oatmeal/15 p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-bold uppercase tracking-widest text-deep-espresso/60">
+                    Selected ({selectedProducts.length})
+                  </p>
+                  <button type="button" onClick={() => onChangeProducts([])} className="text-xs font-bold text-red-500 hover:underline cursor-pointer">
+                    Clear all
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto">
+                  {selectedProducts.map((p) => (
+                    <button
+                      key={getId(p)}
+                      type="button"
+                      onClick={() => toggleOne(getId(p))}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-soft-oatmeal bg-white px-3 py-1 text-xs font-medium text-deep-espresso hover:border-red-300 hover:text-red-500 cursor-pointer"
+                    >
+                      {p.name}
+                      <LuX size={12} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const SectionBannerCarousel = ({ banners = [] }) => {
   const [index, setIndex] = useState(0);
@@ -267,10 +502,10 @@ const ManageSection = () => {
   const [products, setProducts] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const [statusTone, setStatusTone] = useState('info'); // 'success' | 'error' | 'info'
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [productSearch, setProductSearch] = useState('');
   const [bannerImgFiles, setBannerImgFiles] = useState({});
 
   const fetchAll = async () => {
@@ -279,7 +514,7 @@ const ManageSection = () => {
       const [sectionsRes, categoriesRes, productsRes] = await Promise.all([
         api.get('/sections'),
         api.get('/categories'),
-        api.get('/products'),
+        api.get('/products?limit=1000'),
       ]);
 
       setSections(normalizeList(sectionsRes.data?.data));
@@ -287,6 +522,7 @@ const ManageSection = () => {
       setProducts(normalizeList(productsRes.data?.data));
     } catch (error) {
       console.error('Failed to load section dependencies:', error);
+      setStatusTone('error');
       setStatusMessage(error.response?.data?.error || 'Failed to load section data.');
     } finally {
       setLoading(false);
@@ -306,24 +542,19 @@ const ManageSection = () => {
     await fetchAll();
   };
 
+  // Live product counts from the loaded catalogue (Category.productCount is a stored counter that can be stale)
+  const productCountByCategory = useMemo(() => {
+    const map = new Map();
+    products.forEach((product) => {
+      const key = normalizeText(product.category);
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return map;
+  }, [products]);
+
   const selectedCategories = categories.filter((category) =>
     sectionForm.categoryIds.includes(getId(category))
   );
-  const selectedCategoryNames = selectedCategories.map((category) => normalizeText(category.name));
-
-  const availableProducts = products.filter((product) =>
-    selectedCategoryNames.includes(normalizeText(product.category))
-  );
-
-  const visibleProducts = availableProducts.filter((product) => {
-    const search = productSearch.trim().toLowerCase();
-    if (!search) return true;
-    return (
-      product.name?.toLowerCase().includes(search) ||
-      product.category?.toLowerCase().includes(search) ||
-      product.brand?.toLowerCase().includes(search)
-    );
-  });
 
   const selectedProducts = products.filter((product) =>
     sectionForm.productIds.includes(getId(product))
@@ -334,7 +565,6 @@ const ManageSection = () => {
     setSectionForm(createEmptySection());
     setEditingId(null);
     setStatusMessage('');
-    setProductSearch('');
   };
 
   const handleDisplayTypeChange = (displayType) => {
@@ -347,7 +577,6 @@ const ManageSection = () => {
       bannerIds: displayType === 'banner' ? prev.bannerIds : [],
       bannerItems: displayType === 'banner' ? prev.bannerItems : [],
     }));
-    setProductSearch('');
   };
 
   const handleChange = (field, value) => {
@@ -378,15 +607,6 @@ const ManageSection = () => {
             : prev.productIds,
       };
     });
-  };
-
-  const toggleProduct = (productId) => {
-    setSectionForm((prev) => ({
-      ...prev,
-      productIds: prev.productIds.includes(productId)
-        ? prev.productIds.filter((id) => id !== productId)
-        : [...prev.productIds, productId],
-    }));
   };
 
   const addBannerItem = () => {
@@ -447,6 +667,7 @@ const ManageSection = () => {
     setSectionForm(extractSectionFormFromItem(section));
     setEditingId(getId(section));
     setActiveTab('create');
+    setStatusTone('info');
     setStatusMessage(`Editing: ${section.title}`);
     navigate('/admin/manage-section/create', { replace: true });
   };
@@ -489,9 +710,11 @@ const ManageSection = () => {
 
       if (editingId) {
         await api.put(`/sections/${editingId}`, payload);
+        setStatusTone('success');
         setStatusMessage('Section updated successfully.');
       } else {
         await api.post('/sections', payload);
+        setStatusTone('success');
         setStatusMessage('Section created successfully.');
       }
 
@@ -501,6 +724,7 @@ const ManageSection = () => {
       navigate('/admin/manage-section', { replace: true });
     } catch (error) {
       console.error('Failed to save section:', error);
+      setStatusTone('error');
       setStatusMessage(error.response?.data?.error || 'Failed to save section.');
     } finally {
       setSubmitting(false);
@@ -518,9 +742,11 @@ const ManageSection = () => {
       if (editingId === getId(section)) {
         resetForm();
       }
-      setStatusMessage('Section deleted.');
+      setStatusTone('success');
+        setStatusMessage('Section deleted.');
     } catch (error) {
       console.error('Failed to delete section:', error);
+      setStatusTone('error');
       setStatusMessage(error.response?.data?.error || 'Failed to delete section.');
     } finally {
       setDeletingId(null);
@@ -551,7 +777,7 @@ const ManageSection = () => {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-3">
               <div className="space-y-2">
-                <h1 className="text-2xl md:text-4xl font-display font-bold text-deep-espresso tracking-tight">
+                <h1 className="text-xl md:text-2xl font-bold text-deep-espresso tracking-tight">
                   Create a Custom Homepage Section
                 </h1>
                 <p className="max-w-3xl text-sm md:text-base leading-relaxed text-deep-espresso/60">
@@ -564,11 +790,11 @@ const ManageSection = () => {
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-nowrap shrink-0">
               <div className="rounded-2xl border border-soft-oatmeal bg-white px-4 py-3 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-warm-sand">Total sections</p>
-                <p className="mt-1 text-2xl font-display font-bold text-deep-espresso">{sections.length}</p>
+                <p className="mt-1 text-xl font-bold text-deep-espresso">{sections.length}</p>
               </div>
               <div className="rounded-2xl border border-soft-oatmeal bg-white px-4 py-3 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-warm-sand">Display types</p>
-                <p className="mt-1 text-2xl font-display font-bold text-deep-espresso">3</p>
+                <p className="mt-1 text-xl font-bold text-deep-espresso">3</p>
               </div>
             </div>
           </div>
@@ -600,7 +826,15 @@ const ManageSection = () => {
         </div>
 
         {statusMessage && (
-          <div className="px-4 py-3 rounded-2xl border border-soft-oatmeal bg-white text-sm text-deep-espresso shadow-sm">
+          <div
+            className={`px-4 py-3 rounded-2xl border text-sm font-medium shadow-sm ${
+              statusTone === 'success'
+                ? 'border-green-200 bg-green-50 text-green-700'
+                : statusTone === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-600'
+                  : 'border-soft-oatmeal bg-white text-deep-espresso'
+            }`}
+          >
             {statusMessage}
           </div>
         )}
@@ -614,7 +848,7 @@ const ManageSection = () => {
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
                   <div>
-                    <h3 className="text-xl md:text-2xl font-display font-bold text-deep-espresso">
+                    <h3 className="text-xl md:text-2xl font-bold text-deep-espresso">
                       {editingId ? 'Edit Section' : 'Create Section'}
                     </h3>
                     <p className="max-w-2xl text-sm md:text-base leading-relaxed text-deep-espresso/60 mt-2">
@@ -737,99 +971,22 @@ const ManageSection = () => {
               </form>
 
               {sectionForm.displayType === 'product' && (
-                <div className="space-y-6 bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-lg font-display font-bold text-deep-espresso">Select source categories</h3>
-                      <p className="text-deep-espresso/60 text-sm mt-1">
-                        Choose one or more categories to define the product pool for this section.
-                      </p>
-                    </div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-deep-espresso bg-soft-oatmeal/20 px-3 py-2 rounded-full">
-                      {selectedCategories.length} selected
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {categories.map((category) => {
-                      const categoryId = getId(category);
-                      const selected = sectionForm.categoryIds.includes(categoryId);
-                      return (
-                        <SelectionTile
-                          key={categoryId}
-                          title={category.name}
-                          subtitle={`${category.productCount || 0} products`}
-                          image={getCategoryImage(category)}
-                          selected={selected}
-                          onClick={() => toggleCategory(categoryId)}
-                          badge="Category"
-                        />
-                      );
-                    })}
-                  </div>
-
-                  <div className="border-t border-soft-oatmeal/40 pt-6 space-y-4">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg font-display font-bold text-deep-espresso">Select products</h3>
-                        <p className="text-deep-espresso/60 text-sm mt-1">
-                          Only products from the selected categories are shown below.
-                        </p>
-                      </div>
-                      <div className="relative w-full md:w-80">
-                        <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-warm-sand" size={16} />
-                        <input
-                          type="text"
-                          value={productSearch}
-                          onChange={(event) => setProductSearch(event.target.value)}
-                          className="w-full bg-soft-oatmeal/20 border border-soft-oatmeal rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-warm-sand transition-all text-sm"
-                          placeholder="Search by name, category, or brand"
-                        />
-                      </div>
-                    </div>
-
-                    {!selectedCategories.length ? (
-                      <div className="rounded-2xl border border-dashed border-soft-oatmeal p-8 text-center text-deep-espresso/60">
-                        Select at least one category to reveal matching products.
-                      </div>
-                    ) : (
-                      <>
-                        <div className="text-xs font-bold uppercase tracking-widest text-deep-espresso bg-soft-oatmeal/20 px-3 py-2 rounded-full inline-flex w-fit">
-                          {sectionForm.productIds.length} products selected
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[520px] overflow-y-auto pr-1">
-                          {visibleProducts.map((product) => {
-                            const productId = getId(product);
-                            const selected = sectionForm.productIds.includes(productId);
-                            return (
-                              <SelectionTile
-                                key={productId}
-                                title={product.name}
-                                subtitle={`${product.category}${product.brand ? ` - ${product.brand}` : ''}`}
-                                image={getProductImage(product)}
-                                selected={selected}
-                                onClick={() => toggleProduct(productId)}
-                                badge={product.discountPrice ? 'Sale' : 'Product'}
-                              />
-                            );
-                          })}
-                        </div>
-                        {!visibleProducts.length && (
-                          <div className="rounded-2xl border border-dashed border-soft-oatmeal p-8 text-center text-deep-espresso/60">
-                            No products match the selected categories.
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
+                <ProductSelector
+                  allCategories={categories}
+                  selectedCategoryIds={sectionForm.categoryIds}
+                  onToggleCategory={toggleCategory}
+                  products={products}
+                  selectedProductIds={sectionForm.productIds}
+                  onChangeProducts={(ids) => setSectionForm((prev) => ({ ...prev, productIds: ids }))}
+                  countByCategory={productCountByCategory}
+                />
               )}
 
               {sectionForm.displayType === 'category' && (
                 <div className="space-y-6 bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-display font-bold text-deep-espresso">Select categories</h3>
+                      <h3 className="text-lg font-bold text-deep-espresso">Select categories</h3>
                       <p className="text-deep-espresso/60 text-sm mt-1">
                         These categories will appear directly in the storefront section.
                       </p>
@@ -847,7 +1004,7 @@ const ManageSection = () => {
                         <SelectionTile
                           key={categoryId}
                           title={category.name}
-                          subtitle={`${category.productCount || 0} products`}
+                          subtitle={`${productCountByCategory.get(normalizeText(category.name)) ?? category.productCount ?? 0} products`}
                           image={getCategoryImage(category)}
                           selected={selected}
                           onClick={() => toggleCategory(categoryId)}
@@ -863,7 +1020,7 @@ const ManageSection = () => {
                 <div className="space-y-6 bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-display font-bold text-deep-espresso">Build custom banners</h3>
+                      <h3 className="text-lg font-bold text-deep-espresso">Build custom banners</h3>
                       <p className="text-deep-espresso/60 text-sm mt-1">
                         Add banner cards directly in this section. Each card can have its own image, title, and CTA.
                       </p>
@@ -1049,7 +1206,7 @@ const ManageSection = () => {
             <div className="space-y-6 xl:sticky xl:top-4">
               <div className="bg-white p-6 md:p-8 rounded-3xl border border-soft-oatmeal shadow-sm space-y-4">
                 <div>
-                  <h3 className="text-lg font-display font-bold text-deep-espresso">Live preview</h3>
+                  <h3 className="text-lg font-bold text-deep-espresso">Live preview</h3>
                   <p className="text-deep-espresso/60 text-sm mt-1">
                     Review the section exactly as the storefront will present it.
                   </p>
@@ -1060,10 +1217,10 @@ const ManageSection = () => {
                     <span className="text-[10px] font-black uppercase tracking-[0.25em] text-warm-sand">
                       {DISPLAY_TYPES.find((item) => item.value === sectionForm.displayType)?.label || 'Section'}
                     </span>
-                    <h3 className="text-2xl md:text-4xl font-display font-bold text-deep-espresso mt-2">
+                    <h3 className="text-xl md:text-2xl font-bold text-deep-espresso mt-2">
                       {sectionForm.title || 'Section title preview'}
                     </h3>
-                    <p className="text-deep-espresso/60 text-sm md:text-base mt-2">
+                    <p className="text-deep-espresso/60 text-sm mt-2">
                       {sectionForm.subtitle || 'Your supporting text appears here.'}
                     </p>
                   </div>
@@ -1106,7 +1263,7 @@ const ManageSection = () => {
                             <div className="p-3">
                               <p className="text-sm font-bold text-deep-espresso line-clamp-1">{category.name}</p>
                               <p className="text-[10px] uppercase tracking-widest text-warm-sand mt-1 line-clamp-1">
-                                {category.productCount || 0} pieces
+                                {productCountByCategory.get(normalizeText(category.name)) ?? category.productCount ?? 0} pieces
                               </p>
                             </div>
                           </div>
@@ -1128,7 +1285,7 @@ const ManageSection = () => {
               </div>
 
               <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm">
-                <h3 className="text-lg font-display font-bold text-deep-espresso mb-4">Publishing guidelines</h3>
+                <h3 className="text-lg font-bold text-deep-espresso mb-4">Publishing guidelines</h3>
                 <div className="space-y-3 text-sm leading-relaxed text-deep-espresso/60">
                   <p>1. Use a concise title that clearly describes the section.</p>
                   <p>2. Product sections must start with categories, then select the products within them.</p>

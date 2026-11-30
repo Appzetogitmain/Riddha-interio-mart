@@ -177,7 +177,7 @@ const ManageB2CPlans = () => {
                 <LuCrown className="w-6 h-6" />
               </span>
               <div>
-                <h1 className="text-2xl font-black text-gray-900">B2C Subscription Plans</h1>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-900">B2C Subscription Plans</h1>
                 <p className="text-xs text-gray-500 mt-0.5">Manage customer plans — Fastest Delivery, EMI, Hire Designer/Contractor/Architect</p>
               </div>
             </div>

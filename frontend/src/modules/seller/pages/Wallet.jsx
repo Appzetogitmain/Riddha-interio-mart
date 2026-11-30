@@ -172,7 +172,7 @@ const Wallet = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-3xl font-semibold text-slate-900 tracking-tight">Financial Overview</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Financial Overview</h1>
             <p className="text-sm font-medium text-slate-500">Manage your earnings, payouts and transaction history</p>
           </div>
           

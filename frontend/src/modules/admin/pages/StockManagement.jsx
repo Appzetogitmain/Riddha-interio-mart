@@ -181,7 +181,7 @@ const StockManagement = () => {
         {/* Header Block */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
           <div className="space-y-1">
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
               <FiPackage className="text-[#189D91]" size={24} /> Stock & Inventory System
             </h1>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Monitor available reserves, holds, and dynamic batch updates</p>

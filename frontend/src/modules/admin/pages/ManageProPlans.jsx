@@ -180,7 +180,7 @@ const ManageProPlans = () => {
               <span className="p-2 rounded-xl bg-amber-100 text-amber-600 font-bold">
                 <LuCrown className="w-6 h-6" />
               </span>
-              <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Pro Subscription Plans</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">Pro Subscription Plans</h1>
             </div>
             <p className="text-sm text-gray-500 mt-1">
               Create, edit, and configure pricing tiers and AI feature access for Riddha Pro members.

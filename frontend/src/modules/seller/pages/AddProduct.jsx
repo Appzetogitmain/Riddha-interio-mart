@@ -41,6 +41,19 @@ import UnitSelect from "../../../shared/components/UnitSelect";
 import DeliveryOptionsForm from "../components/DeliveryOptionsForm";
 import PaymentOptionsForm from "../components/PaymentOptionsForm";
 
+// <img> that shows a neutral placeholder instead of a broken-image icon
+const SafeImg = ({ src, alt = '', className = '' }) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className={`flex items-center justify-center bg-slate-100 text-slate-300 ${className}`}>
+        <ImageIcon size={28} />
+      </div>
+    );
+  }
+  return <img src={src} alt={alt} onError={() => setFailed(true)} className={className} />;
+};
+
 const AddProduct = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -78,6 +91,8 @@ const AddProduct = () => {
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [productStatus, setProductStatus] = useState(''); // approvalStatus of the product being edited ('' = new)
+  const [rejectionReason, setRejectionReason] = useState('');
   const [previewImgIdx, setPreviewImgIdx] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -170,6 +185,8 @@ const AddProduct = () => {
       setLoading(true);
       const { data } = await api.get(`/products/${id}`);
       const item = data.data;
+      setProductStatus(item.approvalStatus || '');
+      setRejectionReason(item.rejectionReason || '');
 
       setFormData({
         name: item.name || "",
@@ -743,7 +760,7 @@ const AddProduct = () => {
         setSuccess(true);
         setTimeout(() => {
           setSuccess(false);
-          navigate(fromBulkUpload ? "/seller/bulk-upload" : "/seller/stock-management");
+          navigate(fromBulkUpload ? (id ? "/seller/bulk-upload?tab=drafts" : "/seller/bulk-upload") : "/seller/stock-management");
         }, 2000);
       }
     } catch (err) {
@@ -781,7 +798,7 @@ const AddProduct = () => {
               className="py-12 flex flex-col items-center justify-center space-y-12"
             >
               <div className="text-center space-y-3">
-                <h1 className="text-4xl md:text-5xl font-bold text-slate-900 tracking-tight">
+                <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
                   Expand Your Inventory
                 </h1>
                 <p className="text-sm font-medium text-slate-500 uppercase tracking-widest">
@@ -859,7 +876,7 @@ const AddProduct = () => {
                       <ChevronLeft size={16} /> Back to selection
                     </button>
                   </div>
-                  <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+                  <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
                     {id ? "Edit Product" : selection === "new" ? "New Listing" : "Sync Catalog Item"}
                   </h1>
                   <div className="flex items-center gap-4">
@@ -897,10 +914,377 @@ const AddProduct = () => {
 
               <form
                 onSubmit={handleSubmit}
-                className="grid grid-cols-1 xl:grid-cols-3 gap-10"
+                className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
               >
+                {/* Left column: Media (with AI photo studio) + AI content optimizer */}
+                <div className="xl:col-span-4 min-w-0 space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-2 custom-scrollbar">
+                  {/* Media Manager */}
+                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm space-y-8">
+                    <div className="flex items-center justify-between pb-4 border-b border-slate-50">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-seller-light/40 rounded-xl flex items-center justify-center text-seller-primary">
+                          <ImageIcon size={20} />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900">
+                          Showcase
+                        </h3>
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-lg uppercase">
+                        {formData.images.length}/10
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      {formData.images.map((img, idx) => {
+                        const isLoading = img && typeof img === 'object' && img.loading;
+                        const src = isLoading ? '' : img;
+                        return (
+                          <div
+                            key={idx}
+                            className="relative aspect-square rounded-2xl overflow-hidden border border-slate-100 group"
+                          >
+                            {isLoading ? (
+                              <div className="w-full h-full bg-slate-50 flex flex-col items-center justify-center gap-2">
+                                <div className="w-6 h-6 border-2 border-seller-primary border-t-transparent rounded-full animate-spin" />
+                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest text-center">Removing BG...</span>
+                              </div>
+                            ) : (
+                              <>
+                                <img
+                                  src={src}
+                                  alt=""
+                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                />
+                                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 z-10">
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => removeImage(idx)}
+                                      className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded-full transition-colors shadow-md"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                  <div className="flex justify-center pb-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveBg(idx)}
+                                      className="bg-seller-primary hover:bg-seller-dark text-white text-[9px] font-black px-2.5 py-1.5 rounded-lg shadow-md transition-all uppercase tracking-wider whitespace-nowrap"
+                                    >
+                                      Remove BG
+                                    </button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {formData.images.length < 10 && (
+                        <>
+                          <div
+                            onClick={() => fileInputRef.current.click()}
+                            className="aspect-square bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-seller-primary hover:text-seller-primary transition-all cursor-pointer group"
+                          >
+                            <Plus
+                              size={24}
+                              className="group-hover:rotate-90 transition-transform duration-300"
+                            />
+                            <span className="text-[9px] font-bold uppercase tracking-widest mt-2 text-center">
+                              Upload File
+                            </span>
+                          </div>
+                          <div
+                            onClick={handleCameraCapture}
+                            className="aspect-square bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-seller-primary hover:text-seller-primary transition-all cursor-pointer group"
+                          >
+                            <Camera
+                              size={24}
+                              className="group-hover:scale-110 transition-transform duration-300"
+                            />
+                            <span className="text-[9px] font-bold uppercase tracking-widest mt-2 text-center">
+                              Take Photo
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      multiple
+                      hidden
+                      ref={fileInputRef}
+                      onChange={handleImageUpload}
+                      accept="image/png, image/jpeg, image/webp"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      ref={cameraInputRef}
+                      onChange={handleCameraFileChange}
+                    />
+
+                    {/* AI Images: unlocks once the seller has uploaded at least one photo */}
+                    <SellerAIImageGenerator
+                      sourceImage={formData.images.find((img) => typeof img === "string" && img)}
+                      remainingSlots={10 - formData.images.length}
+                      onGenerated={(urls) => {
+                        urls.forEach((imgSrc, idx) => {
+                          if (imgSrc.startsWith("data:")) {
+                            fetch(imgSrc)
+                              .then((r) => r.blob())
+                              .then((blob) => {
+                                const mime = blob.type || "image/jpeg";
+                                const ext = mime.includes("png") ? ".png" : mime.includes("webp") ? ".webp" : ".jpg";
+                                setImgFiles((prev) => [
+                                  ...prev,
+                                  new File([blob], `ai_image_${Date.now()}_${idx}${ext}`, { type: mime }),
+                                ]);
+                              })
+                              .catch((e) => console.error("AI image to File failed:", e));
+                          }
+                        });
+                        setFormData((prev) => ({
+                          ...prev,
+                          images: [...prev.images, ...urls].slice(0, 10),
+                        }));
+                      }}
+                    />
+
+                    {/* Image required error */}
+                    {Object.keys(touched).length > 0 && formData.images.length === 0 && (
+                      <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 -mt-2 ml-1"><X size={9} />At least one product image is required</p>
+                    )}
+
+                    {/* Image upload hints */}
+                    <div className="flex items-start gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
+                      <Info size={11} className="text-slate-400 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Image Requirements</p>
+                        <p className="text-[9px] text-slate-400 font-medium leading-relaxed">
+                          Max <span className="font-black text-slate-600">5 MB</span> per image &nbsp;•&nbsp; Formats: <span className="font-black text-slate-600">JPG, PNG, WEBP</span> &nbsp;•&nbsp; Up to <span className="font-black text-slate-600">10 photos</span>
+                        </p>
+                        <p className="text-[9px] text-slate-400 font-medium">Recommended: square images at 800×800 px or higher</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <Video size={14} /> Video Asset
+                          </label>
+                          <label
+                            htmlFor="video-upload"
+                            className="text-[9px] font-bold text-seller-primary uppercase tracking-widest cursor-pointer hover:underline"
+                          >
+                            {videoFile ? "Replace" : "Upload File"}
+                          </label>
+                        </div>
+
+                        <input
+                          type="url"
+                          placeholder="Paste YouTube/Video URL"
+                          value={formData.videoUrl}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              videoUrl: e.target.value,
+                            })
+                          }
+                          className="w-full px-5 py-4 rounded-2xl bg-slate-50 border-none text-xs font-bold text-slate-900 focus:ring-2 focus:ring-seller-primary/10 transition-all"
+                        />
+                        {videoFile && (
+                          <div className="flex items-center justify-between p-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-bold uppercase tracking-widest px-4">
+                            <span className="truncate max-w-[130px]">
+                              {videoFile.name}
+                            </span>
+                            <span className="text-[8px] text-emerald-500 font-bold shrink-0 mx-2">
+                              {(videoFile.size / 1024 / 1024).toFixed(1)} MB
+                            </span>
+                            <X
+                              size={14}
+                              className="cursor-pointer shrink-0"
+                              onClick={() => setVideoFile(null)}
+                            />
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          id="video-upload"
+                          hidden
+                          accept="video/mp4,video/webm,video/quicktime"
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            if (!file) return;
+                            const MAX_VIDEO = 100 * 1024 * 1024; // 100 MB
+                            const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime"];
+                            if (!ALLOWED_VIDEO.includes(file.type)) {
+                              setError("Video must be MP4, WEBM, or MOV format");
+                              e.target.value = "";
+                              return;
+                            }
+                            if (file.size > MAX_VIDEO) {
+                              setError(`Video exceeds 100 MB limit (${(file.size / 1024 / 1024).toFixed(0)} MB). Please compress it first.`);
+                              e.target.value = "";
+                              return;
+                            }
+                            setError("");
+                            setVideoFile(file);
+                          }}
+                        />
+
+                        {/* Video upload hints */}
+                        <div className="flex items-start gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
+                          <Info size={11} className="text-slate-400 shrink-0 mt-0.5" />
+                          <div className="space-y-0.5">
+                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Video Requirements</p>
+                            <p className="text-[9px] text-slate-400 font-medium leading-relaxed">
+                              Max <span className="font-black text-slate-600">100 MB</span> &nbsp;•&nbsp; Formats: <span className="font-black text-slate-600">MP4, WEBM, MOV</span>
+                            </p>
+                            <p className="text-[9px] text-slate-400 font-medium">Or paste a YouTube / direct video URL above instead</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {error && (
+                        <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3 text-red-600">
+                          <X className="shrink-0 mt-0.5" size={16} />
+                          <p className="text-[10px] font-bold uppercase leading-relaxed">
+                            {error}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Preview button */}
+                      <button
+                        type="button"
+                        onClick={() => { setPreviewImgIdx(0); setShowPreview(true); }}
+                        className="w-full py-4 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 border-2 border-seller-primary/20 text-seller-primary hover:bg-seller-primary/5 transition-all active:scale-95"
+                      >
+                        <Eye size={16} />
+                        Preview Listing
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting || success}
+                        className={`w-full py-5 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl transition-all active:scale-95 ${success
+                            ? "bg-emerald-500 text-white"
+                            : "bg-seller-primary text-white hover:bg-seller-dark shadow-seller-primary/20"
+                          }`}
+                      >
+                        {isSubmitting ? (
+                          <Clock size={18} className="animate-spin" />
+                        ) : success ? (
+                          <Check size={18} />
+                        ) : (
+                          <Plus size={18} />
+                        )}
+                        {success
+                          ? "Listing Success"
+                          : isSubmitting
+                            ? "Syncing..."
+                            : "Finalize Listing"}
+                      </button>
+
+                      <p className="text-[9px] font-bold text-center text-slate-400 uppercase tracking-widest leading-relaxed">
+                        Syncing this product will make it visible to customers
+                        globally upon validation.
+                      </p>
+                    </div>
+                  </div>
+
+                  <AIContentPanel
+                    formData={{
+                      ...formData,
+                      brandName: formData.brand === 'other'
+                        ? customBrandName.trim()
+                        : (brands.find(b => b._id === formData.brand)?.name || '')
+                    }}
+                    onApply={(data) => {
+                      console.log("Seller page applying AI content:", data);
+
+                      // If user already added/selected a brand, do not replace it
+                      const userAlreadyHasBrand = Boolean(
+                        formData.brand && 
+                        (formData.brand !== 'other' || customBrandName.trim())
+                      );
+
+                      let nextBrand = formData.brand;
+                      if (!userAlreadyHasBrand && data.brandName) {
+                        const matched = brands.find(
+                          (b) => b.name?.trim().toLowerCase() === data.brandName.trim().toLowerCase()
+                        );
+                        if (matched) {
+                          nextBrand = matched._id;
+                          setCustomBrandName('');
+                        } else {
+                          nextBrand = "other";
+                          setCustomBrandName(data.brandName.trim());
+                        }
+                      }
+
+                      const aiImages = (data.images && data.images.length > 0) ? data.images : (data.image ? [data.image] : []);
+                      aiImages.forEach((imgSrc, idx) => {
+                        if (imgSrc && imgSrc.startsWith('data:')) {
+                          fetch(imgSrc)
+                            .then(res => res.blob())
+                            .then(blob => {
+                              const mimeType = blob.type || 'image/jpeg';
+                              let ext = '.jpg';
+                              if (mimeType.includes('png')) ext = '.png';
+                              else if (mimeType.includes('webp')) ext = '.webp';
+                              else if (mimeType.includes('avif')) ext = '.avif';
+                              const file = new File([blob], `ai_generated_${Date.now()}_${idx}${ext}`, { type: mimeType });
+                              setImgFiles(prev => [...prev, file]);
+                            })
+                            .catch(err => console.error("Failed to convert base64 image to File:", err));
+                        }
+                      });
+
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: data.description,
+                        hsnCode: data.hsnCode,
+                        sku: data.sku,
+                        brand: userAlreadyHasBrand ? prev.brand : (nextBrand || prev.brand),
+                        dimensions: dimensionsFromAi(data.dimensions, prev.dimensions),
+                        thickness: data.dimensions?.thickness || prev.thickness,
+                        seoKeywords: data.seoKeywords,
+                        images: aiImages.length > 0 ? [...prev.images, ...aiImages].slice(0, 10) : prev.images,
+                        dynamicAttributes: {
+                          ...(prev.dynamicAttributes || {}),
+                          ...data.specifications
+                        }
+                      }));
+                      setTouched((prev) => ({
+                        ...prev,
+                        description: true,
+                        hsnCode: true,
+                        sku: true,
+                        brand: true,
+                        dimensions: true,
+                        thickness: true
+                      }));
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        description: "",
+                        hsnCode: "",
+                        sku: "",
+                        brand: "",
+                        dimensions: "",
+                        thickness: ""
+                      }));
+                    }}
+                    theme="seller"
+                  />
+                </div>
+
                 {/* Main Form Fields */}
-                <div className="xl:col-span-2 space-y-10">
+                <div className="xl:col-span-8 min-w-0 space-y-10 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-2 custom-scrollbar">
                   {/* Core Details */}
                   <div className="bg-white rounded-[2.5rem] border border-slate-200 p-10 shadow-sm space-y-10">
                     <div className="flex items-center gap-4 border-b border-slate-50 pb-6">
@@ -1334,94 +1718,6 @@ const AddProduct = () => {
 
                   {/* Dynamic Specifications & Variants */}
                   <ProductVariantsEditor formData={formData} setFormData={setFormData} categories={categories} />
-                </div>
-
-                {/* Side Column - Media & Financials */}
-                <div className="space-y-10">
-                  <AIContentPanel
-                    formData={{
-                      ...formData,
-                      brandName: formData.brand === 'other'
-                        ? customBrandName.trim()
-                        : (brands.find(b => b._id === formData.brand)?.name || '')
-                    }}
-                    onApply={(data) => {
-                      console.log("Seller page applying AI content:", data);
-
-                      // If user already added/selected a brand, do not replace it
-                      const userAlreadyHasBrand = Boolean(
-                        formData.brand && 
-                        (formData.brand !== 'other' || customBrandName.trim())
-                      );
-
-                      let nextBrand = formData.brand;
-                      if (!userAlreadyHasBrand && data.brandName) {
-                        const matched = brands.find(
-                          (b) => b.name?.trim().toLowerCase() === data.brandName.trim().toLowerCase()
-                        );
-                        if (matched) {
-                          nextBrand = matched._id;
-                          setCustomBrandName('');
-                        } else {
-                          nextBrand = "other";
-                          setCustomBrandName(data.brandName.trim());
-                        }
-                      }
-
-                      const aiImages = (data.images && data.images.length > 0) ? data.images : (data.image ? [data.image] : []);
-                      aiImages.forEach((imgSrc, idx) => {
-                        if (imgSrc && imgSrc.startsWith('data:')) {
-                          fetch(imgSrc)
-                            .then(res => res.blob())
-                            .then(blob => {
-                              const mimeType = blob.type || 'image/jpeg';
-                              let ext = '.jpg';
-                              if (mimeType.includes('png')) ext = '.png';
-                              else if (mimeType.includes('webp')) ext = '.webp';
-                              else if (mimeType.includes('avif')) ext = '.avif';
-                              const file = new File([blob], `ai_generated_${Date.now()}_${idx}${ext}`, { type: mimeType });
-                              setImgFiles(prev => [...prev, file]);
-                            })
-                            .catch(err => console.error("Failed to convert base64 image to File:", err));
-                        }
-                      });
-
-                      setFormData((prev) => ({
-                        ...prev,
-                        description: data.description,
-                        hsnCode: data.hsnCode,
-                        sku: data.sku,
-                        brand: userAlreadyHasBrand ? prev.brand : (nextBrand || prev.brand),
-                        dimensions: dimensionsFromAi(data.dimensions, prev.dimensions),
-                        thickness: data.dimensions?.thickness || prev.thickness,
-                        seoKeywords: data.seoKeywords,
-                        images: aiImages.length > 0 ? [...prev.images, ...aiImages].slice(0, 10) : prev.images,
-                        dynamicAttributes: {
-                          ...(prev.dynamicAttributes || {}),
-                          ...data.specifications
-                        }
-                      }));
-                      setTouched((prev) => ({
-                        ...prev,
-                        description: true,
-                        hsnCode: true,
-                        sku: true,
-                        brand: true,
-                        dimensions: true,
-                        thickness: true
-                      }));
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        description: "",
-                        hsnCode: "",
-                        sku: "",
-                        brand: "",
-                        dimensions: "",
-                        thickness: ""
-                      }));
-                    }}
-                    theme="seller"
-                  />
 
                   {/* Pricing & Stock */}
                   <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm space-y-8">
@@ -1592,285 +1888,6 @@ const AddProduct = () => {
                       </div>
                     </div>
                   </div>
-
-                  {/* Media Manager */}
-                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm space-y-8 sticky top-24">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-50">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-seller-light/40 rounded-xl flex items-center justify-center text-seller-primary">
-                          <ImageIcon size={20} />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900">
-                          Showcase
-                        </h3>
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-lg uppercase">
-                        {formData.images.length}/10
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      {formData.images.map((img, idx) => {
-                        const isLoading = img && typeof img === 'object' && img.loading;
-                        const src = isLoading ? '' : img;
-                        return (
-                          <div
-                            key={idx}
-                            className="relative aspect-square rounded-2xl overflow-hidden border border-slate-100 group"
-                          >
-                            {isLoading ? (
-                              <div className="w-full h-full bg-slate-50 flex flex-col items-center justify-center gap-2">
-                                <div className="w-6 h-6 border-2 border-seller-primary border-t-transparent rounded-full animate-spin" />
-                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest text-center">Removing BG...</span>
-                              </div>
-                            ) : (
-                              <>
-                                <img
-                                  src={src}
-                                  alt=""
-                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                />
-                                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 z-10">
-                                  <div className="flex justify-end">
-                                    <button
-                                      type="button"
-                                      onClick={() => removeImage(idx)}
-                                      className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded-full transition-colors shadow-md"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  </div>
-                                  <div className="flex justify-center pb-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveBg(idx)}
-                                      className="bg-seller-primary hover:bg-seller-dark text-white text-[9px] font-black px-2.5 py-1.5 rounded-lg shadow-md transition-all uppercase tracking-wider whitespace-nowrap"
-                                    >
-                                      Remove BG
-                                    </button>
-                                  </div>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {formData.images.length < 10 && (
-                        <>
-                          <div
-                            onClick={() => fileInputRef.current.click()}
-                            className="aspect-square bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-seller-primary hover:text-seller-primary transition-all cursor-pointer group"
-                          >
-                            <Plus
-                              size={24}
-                              className="group-hover:rotate-90 transition-transform duration-300"
-                            />
-                            <span className="text-[9px] font-bold uppercase tracking-widest mt-2 text-center">
-                              Upload File
-                            </span>
-                          </div>
-                          <div
-                            onClick={handleCameraCapture}
-                            className="aspect-square bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-seller-primary hover:text-seller-primary transition-all cursor-pointer group"
-                          >
-                            <Camera
-                              size={24}
-                              className="group-hover:scale-110 transition-transform duration-300"
-                            />
-                            <span className="text-[9px] font-bold uppercase tracking-widest mt-2 text-center">
-                              Take Photo
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    <input
-                      type="file"
-                      multiple
-                      hidden
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                      accept="image/png, image/jpeg, image/webp"
-                    />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      hidden
-                      ref={cameraInputRef}
-                      onChange={handleCameraFileChange}
-                    />
-
-                    {/* AI Images: unlocks once the seller has uploaded at least one photo */}
-                    <SellerAIImageGenerator
-                      sourceImage={formData.images.find((img) => typeof img === "string" && img)}
-                      remainingSlots={10 - formData.images.length}
-                      onGenerated={(urls) => {
-                        urls.forEach((imgSrc, idx) => {
-                          if (imgSrc.startsWith("data:")) {
-                            fetch(imgSrc)
-                              .then((r) => r.blob())
-                              .then((blob) => {
-                                const mime = blob.type || "image/jpeg";
-                                const ext = mime.includes("png") ? ".png" : mime.includes("webp") ? ".webp" : ".jpg";
-                                setImgFiles((prev) => [
-                                  ...prev,
-                                  new File([blob], `ai_image_${Date.now()}_${idx}${ext}`, { type: mime }),
-                                ]);
-                              })
-                              .catch((e) => console.error("AI image to File failed:", e));
-                          }
-                        });
-                        setFormData((prev) => ({
-                          ...prev,
-                          images: [...prev.images, ...urls].slice(0, 10),
-                        }));
-                      }}
-                    />
-
-                    {/* Image required error */}
-                    {Object.keys(touched).length > 0 && formData.images.length === 0 && (
-                      <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 -mt-2 ml-1"><X size={9} />At least one product image is required</p>
-                    )}
-
-                    {/* Image upload hints */}
-                    <div className="flex items-start gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
-                      <Info size={11} className="text-slate-400 shrink-0 mt-0.5" />
-                      <div className="space-y-0.5">
-                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Image Requirements</p>
-                        <p className="text-[9px] text-slate-400 font-medium leading-relaxed">
-                          Max <span className="font-black text-slate-600">5 MB</span> per image &nbsp;•&nbsp; Formats: <span className="font-black text-slate-600">JPG, PNG, WEBP</span> &nbsp;•&nbsp; Up to <span className="font-black text-slate-600">10 photos</span>
-                        </p>
-                        <p className="text-[9px] text-slate-400 font-medium">Recommended: square images at 800×800 px or higher</p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-6">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <Video size={14} /> Video Asset
-                          </label>
-                          <label
-                            htmlFor="video-upload"
-                            className="text-[9px] font-bold text-seller-primary uppercase tracking-widest cursor-pointer hover:underline"
-                          >
-                            {videoFile ? "Replace" : "Upload File"}
-                          </label>
-                        </div>
-
-                        <input
-                          type="url"
-                          placeholder="Paste YouTube/Video URL"
-                          value={formData.videoUrl}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              videoUrl: e.target.value,
-                            })
-                          }
-                          className="w-full px-5 py-4 rounded-2xl bg-slate-50 border-none text-xs font-bold text-slate-900 focus:ring-2 focus:ring-seller-primary/10 transition-all"
-                        />
-                        {videoFile && (
-                          <div className="flex items-center justify-between p-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-bold uppercase tracking-widest px-4">
-                            <span className="truncate max-w-[130px]">
-                              {videoFile.name}
-                            </span>
-                            <span className="text-[8px] text-emerald-500 font-bold shrink-0 mx-2">
-                              {(videoFile.size / 1024 / 1024).toFixed(1)} MB
-                            </span>
-                            <X
-                              size={14}
-                              className="cursor-pointer shrink-0"
-                              onClick={() => setVideoFile(null)}
-                            />
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          id="video-upload"
-                          hidden
-                          accept="video/mp4,video/webm,video/quicktime"
-                          onChange={(e) => {
-                            const file = e.target.files[0];
-                            if (!file) return;
-                            const MAX_VIDEO = 100 * 1024 * 1024; // 100 MB
-                            const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime"];
-                            if (!ALLOWED_VIDEO.includes(file.type)) {
-                              setError("Video must be MP4, WEBM, or MOV format");
-                              e.target.value = "";
-                              return;
-                            }
-                            if (file.size > MAX_VIDEO) {
-                              setError(`Video exceeds 100 MB limit (${(file.size / 1024 / 1024).toFixed(0)} MB). Please compress it first.`);
-                              e.target.value = "";
-                              return;
-                            }
-                            setError("");
-                            setVideoFile(file);
-                          }}
-                        />
-
-                        {/* Video upload hints */}
-                        <div className="flex items-start gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
-                          <Info size={11} className="text-slate-400 shrink-0 mt-0.5" />
-                          <div className="space-y-0.5">
-                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Video Requirements</p>
-                            <p className="text-[9px] text-slate-400 font-medium leading-relaxed">
-                              Max <span className="font-black text-slate-600">100 MB</span> &nbsp;•&nbsp; Formats: <span className="font-black text-slate-600">MP4, WEBM, MOV</span>
-                            </p>
-                            <p className="text-[9px] text-slate-400 font-medium">Or paste a YouTube / direct video URL above instead</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {error && (
-                        <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3 text-red-600">
-                          <X className="shrink-0 mt-0.5" size={16} />
-                          <p className="text-[10px] font-bold uppercase leading-relaxed">
-                            {error}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Preview button */}
-                      <button
-                        type="button"
-                        onClick={() => { setPreviewImgIdx(0); setShowPreview(true); }}
-                        className="w-full py-4 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 border-2 border-seller-primary/20 text-seller-primary hover:bg-seller-primary/5 transition-all active:scale-95"
-                      >
-                        <Eye size={16} />
-                        Preview Listing
-                      </button>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting || success}
-                        className={`w-full py-5 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl transition-all active:scale-95 ${success
-                            ? "bg-emerald-500 text-white"
-                            : "bg-seller-primary text-white hover:bg-seller-dark shadow-seller-primary/20"
-                          }`}
-                      >
-                        {isSubmitting ? (
-                          <Clock size={18} className="animate-spin" />
-                        ) : success ? (
-                          <Check size={18} />
-                        ) : (
-                          <Plus size={18} />
-                        )}
-                        {success
-                          ? "Listing Success"
-                          : isSubmitting
-                            ? "Syncing..."
-                            : "Finalize Listing"}
-                      </button>
-
-                      <p className="text-[9px] font-bold text-center text-slate-400 uppercase tracking-widest leading-relaxed">
-                        Syncing this product will make it visible to customers
-                        globally upon validation.
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </form>
             </motion.div>
@@ -1894,19 +1911,37 @@ const AddProduct = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 60 }}
               transition={{ type: "spring", damping: 28, stiffness: 300 }}
-              className="relative w-full max-w-sm md:max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl z-10 overflow-hidden max-h-[92vh] flex flex-col"
+              className="relative w-full md:w-[80%] bg-white rounded-t-3xl md:rounded-3xl shadow-2xl z-10 overflow-hidden max-h-[92vh] md:max-h-[88vh] flex flex-col"
               onClick={e => e.stopPropagation()}
             >
               {/* Modal header */}
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 shrink-0">
-                <div className="flex items-center gap-2">
-                  <Eye size={14} className="text-seller-primary" />
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Customer Preview</span>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-seller-light/50 text-seller-primary flex items-center justify-center">
+                    <Eye size={16} />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 leading-tight">Customer Preview</p>
+                    <p className="text-[11px] text-slate-500 leading-tight">This is how shoppers will see your listing</p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-bold text-amber-600 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full uppercase tracking-wide">Pending Approval</span>
-                  <button onClick={() => setShowPreview(false)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors">
-                    <X size={16} className="text-slate-400" />
+                <div className="flex items-center gap-3">
+                  {(() => {
+                    const STATUS = {
+                      approved: ['Approved', 'text-emerald-700 bg-emerald-50 border-emerald-200'],
+                      pending: ['Pending Approval', 'text-amber-700 bg-amber-50 border-amber-200'],
+                      draft: ['Draft', 'text-slate-600 bg-slate-100 border-slate-200'],
+                      rejected: ['Rejected', 'text-red-700 bg-red-50 border-red-200'],
+                    };
+                    const [label, cls] = STATUS[String(productStatus).toLowerCase()] || ['New listing · not submitted', 'text-sky-700 bg-sky-50 border-sky-200'];
+                    return (
+                      <span title={productStatus === 'rejected' && rejectionReason ? rejectionReason : undefined} className={`hidden sm:inline text-[10px] font-bold border px-2.5 py-1 rounded-full uppercase tracking-wide ${cls}`}>
+                        {label}
+                      </span>
+                    );
+                  })()}
+                  <button onClick={() => setShowPreview(false)} className="p-2 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" aria-label="Close preview">
+                    <X size={18} className="text-slate-500" />
                   </button>
                 </div>
               </div>
@@ -1919,35 +1954,81 @@ const AddProduct = () => {
                   const validDiscount = parsedDiscount > 0 && parsedDiscount < basePrice && parsedDiscount >= basePrice * 0.5;
                   const displayPrice = validDiscount ? parsedDiscount : basePrice;
                   const discountPct = validDiscount ? Math.round((1 - displayPrice / basePrice) * 100) : 0;
-                  const currentImg = formData.images[previewImgIdx] || null;
+                  const imgs = formData.images || [];
+                  const imgIdx = Math.min(previewImgIdx, Math.max(imgs.length - 1, 0));
+                  const currentImg = imgs[imgIdx] || null;
+                  const go = (d) => setPreviewImgIdx((imgIdx + d + imgs.length) % imgs.length);
+                  const dynamicSpecs = Object.entries(formData.dynamicAttributes || {})
+                    .filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && v.length === 0))
+                    .map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)]);
+                  const specs = [
+                    ['Material', formData.material],
+                    ['Dimensions', formData.dimensions],
+                    ['Thickness', formData.thickness],
+                    ['Finish', formData.color],
+                    ...dynamicSpecs,
+                  ].filter(([, v]) => v);
+                  const previewBrand = formData.brand === 'other'
+                    ? customBrandName.trim()
+                    : (brands.find((b) => b._id === formData.brand)?.name || '');
+                  const stockCount = Number(formData.countInStock);
+                  const inStock = formData.countInStock === '' || stockCount > 0;
+                  const previewVariants = Array.isArray(formData.variants) ? formData.variants : [];
+                  const productInfo = [
+                    ['SKU', formData.sku],
+                    ['HSN code', formData.hsnCode],
+                    ['GST rate', formData.gstRate ? `${formData.gstRate}%` : ''],
+                    ['Unit', formData.unit ? `${formData.unitValue || 1} ${formData.unit}` : ''],
+                    ['Min. bulk quantity', Number(formData.b2bMinQty) > 0 ? formData.b2bMinQty : ''],
+                  ].filter(([, v]) => v);
+                  const deliveryTypes = formData.deliveryOptions?.deliveryTypes || [];
+                  const deliveryDays = formData.deliveryOptions?.availableDeliveryDays || [];
+                  const freeDelivery = formData.deliveryOptions?.freeDeliveryEligibility || [];
+                  const paymentOpts = formData.paymentOptions || [];
+                  const keywords = Array.isArray(formData.seoKeywords) ? formData.seoKeywords.filter(Boolean) : [];
 
                   return (
-                    <>
-                      {/* Image carousel */}
-                      <div className="relative bg-slate-50 aspect-square">
-                        {currentImg ? (
-                          <img src={currentImg} alt="preview" className="w-full h-full object-contain" />
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-2">
-                            <ImageIcon size={40} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">No image uploaded</span>
-                          </div>
-                        )}
-                        {discountPct > 0 && (
-                          <span className="absolute top-3 left-3 bg-[#EC008C] text-white text-[9px] font-black px-2 py-0.5 rounded-md uppercase">
-                            {discountPct}% OFF
-                          </span>
-                        )}
-                        {/* Thumbnail strip */}
-                        {formData.images.length > 1 && (
-                          <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
-                            {formData.images.map((img, i) => (
+                    <div className="grid grid-cols-1 lg:grid-cols-2">
+                      {/* Gallery */}
+                      <div className="bg-slate-50 p-5 lg:p-8 space-y-4 lg:border-r border-slate-100">
+                        <div className="relative aspect-square lg:aspect-[4/3] rounded-2xl bg-white border border-slate-100 overflow-hidden">
+                          {currentImg ? (
+                            <SafeImg key={currentImg} src={currentImg} alt="preview" className="w-full h-full object-contain" />
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-2">
+                              <ImageIcon size={44} />
+                              <span className="text-[11px] font-bold uppercase tracking-wider">No image uploaded</span>
+                            </div>
+                          )}
+                          {discountPct > 0 && (
+                            <span className="absolute top-3 left-3 bg-[#EC008C] text-white text-[10px] font-black px-2.5 py-1 rounded-md uppercase">
+                              {discountPct}% OFF
+                            </span>
+                          )}
+                          {imgs.length > 1 && (
+                            <>
+                              <button type="button" onClick={() => go(-1)} aria-label="Previous image" className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center text-slate-700 hover:bg-white cursor-pointer">
+                                <ChevronLeft size={18} />
+                              </button>
+                              <button type="button" onClick={() => go(1)} aria-label="Next image" className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center text-slate-700 hover:bg-white cursor-pointer">
+                                <ChevronLeft size={18} className="rotate-180" />
+                              </button>
+                              <span className="absolute bottom-3 right-3 text-[10px] font-bold text-white bg-slate-900/60 px-2 py-0.5 rounded-full">
+                                {imgIdx + 1} / {imgs.length}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {imgs.length > 1 && (
+                          <div className="flex gap-2 overflow-x-auto pb-1">
+                            {imgs.map((img, i) => (
                               <button
                                 key={i}
+                                type="button"
                                 onClick={() => setPreviewImgIdx(i)}
-                                className={`w-10 h-10 rounded-lg overflow-hidden border-2 transition-all ${i === previewImgIdx ? 'border-[#189D91] scale-110' : 'border-white/60'}`}
+                                className={`w-16 h-16 shrink-0 rounded-xl overflow-hidden border-2 bg-white transition-all cursor-pointer ${i === imgIdx ? 'border-[#189D91]' : 'border-transparent opacity-70 hover:opacity-100'}`}
                               >
-                                <img src={img} alt="" className="w-full h-full object-cover" />
+                                <SafeImg src={img} alt="" className="w-full h-full object-cover" />
                               </button>
                             ))}
                           </div>
@@ -1955,107 +2036,163 @@ const AddProduct = () => {
                       </div>
 
                       {/* Product info */}
-                      <div className="px-5 py-4 space-y-4">
-                        {/* Name + category */}
+                      <div className="p-6 lg:p-8 space-y-6">
                         <div>
-                          <p className="text-[10px] font-bold text-[#189D91] uppercase tracking-widest">
-                            {formData.category || 'Category'}{formData.subcategory ? ` › ${formData.subcategory}` : ''}
+                          <p className="text-[11px] font-bold text-[#189D91] uppercase tracking-widest">
+                            {formData.category || 'Category'}
+                            {formData.subcategory ? ` › ${formData.subcategory}` : ''}
+                            {formData.subsubcategory ? ` › ${formData.subsubcategory}` : ''}
                           </p>
-                          <h2 className="text-lg font-black text-slate-900 leading-tight mt-0.5">
+                          <h2 className="text-xl md:text-2xl font-bold text-slate-900 leading-tight mt-1">
                             {formData.name || 'Product Name'}
                           </h2>
+                          {previewBrand && (
+                            <p className="text-sm text-slate-500 mt-1">by <span className="font-semibold text-slate-700">{previewBrand}</span></p>
+                          )}
                         </div>
 
-                        {/* Price row */}
-                        <div className="flex items-baseline gap-2.5">
-                          <span className="text-2xl font-black text-slate-900">
+                        <div className="flex flex-wrap items-baseline gap-3">
+                          <span className="text-3xl font-black text-slate-900">
                             ₹{basePrice > 0 ? displayPrice.toLocaleString('en-IN') : '—'}
                           </span>
                           {validDiscount && (
-                            <span className="text-sm text-slate-400 line-through font-medium">
+                            <span className="text-base text-slate-400 line-through font-medium">
                               ₹{basePrice.toLocaleString('en-IN')}
                             </span>
                           )}
                           {discountPct > 0 && (
-                            <span className="text-xs font-black text-emerald-600">
+                            <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                               {discountPct}% off
                             </span>
                           )}
-                        </div>
-
-                        {/* Stock & delivery */}
-                        <div className="flex items-center gap-3">
-                          <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block" />
-                            In Stock
-                          </span>
-                          <span className="text-slate-300">•</span>
-                          <span className="flex items-center gap-1 text-[11px] font-bold text-[#189D91]">
-                            <Zap size={11} /> Fast Delivery
+                          <span className="text-xs text-slate-400">
+                            {formData.gstRate ? `incl. ${formData.gstRate}% GST` : 'incl. GST'}
+                            {formData.unit ? ` · per ${formData.unitValue && formData.unitValue !== '1' ? `${formData.unitValue} ` : ''}${formData.unit}` : ''}
                           </span>
                         </div>
 
-                        {/* Description */}
-                        {formData.description && (
-                          <div className="bg-slate-50 rounded-2xl p-4">
-                            <p className="text-[11px] text-slate-600 leading-relaxed">
-                              {formData.description}
+                        <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-slate-100">
+                          <span className={`flex items-center gap-1.5 text-xs font-bold ${inStock ? 'text-emerald-600' : 'text-red-500'}`}>
+                            <span className={`w-2 h-2 rounded-full inline-block ${inStock ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                            {inStock ? (stockCount > 0 ? `In Stock (${stockCount} available)` : 'In Stock') : 'Out of Stock'}
+                          </span>
+                          <span className="flex items-center gap-1.5 text-xs font-bold text-[#189D91]">
+                            <Zap size={13} /> Fast Delivery
+                          </span>
+                          {Number(formData.maxB2CQty) > 0 && (
+                            <span className="text-xs text-slate-500">Max {formData.maxB2CQty} per order</span>
+                          )}
+                        </div>
+
+                        {Number(formData.b2bPrice) > 0 && (
+                          <div className="rounded-xl border border-[#189D91]/30 bg-[#189D91]/5 px-4 py-3">
+                            <p className="text-[10px] font-bold text-[#189D91] uppercase tracking-widest">Bulk / B2B pricing</p>
+                            <p className="text-sm text-slate-800 mt-0.5">
+                              <span className="font-bold">₹{Number(formData.b2bPrice).toLocaleString('en-IN')}</span> per unit
+                              {Number(formData.b2bMinQty) > 0 && <> for orders of <span className="font-bold">{formData.b2bMinQty}+</span> units</>}
                             </p>
                           </div>
                         )}
 
-                        {/* Specs */}
-                        {(formData.material || formData.dimensions || formData.thickness || formData.color) && (
-                          <div className="space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Specifications</p>
-                            <div className="grid grid-cols-2 gap-2">
-                              {formData.material && (
-                                <div className="bg-slate-50 rounded-xl p-3">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Material</p>
-                                  <p className="text-[11px] font-bold text-slate-800 mt-0.5">{formData.material}</p>
+                        {formData.description && (
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">About this product</p>
+                            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{formData.description}</p>
+                          </div>
+                        )}
+
+                        {specs.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Specifications</p>
+                            <dl className="grid grid-cols-2 gap-3">
+                              {specs.map(([label, value]) => (
+                                <div key={label} className="bg-slate-50 rounded-xl px-4 py-3">
+                                  <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</dt>
+                                  <dd className="text-sm font-semibold text-slate-800 mt-0.5 break-words">{value}</dd>
                                 </div>
-                              )}
-                              {formData.dimensions && (
-                                <div className="bg-slate-50 rounded-xl p-3">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Dimensions</p>
-                                  <p className="text-[11px] font-bold text-slate-800 mt-0.5">{formData.dimensions}</p>
+                              ))}
+                            </dl>
+                          </div>
+                        )}
+
+                        {previewVariants.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Available variants ({previewVariants.length})</p>
+                            <div className="rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                              {previewVariants.map((v, i) => (
+                                <div key={v._id || i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                                  <span className="min-w-0 truncate text-slate-700">
+                                    {Object.entries(v.attributes || {}).map(([k, val]) => `${k}: ${val}`).join(' · ') || v.sku || `Variant ${i + 1}`}
+                                  </span>
+                                  <span className="shrink-0 font-semibold text-slate-900">
+                                    {v.price !== '' && v.price != null ? `₹${Number(v.price).toLocaleString('en-IN')}` : '—'}
+                                    <span className="ml-2 text-xs font-medium text-slate-400">{Number(v.countInStock) > 0 ? `${v.countInStock} in stock` : 'out of stock'}</span>
+                                  </span>
                                 </div>
-                              )}
-                              {formData.thickness && (
-                                <div className="bg-slate-50 rounded-xl p-3">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Thickness</p>
-                                  <p className="text-[11px] font-bold text-slate-800 mt-0.5">{formData.thickness}</p>
-                                </div>
-                              )}
-                              {formData.color && (
-                                <div className="bg-slate-50 rounded-xl p-3">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Finish</p>
-                                  <p className="text-[11px] font-bold text-slate-800 mt-0.5">{formData.color}</p>
-                                </div>
-                              )}
+                              ))}
                             </div>
                           </div>
                         )}
 
-                        {/* Add to cart (visual only) */}
-                        <div className="flex gap-2 pb-2">
-                          <button
-                            type="button"
-                            disabled
-                            className="flex-1 py-3.5 bg-[#189D91] text-white text-[11px] font-black uppercase tracking-widest rounded-2xl flex items-center justify-center gap-2 opacity-70 cursor-not-allowed"
-                          >
-                            <ShoppingCart size={14} /> Add to Cart
+                        {productInfo.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Product information</p>
+                            <dl className="rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden text-sm">
+                              {productInfo.map(([label, value]) => (
+                                <div key={label} className="flex justify-between gap-4 px-4 py-2.5">
+                                  <dt className="text-slate-500">{label}</dt>
+                                  <dd className="font-semibold text-slate-800 text-right break-words">{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
+                        )}
+
+                        {(deliveryTypes.length > 0 || deliveryDays.length > 0 || freeDelivery.length > 0 || paymentOpts.length > 0) && (
+                          <div className="space-y-3">
+                            {(deliveryTypes.length > 0 || deliveryDays.length > 0 || freeDelivery.length > 0) && (
+                              <div>
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Delivery</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {deliveryTypes.map((t) => <span key={t} className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">{t}</span>)}
+                                  {deliveryDays.map((d) => <span key={d} className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">{d}</span>)}
+                                  {freeDelivery.map((f) => <span key={f} className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Free: {f}</span>)}
+                                </div>
+                              </div>
+                            )}
+                            {paymentOpts.length > 0 && (
+                              <div>
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Payment options</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {paymentOpts.map((o) => <span key={o} className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">{o}</span>)}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {keywords.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {keywords.map((k) => <span key={k} className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-50 border border-slate-100 text-slate-500">#{k}</span>)}
+                          </div>
+                        )}
+
+                        {formData.videoUrl && (
+                          <a href={formData.videoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-[#189D91] hover:underline">
+                            <Video size={15} /> Watch product video
+                          </a>
+                        )}
+
+                        <div className="flex gap-3 pt-2">
+                          <button type="button" disabled className="flex-1 py-3.5 bg-[#189D91] text-white text-xs font-bold uppercase tracking-widest rounded-xl flex items-center justify-center gap-2 opacity-70 cursor-not-allowed">
+                            <ShoppingCart size={15} /> Add to Cart
                           </button>
-                          <button
-                            type="button"
-                            disabled
-                            className="flex-1 py-3.5 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest rounded-2xl opacity-70 cursor-not-allowed"
-                          >
+                          <button type="button" disabled className="flex-1 py-3.5 bg-slate-900 text-white text-xs font-bold uppercase tracking-widest rounded-xl opacity-70 cursor-not-allowed">
                             Buy Now
                           </button>
                         </div>
                       </div>
-                    </>
+                    </div>
                   );
                 })()}
               </div>

@@ -28,3 +28,9 @@ export const formatSpecValue = (value) => {
   if (text === text.toLowerCase() && /[a-z]/.test(text)) return text.charAt(0).toUpperCase() + text.slice(1);
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
+
+// Capitalises the first letter of the text and of each sentence; everything else is left as typed.
+export const sentenceCase = (value) =>
+  String(value ?? '')
+    .trim()
+    .replace(/(^|[.!?]\s+)([a-z])/g, (_, lead, ch) => lead + ch.toUpperCase());

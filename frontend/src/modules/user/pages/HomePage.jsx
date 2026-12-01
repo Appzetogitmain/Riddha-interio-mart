@@ -17,7 +17,7 @@ import api from '../../../shared/utils/api';
 import ShopByCategory from '../components/ShopByCategory';
 import { LuChevronRight, LuChevronLeft } from 'react-icons/lu';
 
-const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, fadeColor = "from-white/90" }) => {
+const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, fadeColor = "from-white/90", fullCard = false, cardWidth = "w-36 md:w-48" }) => {
   const scrollRef = useRef(null);
 
   const getProductImage = (p) =>
@@ -96,6 +96,22 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
       ) : (
         products.map((product) => {
           const productId = product._id || product.id;
+          if (fullCard) {
+            return (
+              <Motion.div
+                key={productId}
+                data-arrival-card
+                variants={{
+                  hidden: { opacity: 0, y: 15 },
+                  visible: { opacity: 1, y: 0 }
+                }}
+                className="flex-none w-[260px] md:w-[276px]"
+                style={{ scrollSnapAlign: 'start' }}
+              >
+                <ProductCard product={product} />
+              </Motion.div>
+            );
+          }
           const rawPrice = Number(product?.price) || 0;
           const rawDiscount = Number(product?.discountPrice) || 0;
           const hasDiscount = rawDiscount > 0 && rawDiscount < rawPrice && (rawDiscount >= rawPrice * 0.5 || Boolean(product?.appliedOffer));
@@ -132,7 +148,7 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
                 hidden: { opacity: 0, y: 15 },
                 visible: { opacity: 1, y: 0 }
               }}
-              className="flex-none w-36 md:w-48"
+              className={`flex-none ${cardWidth}`}
               style={{ scrollSnapAlign: 'start' }}
             >
               <Link
@@ -349,7 +365,7 @@ const HomePage = () => {
             </Link>
           </div>
 
-          <SectionGrid products={newArrivals} loading={loading} containerVariants={containerVariants} autoSlide fadeColor="from-[#FFF1E2]" />
+          <SectionGrid products={newArrivals} loading={loading} containerVariants={containerVariants} autoSlide cardWidth="w-40 md:w-56" fadeColor="from-[#FFF1E2]" />
         </div>
       </section>
 
@@ -381,7 +397,7 @@ const HomePage = () => {
                 View All <LuChevronRight size={14} />
               </Link>
             </div>
-            <SectionGrid products={dealProducts} loading={false} containerVariants={containerVariants} autoSlide fadeColor="from-[#E6F9F5]" />
+            <SectionGrid products={dealProducts} loading={false} containerVariants={containerVariants} autoSlide fullCard fadeColor="from-[#E6F9F5]" />
           </div>
         </section>
       )}

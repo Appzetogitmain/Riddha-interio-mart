@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
@@ -11,6 +11,9 @@ const OfferFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith('/admin');
+  const listPath = isAdmin ? '/admin/offers' : '/seller/offers';
   const isEdit = !!id;
   // Coming from an offer-type page (e.g. Vendor Offers) pre-selects that type
   const presetType = slugToLabel(searchParams.get('type'));
@@ -61,7 +64,7 @@ const OfferFormPage = () => {
       setSelectedProducts(offer.products.map(p => p._id));
     } catch (err) {
       toast.error('Failed to load offer');
-      navigate('/seller/offers');
+      navigate(listPath);
     } finally {
       setLoading(false);
     }
@@ -69,7 +72,7 @@ const OfferFormPage = () => {
 
   const fetchProducts = async () => {
     try {
-      const res = await api.get('/products/my-products');
+      const res = await api.get(isAdmin ? '/products?limit=100&isApproved=true' : '/products/my-products');
       setProductsData(res.data?.data || []);
     } catch (err) {
       console.error('Failed to fetch products:', err);
@@ -125,9 +128,9 @@ const OfferFormPage = () => {
         toast.success('Offer updated successfully');
       } else {
         await api.post('/offers', payload);
-        toast.success('Offer created successfully. Awaiting admin approval.');
+        toast.success(isAdmin ? 'Offer created and live' : 'Offer created successfully. Awaiting admin approval.');
       }
-      navigate('/seller/offers');
+      navigate(listPath);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to save offer');
     } finally {
@@ -148,7 +151,7 @@ const OfferFormPage = () => {
   return (
     <div className="p-6 w-full">
       <button
-        onClick={() => navigate('/seller/offers')}
+        onClick={() => navigate(listPath)}
         className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6 font-semibold"
       >
         <ArrowLeft size={20} /> Back to Offers
@@ -279,7 +282,7 @@ const OfferFormPage = () => {
           <ProductMultiSelect
             selected={selectedProducts}
             onChange={handleProductsChange}
-            mode="seller"
+            mode={isAdmin ? 'admin' : 'seller'}
           />
         </div>
 
@@ -295,7 +298,7 @@ const OfferFormPage = () => {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/seller/offers')}
+            onClick={() => navigate(listPath)}
             className="px-5 py-2 text-sm bg-slate-200 hover:bg-slate-300 text-slate-900 font-semibold rounded-lg transition"
           >
             Cancel
@@ -303,7 +306,7 @@ const OfferFormPage = () => {
         </div>
       </form>
 
-      {!isEdit && (
+      {!isEdit && !isAdmin && (
         <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
           <p><strong>Note:</strong> Your offer will be sent for admin approval. Once approved, it will appear in product filters and apply the discount to matching products.</p>
         </div>

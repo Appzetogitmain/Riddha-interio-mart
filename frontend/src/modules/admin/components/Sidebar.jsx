@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useUser } from "../../user/data/UserContext";
@@ -36,7 +36,8 @@ import {
   FiLayers,
   FiMessageSquare,
   FiHelpCircle,
-  FiBell
+  FiBell,
+  FiSearch
 } from "react-icons/fi";
 import { LuCrown, LuIndianRupee } from "react-icons/lu";
 import logoImage from "../../../assets/transparent_logo.png";
@@ -78,28 +79,6 @@ const menuGroups = [
         path: "/admin/orders/tracking",
         icon: FiMapPin,
         label: "Order Tracking",
-      },
-      {
-        label: "Delivery Management",
-        icon: FiTruck,
-        path: "/admin/delivery",
-        showBadge: true,
-        badgeType: "delivery",
-        children: [
-          {
-            path: "/admin/delivery/pending",
-            icon: FiClock,
-            label: "Pending Deliveries",
-            showBadge: true,
-            badgeType: "delivery",
-          },
-          { path: "/admin/delivery", icon: FiGrid, label: "Manage Delivery" },
-          {
-            path: "/admin/delivery/assign",
-            icon: FiTruck,
-            label: "Assign Delivery",
-          },
-        ],
       },
       {
         label: "Create Listing",
@@ -167,6 +146,51 @@ const menuGroups = [
           },
         ],
       },
+      {
+        label: "Top Brands",
+        icon: FiTag,
+        path: "/admin/manage-brands",
+        children: [
+          { path: "/admin/manage-brands", icon: FiGrid, label: "All Brands" },
+          {
+            path: "/admin/manage-brands/add",
+            icon: FiPlus,
+            label: "Add Brand",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Delivery",
+    items: [
+      {
+        label: "Delivery Management",
+        icon: FiTruck,
+        path: "/admin/delivery",
+        showBadge: true,
+        badgeType: "delivery",
+        children: [
+          {
+            path: "/admin/delivery/pending",
+            icon: FiClock,
+            label: "Pending Deliveries",
+            showBadge: true,
+            badgeType: "delivery",
+          },
+          { path: "/admin/delivery", icon: FiGrid, label: "Manage Delivery" },
+          {
+            path: "/admin/delivery/assign",
+            icon: FiTruck,
+            label: "Assign Delivery",
+          },
+        ],
+      },
+      {
+        path: "/admin/payments/delivery",
+        icon: LuIndianRupee,
+        label: "Delivery Payments",
+      },
     ],
   },
   {
@@ -225,7 +249,7 @@ const menuGroups = [
       { path: "/admin/manage-promo-cards", icon: FiImage, label: "Promo Cards" },
       { path: "/admin/manage-recommendations", icon: FiGrid, label: "Picks For You" },
       {
-        label: "Section",
+        label: "Home Page Sections",
         icon: FiGrid,
         path: "/admin/manage-section",
         children: [
@@ -251,19 +275,6 @@ const menuGroups = [
             path: "/admin/manage-favourites/create",
             icon: FiPlus,
             label: "Create Favourite Section",
-          },
-        ],
-      },
-      {
-        label: "Top Brands",
-        icon: FiTag,
-        path: "/admin/manage-brands",
-        children: [
-          { path: "/admin/manage-brands", icon: FiGrid, label: "All Brands" },
-          {
-            path: "/admin/manage-brands/add",
-            icon: FiPlus,
-            label: "Add Brand",
           },
         ],
       },
@@ -320,11 +331,6 @@ const menuGroups = [
             path: "/admin/payments/users",
             icon: FiGrid,
             label: "User Payments",
-          },
-          {
-            path: "/admin/payments/delivery",
-            icon: FiGrid,
-            label: "Delivery Payments",
           },
           {
             path: "/admin/payments/sellers",
@@ -542,6 +548,37 @@ const Sidebar = ({ isOpen, onClose }) => {
     return initial;
   });
 
+  const [menuQuery, setMenuQuery] = useState("");
+  const searching = menuQuery.trim().length > 0;
+
+  // While searching: keep items whose name matches (all their sub-items), or only the matching sub-items
+  const visibleGroups = useMemo(() => {
+    const q = menuQuery.trim().toLowerCase();
+    if (!q) return menuGroups;
+    return menuGroups
+      .map((group) => {
+        const items = group.items
+          .map((item) => {
+            if (item.label.toLowerCase().includes(q) || group.title.toLowerCase().includes(q)) return item;
+            const kids = (item.children || []).filter((c) => c.label.toLowerCase().includes(q));
+            return kids.length ? { ...item, children: kids } : null;
+          })
+          .filter(Boolean);
+        return items.length ? { ...group, items } : null;
+      })
+      .filter(Boolean);
+  }, [menuQuery]);
+
+  const openFirstMatch = () => {
+    const first = visibleGroups[0]?.items[0];
+    if (!first) return;
+    const path = first.children?.length && !first.path ? first.children[0].path : first.path || first.children?.[0]?.path;
+    if (!path) return;
+    navigate(path);
+    setMenuQuery("");
+    if (window.innerWidth < 1024) onClose?.();
+  };
+
   const [sellersCount, setSellersCount] = useState(0);
   const [deliveryCount, setDeliveryCount] = useState(0);
   const [productCount, setProductCount] = useState(0);
@@ -638,9 +675,41 @@ const Sidebar = ({ isOpen, onClose }) => {
           </button>
         </div>
 
+        {/* Menu search */}
+        <div className="relative z-10 px-4 pt-3 pb-1 bg-white">
+          <div className="relative">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+            <input
+              type="text"
+              value={menuQuery}
+              onChange={(e) => setMenuQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") openFirstMatch();
+                if (e.key === "Escape") setMenuQuery("");
+              }}
+              placeholder="Search menu..."
+              aria-label="Search admin menu"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-700 placeholder:text-slate-400 outline-none focus:border-[var(--color-primary)] focus:bg-white transition-colors"
+            />
+            {searching && (
+              <button
+                type="button"
+                onClick={() => setMenuQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                <FiX size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Navigation Categories */}
         <nav className="relative z-10 flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-white">
-          {menuGroups.map((group) => (
+          {searching && visibleGroups.length === 0 && (
+            <p className="px-4 py-6 text-xs text-slate-400 text-center">No menu items match "{menuQuery.trim()}".</p>
+          )}
+          {visibleGroups.map((group) => (
             <div key={group.title} className="space-y-0.5">
               <h3 className="px-4 text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 mt-1">
                 {group.title}
@@ -651,7 +720,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                     key={item.label}
                     item={item}
                     onClose={onClose}
-                    expanded={expandedItems[item.label]}
+                    expanded={searching ? true : expandedItems[item.label]}
                     onToggle={toggleExpand}
                     sellersCount={sellersCount}
                     deliveryCount={deliveryCount}

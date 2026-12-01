@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import PageLinkSelect from '../components/PageLinkSelect';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiPlus, FiEdit2, FiTrash2, FiImage, FiSave, FiX, FiCheck } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
@@ -54,7 +55,7 @@ const ManagePromoCards = () => {
   const fetchCards = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/promo-cards');
+      const res = await api.get('/promo-cards', { params: { all: true } });
       if (res.data.success) {
         setCards(res.data.data);
       }
@@ -306,7 +307,7 @@ const ManagePromoCards = () => {
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-gray-700">Button Link</label>
-                    <input type="text" value={formData.link} onChange={e => setFormData({...formData, link: e.target.value})} className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-teal-500 transition-colors" placeholder="/contractor-registration" />
+                    <PageLinkSelect value={formData.link} onChange={v => setFormData({...formData, link: v})} className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-teal-500 transition-colors" placeholder="/contractor-registration" />
                   </div>
 
                   <div className="space-y-2">

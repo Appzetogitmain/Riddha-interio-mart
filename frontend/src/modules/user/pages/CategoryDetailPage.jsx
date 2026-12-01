@@ -1,4 +1,6 @@
 import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
+import CategoryBannerCarousel from '../components/CategoryBannerCarousel';
+import { useSponsoredAds } from '../components/useSponsoredAds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -6,7 +8,6 @@ import { FiChevronRight, FiChevronLeft, FiGrid, FiArrowRight, FiFilter, FiHome }
 import api from '../../../shared/utils/api';
 import ProductCard from '../components/ProductCard';
 import BrandScroll from '../components/BrandScroll';
-import SponsoredBanner from '../components/SponsoredBanner';
 
 // Horizontal chip row with arrow buttons (shown only when the row overflows), so it can be
 // scrolled with a mouse on desktop as well as by swipe/touch on mobile.
@@ -189,6 +190,9 @@ const CategoryDetailPage = () => {
     setSearchParams(next);
   };
 
+  // Hook must run on every render, before any early return below
+  const sponsoredAds = useSponsoredAds(category?._id);
+
   if (loading) {
     return (
       <div className="min-h-svh flex items-center justify-center bg-[#F5F7F8]">
@@ -210,15 +214,56 @@ const CategoryDetailPage = () => {
     );
   }
 
+  // Sponsored ads and the category's own banners share one carousel (ads first)
+  const bannerList = [
+    ...sponsoredAds,
+    ...(Array.isArray(category.bannerImages) && category.bannerImages.length ? category.bannerImages : [category.bannerImage]).filter(Boolean),
+  ];
+
   return (
     <div className="min-h-svh bg-[#F5F7F8] overflow-x-clip">
-      {/* Paid banner ads for this category (renders nothing when there are none) */}
-      {category._id && <SponsoredBanner categoryId={category._id} />}
+      {/* Uploaded banner: shown full width at its natural proportions, with the category info over its bottom edge */}
+      {bannerList.length > 0 && (
+        <CategoryBannerCarousel key={bannerList.map((b) => b.src || b).join("|")} banners={bannerList} alt={category.name}>
+          {(slide) => slide?.sponsored ? null : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent pt-10 md:pt-16 pb-5 md:pb-7">
+            <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 flex flex-col items-start gap-2 md:gap-3">
+              <div className="min-w-0 pointer-events-auto">
+                <nav className="flex items-center gap-1.5 text-white/70 text-[10px] md:text-xs font-medium mb-0.5">
+                  <Link to="/" className="hover:text-white transition-colors">Home</Link>
+                  <FiChevronRight size={12} />
+                  <span className="text-white">Collections</span>
+                </nav>
+                <h1 className="text-xl md:text-4xl font-display font-semibold text-white tracking-tight leading-tight">
+                  {category.name}
+                </h1>
+                {category.description?.trim() && (
+                  <p className="hidden md:block mt-1.5 text-sm text-white/85 leading-relaxed max-w-3xl border-l-2 border-warm-sand pl-3 italic line-clamp-2">
+                    {category.description}
+                  </p>
+                )}
+              </div>
+              <div className="pointer-events-auto">
+                <RequestQuoteButton
+                  source="category-page"
+                  categoryId={category._id}
+                  categoryName={category.name}
+                  label={`Request a Bulk Quote for ${category.name}`}
+                  variant="card"
+                  size="sm"
+                />
+              </div>
+            </div>
+          </div>
+          )}
+        </CategoryBannerCarousel>
+      )}
 
-      {/* Category Hero */}
+      {/* Category Hero (fallback when no banner was uploaded) */}
+      {bannerList.length === 0 && (
       <div className="relative h-[160px] md:h-[240px] overflow-hidden">
         <img
-          src={category.bannerImage ? category.bannerImage : category.image && !category.image.startsWith('C:') ? category.image : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&q=80'}
+          src={category.image && !category.image.startsWith('C:') ? category.image : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1600&q=80'}
           alt={category.name}
           className="absolute inset-0 w-full h-full object-cover scale-105"
         />
@@ -254,6 +299,7 @@ const CategoryDetailPage = () => {
          </div>
         </div>
       </div>
+      )}
 
       <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-4 md:py-6">
         <div className="relative flex flex-col lg:flex-row gap-5 lg:gap-8">

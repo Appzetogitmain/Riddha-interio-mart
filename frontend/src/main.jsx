@@ -8,6 +8,9 @@ import { SellerProvider } from './modules/seller/data/SellerContext'
 import { NotificationProvider } from './modules/user/data/NotificationContext'
 import './index.css'
 import App from './App.jsx'
+import { installGlobalDragScroll } from './shared/utils/globalDragScroll'
+
+installGlobalDragScroll()
 
 // After a new deploy, hashed chunk files from the old build disappear. A tab still running the
 // old build then fails to load a lazy page. Reload once to pick up the new build.

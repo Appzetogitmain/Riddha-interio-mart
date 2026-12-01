@@ -8,12 +8,12 @@ const {
   getPromoHeading,
   updatePromoHeading
 } = require('../controllers/promoCardController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, tryProtect } = require('../middleware/auth');
 
 const router = express.Router();
 
 router.route('/')
-  .get(getPromoCards)
+  .get(tryProtect, getPromoCards)
   .post(protect, authorize('admin'), createPromoCard);
 
 router.route('/heading')

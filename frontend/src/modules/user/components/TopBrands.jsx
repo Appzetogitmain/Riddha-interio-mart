@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiShield, FiAward, FiLayers, FiHeadphones } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
 import ProductImage from '../../../shared/components/ProductImage';
+import useDragScroll from '../../../shared/hooks/useDragScroll';
 
 const TopBrands = ({ title }) => {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const scrollRef = useRef(null);
+  useDragScroll(scrollRef, [brands.length]);
 
   useEffect(() => {
     const fetchBrands = async () => {
@@ -45,95 +47,110 @@ const TopBrands = ({ title }) => {
 
   if (!loading && brands.length === 0) return null;
 
+  const scrollByDir = (dir) => {
+    const el = scrollRef.current;
+    if (el) el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 240), behavior: 'smooth' });
+  };
+
+  const TRUST_POINTS = [
+    { icon: FiShield, label: 'Genuine & Certified Brands' },
+    { icon: FiAward, label: 'Premium Quality' },
+    { icon: FiLayers, label: 'Wide Range of Solutions' },
+    { icon: FiHeadphones, label: 'Expert Guidance' },
+  ];
+
   return (
     <section
-      className="w-full py-8 md:py-14 border-y my-0"
+      className="w-full py-8 md:py-12 border-y my-0"
       style={{
-        background: 'linear-gradient(180deg, #E4F3F8 0%, #EEF8FB 50%, #DCEEF4 100%)',
-        borderColor: '#BFE0EA',
+        background: 'linear-gradient(180deg, #E1F5F0 0%, #EEF9F6 50%, #DDF1EC 100%)',
+        borderColor: '#BDE5DC',
       }}
     >
       <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-12">
-        {/* Section Header */}
-        <div className="flex items-center justify-between mb-4 md:mb-6">
-          <div>
-            <span className="inline-block px-3 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.22em] bg-[#3A93AB]/10 border border-[#3A93AB]/25 text-[#2A7A92] mb-1">
-              Trusted Brands
-            </span>
-            <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight leading-tight">
-              {title || "Explore Top Brands"}
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 mb-4 md:mb-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <span className="h-0.5 w-8 md:w-10 rounded-full bg-[#0F766E]" />
+              <span className="text-[10px] md:text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E]">
+                Our partner brands
+              </span>
+              <span className="hidden sm:block h-0.5 w-8 md:w-10 rounded-full bg-[#0F766E]/25" />
+            </div>
+            <h2 className="text-2xl md:text-3xl font-display font-semibold text-gray-900 tracking-tight leading-tight">
+              {title || (<>Trusted global <span className="text-[#0F766E]">brands</span></>)}
             </h2>
-            <p className="text-[11px] md:text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed font-medium">
-              Trusted names, premium selections, and quick access to the collections customers ask for most.
+            <p className="text-xs md:text-sm text-gray-600 mt-1.5 max-w-2xl leading-relaxed">
+              World-class materials, innovative fittings, and reliable solutions for modern spaces.
             </p>
           </div>
 
-          <div className="shrink-0 flex items-center gap-2">
-            <Link
-              to="/brands"
-              className="flex items-center gap-1 text-[11px] md:text-sm font-bold text-[#3A93AB] hover:underline bg-white px-3.5 py-1.5 rounded-xl border border-[#BFE0EA] shadow-2xs shrink-0"
-            >
-              View All <FiChevronRight size={14} />
+          <div className="shrink-0 flex items-center gap-2 md:gap-3">
+            <Link to="/brands" className="hidden sm:inline text-xs md:text-sm font-semibold text-[#0F766E] hover:underline mr-1">
+              View all
             </Link>
-            {brands.length > 4 && (
-              <div className="hidden sm:flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    const el = scrollRef.current;
-                    if (el) el.scrollBy({ left: -el.clientWidth * 0.6, behavior: 'smooth' });
-                  }}
-                  aria-label="Previous brands"
-                  className="w-7 h-7 rounded-full border border-[#BFE0EA] bg-white hover:bg-[#3A93AB] hover:border-[#3A93AB] hover:text-white text-slate-600 flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  <FiChevronLeft size={14} />
-                </button>
-                <button
-                  onClick={() => {
-                    const el = scrollRef.current;
-                    if (el) el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
-                  }}
-                  aria-label="Next brands"
-                  className="w-7 h-7 rounded-full border border-[#BFE0EA] bg-white hover:bg-[#3A93AB] hover:border-[#3A93AB] hover:text-white text-slate-600 flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  <FiChevronRight size={14} />
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => scrollByDir(-1)}
+              aria-label="Previous brands"
+              className="w-9 h-9 md:w-11 md:h-11 rounded-full bg-white text-slate-700 border border-white shadow-md flex items-center justify-center hover:bg-slate-50 transition-all active:scale-95"
+            >
+              <FiArrowLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByDir(1)}
+              aria-label="Next brands"
+              className="w-9 h-9 md:w-11 md:h-11 rounded-full bg-[#0F766E] text-white shadow-md flex items-center justify-center hover:bg-[#0B5F58] transition-all active:scale-95"
+            >
+              <FiArrowRight size={18} />
+            </button>
           </div>
         </div>
 
-        {/* Brand Cards Carousel / Grid */}
+        {/* Trust points */}
+        <div className="flex flex-wrap gap-2 md:gap-3 mb-5 md:mb-6">
+          {TRUST_POINTS.map(({ icon: Icon, label }) => (
+            <span key={label} className="inline-flex items-center gap-2 rounded-full bg-white/70 border border-white px-3 py-1.5 text-[11px] md:text-sm text-slate-700 shadow-xs">
+              <Icon size={15} className="text-[#0F766E] shrink-0" />
+              {label}
+            </span>
+          ))}
+        </div>
+
+        {/* Brand cards */}
         <div
           ref={scrollRef}
-          className="flex gap-3 md:gap-4 lg:gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1"
+          className="flex gap-3 md:gap-4 lg:gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-3 pt-1"
         >
           {brands.slice(0, 12).map((brand) => (
             <Link
               key={brand._id}
               data-brand-card
               to={`/brand/${brand.slug || brand.name.toLowerCase().replace(/\s+/g, '-')}`}
-              className="group/brand relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-0 flex flex-col text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(58,147,171,0.12)] hover:border-[#3A93AB]/30 shrink-0 snap-start w-36 sm:w-44 md:w-56"
+              className="group/brand shrink-0 snap-start basis-[78%] sm:basis-[calc(50%-8px)] lg:basis-[calc(33.333%-14px)] xl:basis-[calc(25%-15px)] rounded-3xl bg-white p-2.5 flex flex-col shadow-[0_8px_24px_rgba(15,118,110,0.08)] border border-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(15,118,110,0.16)]"
             >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(58,147,171,0.06),transparent_55%)] opacity-0 group-hover/brand:opacity-100 transition-opacity z-10 pointer-events-none" />
-
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-slate-100">
                 <ProductImage
                   src={brand.logo}
                   alt={brand.name}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover/brand:scale-108"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover/brand:scale-105"
                 />
+                <span className="absolute top-3 left-3 max-w-[85%] truncate rounded-full bg-black/45 backdrop-blur-sm px-3 py-1 text-[10px] md:text-[11px] font-semibold uppercase tracking-wide text-white">
+                  {brand.categories?.[0]?.name || 'Brand'}
+                </span>
               </div>
 
-              <div className="relative px-3 md:px-5 py-3 md:py-4 space-y-1 w-full bg-white flex-1 flex flex-col justify-center">
-                <p className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.24em] text-slate-400">
-                  Brand
-                </p>
-                <p className="text-[11px] md:text-sm font-bold text-slate-950 tracking-tight line-clamp-1">
-                  {brand.name}
-                </p>
-                <p className="text-[9px] md:text-[11px] font-medium text-[#3A93AB] line-clamp-1">
-                  {brand.offer || 'Premium collection'}
-                </p>
+              <div className="flex items-center gap-3 px-2 pt-3 pb-1.5">
+                <span className="self-stretch w-0.5 rounded-full bg-[#0F766E]" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg md:text-xl font-display font-semibold text-slate-900 leading-tight line-clamp-1">{brand.name}</p>
+                  <p className="text-xs md:text-sm text-slate-500 line-clamp-1 mt-0.5">{brand.offer || 'Premium collection'}</p>
+                </div>
+                <span className="shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-full bg-[#DDF3EE] text-[#0F766E] flex items-center justify-center transition-colors group-hover/brand:bg-[#0F766E] group-hover/brand:text-white">
+                  <FiArrowRight size={18} />
+                </span>
               </div>
             </Link>
           ))}

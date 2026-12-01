@@ -53,12 +53,14 @@ const defaultPromos = [
 // @access  Public
 exports.getPromoCards = async (req, res) => {
   try {
-    const isAdmin = req.user && req.user.role === 'admin';
-    const filter = isAdmin ? {} : { isActive: true };
+    // Only the admin panel (?all=true, signed in as admin) sees hidden cards; the storefront never does
+    const wantsAll = req.query.all === 'true' && req.user && req.user.role === 'admin';
+    const filter = wantsAll ? {} : { isActive: true };
     let cards = await PromoCard.find(filter).sort({ order: 1 });
     
     // Auto-seed if empty
-    if (cards.length === 0) {
+    // (only when the collection is truly empty — not when every card is merely hidden)
+    if (cards.length === 0 && (await PromoCard.countDocuments()) === 0) {
       await PromoCard.insertMany(defaultPromos);
       cards = await PromoCard.find(filter).sort({ order: 1 });
     }

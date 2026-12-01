@@ -17,6 +17,7 @@ const AddBrandPage = () => {
   const [formData, setFormData] = useState({
     name: '',
     offer: '',
+    description: '',
     logo: '',
     banners: [''],
     categories: [{ id: 1, name: '', image: '', slug: '' }],
@@ -213,6 +214,15 @@ const AddBrandPage = () => {
                         placeholder="e.g. Exclusive Season: Up to 50% Off"
                         className="w-full bg-soft-oatmeal/5 border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest ml-1">Short description</label>
+                      <textarea
+                        rows={3} maxLength={400} value={formData.description || ''} onChange={(e) => handleChange('description', e.target.value)}
+                        placeholder="A line or two about this brand, shown at the top of its page"
+                        className="w-full bg-soft-oatmeal/5 border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium resize-none"
+                      />
+                      <p className="text-[10px] text-warm-sand/60 text-right">{(formData.description || '').length}/400</p>
                     </div>
                     <div className="flex items-center gap-6 p-6 bg-soft-oatmeal/5 rounded-[32px] border border-soft-oatmeal/30">
                       <div

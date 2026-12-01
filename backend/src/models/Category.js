@@ -47,6 +47,11 @@ const CategorySchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // Multiple page banners (shown as a scrollable carousel); bannerImage keeps the first one for older code
+  bannerImages: {
+    type: [String],
+    default: []
+  },
   icon: {
     type: String,
     default: ''

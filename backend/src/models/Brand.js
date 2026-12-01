@@ -22,6 +22,13 @@ const brandSchema = new mongoose.Schema(
       type: String,
       default: ''
     },
+    // Short intro shown at the top of the brand's page on the storefront
+    description: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [400, 'Description cannot be more than 400 characters']
+    },
     banners: {
       type: [String],
       default: []

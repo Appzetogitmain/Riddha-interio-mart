@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { FiChevronRight, FiChevronLeft } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
+import useDragScroll from '../../../shared/hooks/useDragScroll';
 
 const getCategorySlug = (name) => {
   if (!name) return '';
@@ -13,6 +14,7 @@ const AUTO_SLIDE_INTERVAL = 4000;
 const ShopByCategory = () => {
   const [categories, setCategories] = useState([]);
   const scrollRef = useRef(null);
+  useDragScroll(scrollRef, [categories.length]);
   // Auto-slide pauses while the user hovers / focuses / touches the section
   const pausedRef = useRef(false);
   const pause = useCallback(() => { pausedRef.current = true; }, []);

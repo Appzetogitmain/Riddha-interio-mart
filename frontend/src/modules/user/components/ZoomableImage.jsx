@@ -11,7 +11,7 @@ const ZoomableImage = ({
   src,
   alt = 'Product image',
   className = '',
-  zoomScale = 2.2,
+  zoomScale = 1.8,
   loading = 'lazy',
   fit = 'cover',
   gallery = null,      // optional list of image URLs the fullscreen viewer can step through
@@ -103,7 +103,9 @@ const ZoomableImage = ({
         style={{
           transformOrigin: `${origin.x}% ${origin.y}%`,
           transform: isZoomed ? `scale(${zoomScale})` : 'scale(1)',
-          transition: isZoomed ? 'transform 0.1s ease-out' : 'transform 0.4s ease-out'
+          transition: isZoomed
+            ? 'transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), transform-origin 0.3s ease-out'
+            : 'transform 0.5s ease-out, transform-origin 0.3s ease-out'
         }}
         className={`h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'} pointer-events-none will-change-transform`}
       />

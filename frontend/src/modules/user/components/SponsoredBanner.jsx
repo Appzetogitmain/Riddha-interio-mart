@@ -5,7 +5,7 @@ import api from '../../../shared/utils/api';
 const ROTATE_MS = 6000;
 
 // Live banner ads for a category page. The frame is a fixed 16:5 strip, the same shape sellers must
-// upload, and media is shown with object-contain so nothing is ever cropped.
+// upload, and media fills it edge to edge (a 16:5 upload fits exactly).
 const SponsoredBanner = ({ categoryId }) => {
   const [ads, setAds] = useState([]);
   const [index, setIndex] = useState(0);
@@ -41,9 +41,9 @@ const SponsoredBanner = ({ categoryId }) => {
 
   const onClick = () => api.post(`/category-banners/${current._id}/track`, { event: 'click' }).catch(() => {});
   const media = current.media.type === 'video' ? (
-    <video key={current._id} src={current.media.url} className="absolute inset-0 w-full h-full object-contain" autoPlay muted loop playsInline />
+    <video key={current._id} src={current.media.url} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline />
   ) : (
-    <img key={current._id} src={current.media.url} alt={current.altText || 'Sponsored banner'} className="absolute inset-0 w-full h-full object-contain" />
+    <img key={current._id} src={current.media.url} alt={current.altText || 'Sponsored banner'} className="absolute inset-0 w-full h-full object-cover" />
   );
   const external = /^https?:\/\//i.test(current.linkUrl || '');
   const frameCls = 'relative block w-full aspect-[16/5] overflow-hidden bg-neutral-900';

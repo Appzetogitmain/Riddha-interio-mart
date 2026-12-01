@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import PageLinkSelect from '../components/PageLinkSelect';
 import {
   LuEye,
   LuImagePlus,
@@ -317,10 +318,9 @@ const ManagePromoBanner = () => {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-warm-sand uppercase tracking-wider">CTA Link</label>
-                  <input
-                    type="text"
+                  <PageLinkSelect
                     value={promoForm.ctaLink}
-                    onChange={(event) => handleChange('ctaLink', event.target.value)}
+                    onChange={(value) => handleChange('ctaLink', value)}
                     className="w-full bg-soft-oatmeal/20 border border-soft-oatmeal rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-warm-sand transition-all text-sm"
                     placeholder="e.g. /offers"
                   />

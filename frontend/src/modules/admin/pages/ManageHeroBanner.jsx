@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import PageLinkSelect from '../components/PageLinkSelect';
 import {
   LuImagePlus, LuImages, LuLoader, LuPencil, LuRotateCcw,
   LuSave, LuTrash2, LuEye, LuX, LuCheck, LuUpload,
@@ -410,7 +411,7 @@ const ManageHeroBanner = () => {
                 </Field>
                 <Field>
                   <Label>Primary Link</Label>
-                  <input type="text" value={bannerForm.primaryBtnLink} onChange={e => handleChange('primaryBtnLink', e.target.value)}
+                  <PageLinkSelect value={bannerForm.primaryBtnLink} onChange={v => handleChange('primaryBtnLink', v)}
                     className={inp} placeholder="/shop" />
                 </Field>
                 <Field>
@@ -420,7 +421,7 @@ const ManageHeroBanner = () => {
                 </Field>
                 <Field>
                   <Label>Secondary Link</Label>
-                  <input type="text" value={bannerForm.secondaryBtnLink} onChange={e => handleChange('secondaryBtnLink', e.target.value)}
+                  <PageLinkSelect value={bannerForm.secondaryBtnLink} onChange={v => handleChange('secondaryBtnLink', v)}
                     className={inp} placeholder="/gallery" />
                 </Field>
               </div>

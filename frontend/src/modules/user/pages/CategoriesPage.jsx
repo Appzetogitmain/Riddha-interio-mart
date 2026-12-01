@@ -1,12 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProductCard from '../components/ProductCard';
 import FilterPanel from '../components/FilterPanel';
 import AppliedFilters from '../components/AppliedFilters';
 import CategoryIconFilter from '../components/CategoryIconFilter';
-import { FiFilter, FiChevronDown, FiX } from 'react-icons/fi';
+import { FiFilter, FiChevronDown, FiX, FiChevronRight } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
+import CategoryBannerCarousel from '../components/CategoryBannerCarousel';
+import { useSponsoredAds } from '../components/useSponsoredAds';
+import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
 
 const CategoriesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -120,6 +123,26 @@ const CategoriesPage = () => {
     return result;
   }, [sortBy, products]);
 
+  const selectedCategory = filters.category
+    ? categories.find((c) => String(c._id) === String(filters.category) || c.name === filters.category)
+    : null;
+
+  // Live sponsored ads for the chosen category join its own banners in the same carousel
+  const sponsoredAds = useSponsoredAds(selectedCategory?._id);
+
+  // Banners: the selected category's own banners (ads first), otherwise every category's banners together
+  const pageBanners = useMemo(() => {
+    const bannersOf = (c) => (Array.isArray(c?.bannerImages) && c.bannerImages.length ? c.bannerImages : [c?.bannerImage]).filter(Boolean);
+    if (selectedCategory) return [...sponsoredAds, ...bannersOf(selectedCategory)];
+    return filters.category ? [] : categories.flatMap(bannersOf);
+  }, [categories, filters.category, selectedCategory, sponsoredAds]);
+
+  // When the chosen category has no banner, fall back to its image as a hero (same as the category page)
+  const heroImage = selectedCategory && pageBanners.length === 0
+    && selectedCategory.image && !selectedCategory.image.startsWith('C:') && selectedCategory.image !== 'no-photo.jpg'
+    ? selectedCategory.image
+    : '';
+
   const handleFiltersChange = (newFilters) => {
     const params = new URLSearchParams(searchParams);
 
@@ -173,8 +196,62 @@ const CategoriesPage = () => {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-2 md:py-6"
     >
+      {pageBanners.length > 0 && (
+        <CategoryBannerCarousel key={pageBanners.map((x) => x.src || x).join("|")} banners={pageBanners} alt={selectedCategory?.name || 'Category banner'}>
+          {/* Name, description and quote button over the banner when a single category is chosen */}
+          {(slide) => selectedCategory && !slide?.sponsored && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent pt-10 md:pt-16 pb-5 md:pb-7">
+              <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 flex flex-col items-start gap-2 md:gap-3">
+                <div className="min-w-0 pointer-events-auto">
+                  <nav className="flex items-center gap-1.5 text-white/70 text-[10px] md:text-xs font-medium mb-0.5">
+                    <Link to="/" className="hover:text-white transition-colors">Home</Link>
+                    <FiChevronRight size={12} />
+                    <span className="text-white">Collections</span>
+                  </nav>
+                  <h2 className="text-xl md:text-4xl font-display font-semibold text-white tracking-tight leading-tight">
+                    {selectedCategory.name}
+                  </h2>
+                  {selectedCategory.description?.trim() && (
+                    <p className="hidden md:block mt-1.5 text-sm text-white/85 leading-relaxed max-w-3xl border-l-2 border-warm-sand pl-3 italic line-clamp-2">
+                      {selectedCategory.description}
+                    </p>
+                  )}
+                </div>
+                <div className="pointer-events-auto">
+                  <RequestQuoteButton
+                    source="category-page"
+                    categoryId={selectedCategory._id}
+                    categoryName={selectedCategory.name}
+                    label={`Request a Bulk Quote for ${selectedCategory.name}`}
+                    variant="card"
+                    size="sm"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </CategoryBannerCarousel>
+      )}
+      {heroImage && (
+        <div className="relative h-[160px] md:h-[240px] overflow-hidden">
+          <img src={heroImage} alt={selectedCategory.name} className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12">
+              <div className="space-y-1.5 md:space-y-3 max-w-4xl">
+                <h2 className="text-2xl md:text-4xl font-display font-semibold text-white tracking-tight leading-none">
+                  {selectedCategory.name}
+                </h2>
+                <p className="text-white/80 text-[11px] md:text-sm font-light leading-relaxed max-w-2xl border-l-2 border-warm-sand pl-3 md:pl-4 italic line-clamp-2 md:line-clamp-none">
+                  {selectedCategory.description || "Exquisite pieces curated from the world's finest artisans, designed to bring character and timeless elegance to your modern living spaces."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-2 md:py-6">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -333,6 +410,7 @@ const CategoriesPage = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </motion.div>
   );
 };

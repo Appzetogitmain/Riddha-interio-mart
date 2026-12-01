@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import CategoryBannersManager from '../components/CategoryBannersManager';
 import { useNavigate, useParams } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import { FiArrowLeft, FiPlus, FiTrash2, FiImage, FiSave, FiUploadCloud, FiCheck } from 'react-icons/fi';
@@ -24,13 +25,11 @@ const EditCategoryPage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const iconInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
-  const [bannerFile, setBannerFile] = useState(null);
   
   const [category, setCategory] = useState({
     name: '',
     image: '',
-    bannerImage: '',
+    bannerImages: [],
     description: '',
     defaultGstRate: 18,
   });
@@ -76,7 +75,7 @@ const EditCategoryPage = () => {
       setCategory({
         name: data.name,
         image: data.image,
-        bannerImage: data.bannerImage || '',
+        bannerImages: (Array.isArray(data.bannerImages) && data.bannerImages.length ? data.bannerImages : (data.bannerImage ? [data.bannerImage] : [])),
         description: data.description || '',
         defaultGstRate: data.defaultGstRate || 18,
       });
@@ -169,20 +168,6 @@ const EditCategoryPage = () => {
     }
   };
 
-  const handleBannerUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setSaveError('Banner image too large (max 5MB).');
-      return;
-    }
-    setSaveError('');
-    setBannerFile(file);
-    const reader = new FileReader();
-    reader.onloadend = () => setCategory(prev => ({ ...prev, bannerImage: reader.result }));
-    reader.readAsDataURL(file);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -195,10 +180,9 @@ const EditCategoryPage = () => {
         mainImageUrl = await uploadImage(imgFile);
       }
 
-      let bannerUrl = category.bannerImage;
-      if (bannerFile) {
-        bannerUrl = await uploadImage(bannerFile);
-      }
+      const bannerUrls = (await Promise.all(
+        (category.bannerImages || []).map((b) => (b && b.startsWith('data:') ? uploadImage(b) : b))
+      )).filter(Boolean);
 
       // 1.5. Upload custom icon if selected
       let finalIcon = categoryIcon;
@@ -238,7 +222,8 @@ const EditCategoryPage = () => {
         name: category.name,
         description: category.description,
         image: mainImageUrl,
-        bannerImage: bannerUrl || '',
+        bannerImage: bannerUrls[0] || '',
+        bannerImages: bannerUrls,
         icon: finalIcon,
         subcategories: updatedSubcategories.filter(s => s !== null),
         attributes: formattedAttributes,
@@ -696,31 +681,11 @@ const EditCategoryPage = () => {
                 </div>
               </div>
 
-              <div className="space-y-4 pt-2 border-t border-soft-oatmeal">
-                <h3 className="text-base font-black text-deep-espresso pt-4 uppercase tracking-[0.1em]">Page Banner (optional)</h3>
-                <input type="file" ref={bannerInputRef} onChange={handleBannerUpload} accept="image/*" className="hidden" />
-                <div onClick={() => bannerInputRef.current.click()} className="aspect-[16/3] bg-soft-oatmeal/10 rounded-2xl border-2 border-dashed border-soft-oatmeal overflow-hidden relative group cursor-pointer hover:border-warm-sand/50 transition-all">
-                  {category.bannerImage ? (
-                    <img src={category.bannerImage} alt="Banner preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-warm-sand p-2 text-center">
-                      <FiUploadCloud size={22} className="opacity-40 mb-1" />
-                      <p className="text-[9px] font-black uppercase tracking-[0.2em]">Upload Banner</p>
-                    </div>
-                  )}
-                  {category.bannerImage && (
-                    <div className="absolute inset-0 bg-deep-espresso/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Change Banner</span>
-                    </div>
-                  )}
-                </div>
-                {category.bannerImage && (
-                  <button type="button" onClick={() => { setBannerFile(null); setCategory(prev => ({ ...prev, bannerImage: '' })); }} className="text-[10px] font-black uppercase tracking-widest text-red-400 hover:text-red-600 pl-1">Remove banner</button>
-                )}
-                <p className="px-4 py-3 bg-soft-oatmeal/10 rounded-xl text-[10px] font-medium text-warm-sand border border-soft-oatmeal/50 leading-relaxed">
-                  Shown at the top of the category page. Recommended ratio 16:3 (e.g. 1920&times;360), keep the subject centered. JPG, PNG, WEBP, max 5MB. If no banner is uploaded, the Category Image above is used instead.
-                </p>
-              </div>
+              <CategoryBannersManager
+                banners={category.bannerImages || []}
+                onChange={(list) => setCategory(prev => ({ ...prev, bannerImages: list }))}
+                onError={setSaveError}
+              />
 
               <div className="pt-4">
                 {saveError && (

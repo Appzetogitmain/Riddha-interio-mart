@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 import { useNavigate } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -96,6 +97,7 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
   const [formData, setFormData] = useState({
     name: '',
     offer: '',
+    description: '',
     logo: '',
     banners: [''],
     categories: [{ id: 1, name: '', image: '', slug: '' }],
@@ -119,6 +121,7 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
       setFormData({
         name: '',
         offer: '',
+        description: '',
         logo: '',
         banners: [''],
         categories: [{ id: 1, name: '', image: '', slug: '' }],
@@ -291,6 +294,15 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                       placeholder="e.g. Festive Season: Up to 50% Off"
                       className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
                     />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest">Short description</label>
+                    <textarea
+                      rows={3} maxLength={400} value={formData.description || ''} onChange={(e) => handleChange('description', e.target.value)}
+                      placeholder="A line or two about this brand, shown at the top of its page"
+                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium resize-none"
+                    />
+                    <p className="text-[10px] text-warm-sand/60 text-right">{(formData.description || '').length}/400</p>
                   </div>
                   <div className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-soft-oatmeal/30">
                     <div
@@ -468,7 +480,9 @@ const ManageBrands = () => {
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all'); // all, active, hidden
-  const [sortBy, setSortBy] = useState('name'); // name, categories, banners
+  const [sortBy, setSortBy] = useState('name'); // name, name-desc, categories, banners, newest
+  const [offerFilter, setOfferFilter] = useState('all'); // all, with, without
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
   // Confirmation Modal State
   const [confirmConfig, setConfirmConfig] = useState({ isOpen: false, id: null });
@@ -586,12 +600,30 @@ const ManageBrands = () => {
       if (filterStatus === 'hidden') return !b.isActive;
       return true;
     })
+    .filter(b => {
+      if (offerFilter === 'with') return Boolean(b.offer && String(b.offer).trim());
+      if (offerFilter === 'without') return !(b.offer && String(b.offer).trim());
+      return true;
+    })
+    .filter(b => categoryFilter === 'all' || (b.categories || []).some(c => c?.name === categoryFilter))
     .sort((a, b) => {
       if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
+      if (sortBy === 'newest') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       if (sortBy === 'categories') return (b.categories?.length || 0) - (a.categories?.length || 0);
       if (sortBy === 'banners') return (b.banners?.length || 0) - (a.banners?.length || 0);
       return 0;
     });
+
+  const categoryOptions = Array.from(
+    new Set(brands.flatMap(b => (b.categories || []).map(c => c?.name).filter(Boolean)))
+  ).sort((a, b) => a.localeCompare(b));
+  const filtersActive = searchTerm || filterStatus !== 'all' || offerFilter !== 'all' || categoryFilter !== 'all';
+  const clearFilters = () => { setSearchTerm(''); setFilterStatus('all'); setOfferFilter('all'); setCategoryFilter('all'); };
+
+  const { pageItems: pagedBrands, paginationProps } = usePagination(
+    filteredBrands, 10, `${searchTerm}|${filterStatus}|${offerFilter}|${categoryFilter}|${sortBy}`
+  );
 
   return (
     <PageWrapper>
@@ -656,7 +688,30 @@ const ManageBrands = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={offerFilter} onChange={(e) => setOfferFilter(e.target.value)}
+                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer"
+              >
+                <option value="all">All offers</option>
+                <option value="with">With offer</option>
+                <option value="without">No offer</option>
+              </select>
+              <select
+                value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
+                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer max-w-[160px]"
+              >
+                <option value="all">All categories</option>
+                {categoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              {filtersActive && (
+                <button
+                  onClick={clearFilters}
+                  className="px-3 py-2 rounded-lg text-[8px] font-black uppercase tracking-widest text-red-500 border border-red-100 bg-red-50 hover:bg-red-100"
+                >
+                  Clear filters
+                </button>
+              )}
               <div className="flex items-center gap-2 bg-soft-oatmeal/5 px-3 py-1.5 rounded-lg border border-soft-oatmeal/40">
                 <FiFilter className="text-warm-sand/60" size={10} />
                 <select
@@ -664,6 +719,8 @@ const ManageBrands = () => {
                   className="bg-transparent border-none text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer focus:ring-0 p-0"
                 >
                   <option value="name">Name A-Z</option>
+                  <option value="name-desc">Name Z-A</option>
+                  <option value="newest">Newest first</option>
                   <option value="categories">Categories</option>
                   <option value="banners">Banners</option>
                 </select>
@@ -698,7 +755,7 @@ const ManageBrands = () => {
                   ))}
                 </div>
              ) : filteredBrands.length > 0 ? (
-               filteredBrands.map((brand) => (
+               pagedBrands.map((brand) => (
                  <div 
                    key={brand._id}
                    className={`bg-white p-3 rounded-2xl border border-soft-oatmeal/40 shadow-sm flex items-center gap-6 relative group ${!brand.isActive ? 'opacity-70 grayscale-[0.3]' : ''}`}
@@ -763,10 +820,12 @@ const ManageBrands = () => {
                ))
              ) : (
                <div className="w-full">
-                 <EmptyState onAdd={() => setIsModalOpen(true)} isFiltering={searchTerm || filterStatus !== 'all'} />
+                 <EmptyState onAdd={() => setIsModalOpen(true)} isFiltering={filtersActive} />
                </div>
              )}
            </AnimatePresence>
+
+           {!loading && filteredBrands.length > 0 && <Pagination {...paginationProps} />}
 
            <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
               <div className="flex items-center gap-4">

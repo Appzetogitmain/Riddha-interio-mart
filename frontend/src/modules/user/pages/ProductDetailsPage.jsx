@@ -8,7 +8,7 @@ import {
   FiShoppingCart, FiArrowLeft, FiTruck, FiShield, FiRotateCcw,
   FiPlus, FiMinus, FiCheck, FiChevronDown, FiChevronUp,
   FiPlay, FiStar, FiPackage, FiBox, FiExternalLink, FiMaximize,
-  FiChevronRight, FiHeart, FiZap, FiShare2, FiCopy, FiX, FiCreditCard
+  FiChevronRight, FiChevronLeft, FiHeart, FiZap, FiShare2, FiCopy, FiX, FiCreditCard
 } from 'react-icons/fi';
 import { FaStar, FaWhatsapp, FaFacebook, FaTwitter } from 'react-icons/fa';
 import StarRating from '../components/StarRating';
@@ -524,7 +524,7 @@ const ProductDetailsPage = () => {
                     <ZoomableImage
                       src={allMedia[activeMediaIndex] || product.images?.[0]}
                       alt={product.name}
-                      zoomScale={2.5}
+                      zoomScale={1.8}
                       gallery={allMedia.filter(m => typeof m === 'string')}
                       onNavigate={(url) => { const i = allMedia.indexOf(url); if (i >= 0) setActiveMediaIndex(i); }}
                       className="h-full w-full"
@@ -532,6 +532,28 @@ const ProductDetailsPage = () => {
                   )}
                 </motion.div>
               </AnimatePresence>
+
+              {/* Previous / next image controls */}
+              {allMedia.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() => setActiveMediaIndex((i) => (i - 1 + allMedia.length) % allMedia.length)}
+                    className="absolute left-2 md:left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 hover:text-[#189D91] shadow-md border border-gray-100 flex items-center justify-center transition-all active:scale-95"
+                  >
+                    <FiChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => setActiveMediaIndex((i) => (i + 1) % allMedia.length)}
+                    className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 hover:text-[#189D91] shadow-md border border-gray-100 flex items-center justify-center transition-all active:scale-95"
+                  >
+                    <FiChevronRight size={18} />
+                  </button>
+                </>
+              )}
 
               {/* Dot indicator mobile */}
               {allMedia.length > 1 && (

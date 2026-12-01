@@ -46,7 +46,7 @@ const WishlistButton = ({ product }) => {
 
 /** Trending badge — shows 🔥 for high-demand products */
 const TrendingBadge = () => (
-  <span className="absolute top-3 right-14 md:top-4 md:right-[60px] z-10 bg-orange-500/90 backdrop-blur-md text-white text-[8px] md:text-[10px] font-black px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1">
+  <span className="bg-orange-500 text-white text-[9px] md:text-[11px] font-bold px-2 py-1 md:px-3 md:py-1.5 rounded-lg uppercase tracking-wide shadow-sm flex items-center gap-1 whitespace-nowrap">
     🔥 Trending
   </span>
 );
@@ -81,6 +81,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
   const quantity = getItemQuantity(productId);
   const isList = variant === 'list';
   const isMinimal = variant === 'minimal';
+  const isCompact = variant === 'compact'; // shorter card for carousels
   const display = useProductDisplay(product);
 
   const originalPrice = Number(product.price || 0);
@@ -141,14 +142,14 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
     >
       <Link
         to={`/products/${productId}`}
-        className={`relative block overflow-hidden shrink-0 bg-white ${isList ? 'w-full aspect-[4/3] md:aspect-auto md:h-64' : 'aspect-[4/3.2] md:aspect-auto md:h-52 w-full'
+        className={`relative block overflow-hidden shrink-0 bg-white ${isList ? 'w-full aspect-[4/3] md:aspect-auto md:h-64' : (isCompact ? 'h-36 md:h-40 w-full' : 'aspect-[4/3.2] md:aspect-auto md:h-52 w-full')
           }`}
       >
         <ProductImage
           src={productImage}
           alt={product.name}
           loading="lazy"
-          className={`h-full w-full ${isList ? 'object-cover' : 'p-2 md:p-3 object-contain'}`}
+          className={`h-full w-full ${isList ? 'object-cover' : 'object-contain'}`}
         />
 
 
@@ -163,9 +164,14 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
              )
           ) : (
             <>
-              <span className="bg-[#F0F9F8]/90 backdrop-blur-md text-[#189D91] text-[9px] md:text-[11px] font-bold px-2 py-1 md:px-3 md:py-1.5 rounded-lg uppercase tracking-wide shadow-sm">
-                Top Choice
-              </span>
+              {!isCompact && (
+                <div className="flex items-center gap-2">
+                  <span className="bg-[#E6F6F4] text-[#189D91] text-[9px] md:text-[11px] font-bold px-2 py-1 md:px-3 md:py-1.5 rounded-lg uppercase tracking-wide shadow-sm whitespace-nowrap">
+                    Top Choice
+                  </span>
+                  {isTrending && <TrendingBadge />}
+                </div>
+              )}
               {discountPercent > 0 && <DiscountBadge percent={discountPercent} />}
             </>
           )}
@@ -177,13 +183,11 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
         {/* Bestseller badge (text / colours / position come from admin settings) */}
         <ProductBadge badge={display.badge} />
 
-        {/* Trending Badge (top-right, left of heart) — only in grid view; list view uses the red discount circle */}
-        {isTrending && !isList && <TrendingBadge />}
       </Link>
 
-      <div className={`flex-1 min-w-0 p-3 md:p-4 flex flex-col justify-between ${isList ? 'space-y-2 md:space-y-2.5' : 'space-y-1 md:space-y-2'}`}>
+      <div className={`flex-1 min-w-0 p-3 flex flex-col justify-between ${isList ? 'space-y-2 md:space-y-2.5' : 'space-y-1'}`}>
         <Link to={`/products/${productId}`} className="space-y-0 md:space-y-1 block hover:opacity-80 transition-opacity">
-          <h3 className="text-[13px] md:text-lg font-display font-semibold text-black leading-tight line-clamp-1">
+          <h3 className={`text-[13px] md:text-base font-display font-semibold text-black leading-tight line-clamp-1`}>
             {product.name}
           </h3>
           <h4 className="text-[9px] md:text-xs font-medium text-gray-400">
@@ -200,7 +204,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
         <div className="flex items-center justify-between gap-2 md:gap-4 min-w-0 mt-auto">
           <Link to={`/products/${productId}`} className="min-w-0 flex-1 flex flex-col hover:opacity-80 transition-opacity">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className={`text-[16px] md:text-xl font-black tracking-tight whitespace-nowrap ${isList ? 'text-[#B71C1C]' : 'text-black'}`}>
+              <span className={`text-[16px] md:text-lg font-black tracking-tight whitespace-nowrap ${isList ? 'text-[#B71C1C]' : 'text-black'}`}>
                 ₹{displayPriceString}
                 {isList && <span className="ml-1 text-[9px] md:text-[11px] text-gray-400 font-medium">incl. GST</span>}
               </span>
@@ -216,22 +220,22 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
               )}
             </div>
             <OfferTag offer={product.appliedOffer} price={originalPrice} discountPrice={product.discountPrice} className="mt-1" />
-            {!isList && (
-              <span className="text-[8px] md:text-[11px] text-gray-400 font-medium">
-                Incl. GST {product.unitValue && product.unit && product.unit !== 'piece' && (
-                  <span className="ml-1 text-[#189D91] font-bold">• {product.unitValue} {product.unit.toUpperCase()}</span>
-                )}
-              </span>
+            {!isList && !isCompact && (
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-[8px] md:text-[11px] text-gray-400 font-medium">
+                  Incl. GST {product.unitValue && product.unit && product.unit !== 'piece' && (
+                    <span className="ml-1 text-[#189D91] font-bold">• {product.unitValue} {product.unit.toUpperCase()}</span>
+                  )}
+                </span>
+                <StockIndicator stock={product.countInStock} />
+              </div>
             )}
-            
-            {/* Stock Status Indicator */}
-            {!isList && <div className="mt-1"><StockIndicator stock={product.countInStock} /></div>}
           </Link>
 
         </div>
 
         {/* Compact Delivery Estimate UI */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap text-[9px] md:text-[11px] text-slate-500">
+        <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap text-[9px] md:text-[11px] text-slate-500">
           <span className="flex items-center gap-1">
             <span className="text-[#189D91] text-xs">🚚</span>
             <span>Delivery by: <span className="font-semibold text-slate-700">{getDeliveryEstimate()}</span></span>
@@ -245,7 +249,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
         </div>
 
         {/* ── Actions pinned to the bottom of the card ── */}
-        <div className="mt-auto pt-1 flex flex-col gap-2">
+        <div className="mt-auto pt-0.5 flex flex-col gap-1.5">
           {/* Sample request (only renders for sampleable products) */}
           <div className="empty:hidden">
             <RequestSampleButton
@@ -273,13 +277,13 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
               size="sm"
               label="Bulk quote"
               fullWidth
-              className="!rounded-xl !border-[#189D91] !text-[#189D91] hover:!bg-[#189D91]/10 text-[11px] md:text-[13px] !py-2.5 whitespace-nowrap"
+              className={`!rounded-xl !border-[#189D91] !text-[#189D91] hover:!bg-[#189D91]/10 text-[11px] md:text-[13px] !py-2 whitespace-nowrap`}
             />
 
             {quantity === 0 ? (
               <button
                 onClick={(e) => { e.preventDefault(); addToCart(product); }}
-                className="w-full flex items-center justify-center gap-1.5 bg-[#189D91] hover:bg-[#14847a] text-white px-3 py-2.5 rounded-xl text-[11px] md:text-[13px] font-bold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap"
+                className={`w-full flex items-center justify-center gap-1.5 bg-[#189D91] hover:bg-[#14847a] text-white px-3 py-2 rounded-xl text-[11px] md:text-[13px] font-bold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap`}
               >
                 <FiShoppingCart className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
                 Add to Cart

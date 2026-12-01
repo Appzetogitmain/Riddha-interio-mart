@@ -8,6 +8,7 @@ import ProductBadge from './ProductBadge';
 import StarRating from './StarRating';
 import { useProductDisplay } from '../../../shared/hooks/useDisplayConfig';
 import ProductImage from '../../../shared/components/ProductImage';
+import { sentenceCase } from '../../../shared/utils/textFormat';
 
 const getId = (item) => item?._id || item?.id || item;
 
@@ -185,11 +186,11 @@ const SectionShell = ({ section, children, action, theme }) => {
               Curated Collection
             </span>
             <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight leading-tight">
-              {section.title}
+              {sentenceCase(section.title)}
             </h2>
             {section.subtitle && (
               <p className="text-[11px] md:text-xs text-gray-600 mt-1 max-w-2xl leading-relaxed font-medium">
-                {section.subtitle}
+                {sentenceCase(section.subtitle)}
               </p>
             )}
           </div>

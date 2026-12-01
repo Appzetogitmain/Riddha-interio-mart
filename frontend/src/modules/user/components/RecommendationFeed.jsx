@@ -5,6 +5,7 @@ import { Sparkles, TrendingUp, Compass, Flame, ArrowRight, ArrowLeft, RefreshCw 
 import RecommendationCard from './RecommendationCard';
 import RecommendationExplanationModal from './RecommendationExplanationModal';
 import api from '../../../shared/utils/api';
+import useDragScroll from '../../../shared/hooks/useDragScroll';
 
 const RecommendationFeed = () => {
   const [recommendations, setRecommendations] = useState([]);
@@ -14,6 +15,7 @@ const RecommendationFeed = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const carouselRef = useRef(null);
+  useDragScroll(carouselRef, [recommendations.length, loading]);
 
   useEffect(() => {
     fetchTrending();

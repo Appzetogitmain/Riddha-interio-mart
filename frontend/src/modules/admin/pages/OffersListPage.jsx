@@ -17,6 +17,9 @@ const OffersListPage = () => {
     offerStatus: 'all'
   });
   const [approvingId, setApprovingId] = useState(null);
+  const [extendOffer, setExtendOffer] = useState(null); // offer being extended
+  const [newEndDate, setNewEndDate] = useState('');
+  const [extending, setExtending] = useState(false);
 
   useEffect(() => {
     fetchOffers();
@@ -84,20 +87,20 @@ const OffersListPage = () => {
   const handleCloseOffer = async (id) => {
     try {
       await api.put(`/offers/${id}`, { isActive: false });
-      toast.success('Offer closed successfully');
+      toast.success('Offer disabled');
       fetchOffers();
     } catch (err) {
-      toast.error('Failed to close offer');
+      toast.error('Failed to disable offer');
     }
   };
 
   const handleRestartOffer = async (id) => {
     try {
       await api.put(`/offers/${id}`, { isActive: true });
-      toast.success('Offer restarted successfully');
+      toast.success('Offer enabled');
       fetchOffers();
     } catch (err) {
-      toast.error('Failed to restart offer');
+      toast.error('Failed to enable offer');
     }
   };
 
@@ -114,10 +117,41 @@ const OffersListPage = () => {
     return 'Vendor';
   };
 
-  const isOfferActive = (offer) => {
+  const toInputDate = (date) => new Date(date).toISOString().slice(0, 10);
+
+  const openExtend = (offer) => {
+    // Default to 7 days past the later of today / current end date
+    const base = Math.max(Date.now(), new Date(offer.endDate).getTime());
+    setNewEndDate(toInputDate(new Date(base + 7 * 86400000)));
+    setExtendOffer(offer);
+  };
+
+  const handleExtend = async () => {
+    if (!newEndDate) return toast.error('Pick a new end date');
+    if (new Date(newEndDate) < new Date(extendOffer.startDate)) {
+      return toast.error('End date must be after the start date');
+    }
+    try {
+      setExtending(true);
+      await api.put(`/offers/${extendOffer._id}`, { endDate: newEndDate });
+      toast.success('Offer end date updated');
+      setExtendOffer(null);
+      fetchOffers();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update end date');
+    } finally {
+      setExtending(false);
+    }
+  };
+
+  // Single label describing what shoppers currently see
+  const getLiveState = (offer) => {
     const now = new Date();
-    return offer.isActive && offer.approvalStatus === 'approved' &&
-      new Date(offer.startDate) <= now && new Date(offer.endDate) >= now;
+    if (offer.approvalStatus !== 'approved') return null;
+    if (!offer.isActive) return { label: 'Disabled', cls: 'text-slate-600 bg-slate-100' };
+    if (new Date(offer.endDate) < now) return { label: 'Expired', cls: 'text-orange-700 bg-orange-100' };
+    if (new Date(offer.startDate) > now) return { label: 'Scheduled', cls: 'text-blue-700 bg-blue-100' };
+    return { label: 'Live', cls: 'text-green-700 bg-green-100' };
   };
 
   const { pageItems: pagedOffers, paginationProps: pagerOffers } = usePagination(offers, 10);
@@ -126,7 +160,7 @@ const OffersListPage = () => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-slate-900">Offers & Deals Management</h1>
-          <p className="text-sm text-slate-500 mt-1">Review and approve vendor offers</p>
+          <p className="text-sm text-slate-500 mt-1">Review vendor offers, edit any offer, enable/disable it, or extend its end date</p>
         </div>
         <button
           onClick={() => navigate(`/admin/offers/add${typeSlug ? `?type=${typeSlug}` : ''}`)}
@@ -173,7 +207,7 @@ const OffersListPage = () => {
           >
             <option value="all">All Status</option>
             <option value="active">Active Offers</option>
-            <option value="closed">Closed Offers</option>
+            <option value="closed">Disabled Offers</option>
           </select>
         </div>
       </div>
@@ -244,11 +278,14 @@ const OffersListPage = () => {
                             {offer.approvalStatus.charAt(0).toUpperCase() + offer.approvalStatus.slice(1)}
                           </span>
                         </div>
-                        {isOfferActive(offer) && (
-                          <span className="text-xs font-semibold text-green-700 flex items-center gap-1">
-                            <Eye size={12} /> Live
-                          </span>
-                        )}
+                        {(() => {
+                          const st = getLiveState(offer);
+                          return st && (
+                            <span className={`text-xs font-semibold inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded ${st.cls}`}>
+                              {st.label === 'Live' && <Eye size={12} />} {st.label}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -278,21 +315,28 @@ const OffersListPage = () => {
                         >
                           <Edit size={16} />
                         </button>
+                        <button
+                          onClick={() => openExtend(offer)}
+                          className="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-xs rounded transition"
+                          title="Change end date"
+                        >
+                          Extend
+                        </button>
                         {offer.isActive ? (
                           <button
                             onClick={() => handleCloseOffer(offer._id)}
                             className="px-3 py-1 bg-red-100 hover:bg-red-200 text-red-700 font-semibold text-xs rounded transition"
-                            title="Close Offer"
+                            title="Disable this offer (hides it from shoppers; can be re-enabled)"
                           >
-                            Close
+                            Disable
                           </button>
                         ) : (
                           <button
                             onClick={() => handleRestartOffer(offer._id)}
                             className="px-3 py-1 bg-green-100 hover:bg-green-200 text-green-700 font-semibold text-xs rounded transition"
-                            title="Restart Offer"
+                            title="Enable this offer again"
                           >
-                            Restart
+                            Enable
                           </button>
                         )}
                         <button
@@ -313,6 +357,42 @@ const OffersListPage = () => {
           </>
         )}
       </div>
+
+      {extendOffer && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => !extending && setExtendOffer(null)}>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <h3 className="font-bold text-slate-900">Change end date</h3>
+              <p className="text-xs text-slate-500 mt-1 line-clamp-1">{extendOffer.title}</p>
+              <p className="text-xs text-slate-500">Current: {formatDate(extendOffer.startDate)} – {formatDate(extendOffer.endDate)}</p>
+            </div>
+            <input
+              type="date"
+              value={newEndDate}
+              onChange={(e) => setNewEndDate(e.target.value)}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="flex flex-wrap gap-2">
+              {[3, 7, 14, 30].map(d => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setNewEndDate(toInputDate(new Date(Math.max(Date.now(), new Date(extendOffer.endDate).getTime()) + d * 86400000)))}
+                  className="px-2.5 py-1 text-xs font-semibold rounded border border-slate-200 hover:bg-slate-50"
+                >
+                  +{d} days
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setExtendOffer(null)} disabled={extending} className="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">Cancel</button>
+              <button onClick={handleExtend} disabled={extending} className="px-4 py-2 text-sm font-semibold rounded-lg bg-red-800 hover:bg-deep-espresso text-white disabled:opacity-50">
+                {extending ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

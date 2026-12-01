@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import PageLinkSelect from '../components/PageLinkSelect';
+import { sentenceCase } from '../../../shared/utils/textFormat';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import PageWrapper from '../components/PageWrapper';
@@ -697,8 +699,8 @@ const ManageSection = () => {
       );
 
       const payload = {
-        title: sectionForm.title.trim(),
-        subtitle: sectionForm.subtitle.trim(),
+        title: sentenceCase(sectionForm.title),
+        subtitle: sentenceCase(sectionForm.subtitle),
         displayType: sectionForm.displayType,
         displayOrder: Number(sectionForm.displayOrder) || 0,
         isActive: !!sectionForm.isActive,
@@ -844,7 +846,7 @@ const ManageSection = () => {
             <div className="space-y-8">
               <form
                 onSubmit={handleSaveSection}
-                className="relative isolate bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm space-y-8"
+                className="bg-white p-6 md:p-8 rounded-[2rem] border border-soft-oatmeal shadow-sm space-y-8"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
                   <div>
@@ -863,14 +865,6 @@ const ManageSection = () => {
                       className="cursor-pointer flex items-center gap-2 border border-soft-oatmeal text-deep-espresso px-5 py-2.5 rounded-xl font-semibold hover:bg-soft-oatmeal/20 transition-all text-sm"
                     >
                       <LuRotateCcw size={16} /> Clear form
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="cursor-pointer flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold transition-all text-sm shadow-md bg-dusty-cocoa text-white hover:bg-deep-espresso disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      {submitting ? <LuLoader className="animate-spin" size={16} /> : <LuSave size={16} />}
-                      {submitting ? 'Saving...' : editingId ? 'Update section' : 'Publish section'}
                     </button>
                   </div>
                 </div>
@@ -967,6 +961,18 @@ const ManageSection = () => {
                       {sectionForm.isActive ? 'Visible on storefront' : 'Hidden from storefront'}
                     </button>
                   </div>
+                </div>
+
+                {/* Save button — fixed to the bottom of the screen so it is always reachable */}
+                <div className="fixed bottom-4 right-28 sm:right-36 z-[60] pointer-events-none">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="pointer-events-auto cursor-pointer flex items-center gap-2 px-7 py-3 rounded-full font-semibold transition-all text-sm shadow-xl bg-green-600 text-white hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {submitting ? <LuLoader className="animate-spin" size={16} /> : <LuSave size={16} />}
+                    {submitting ? 'Saving...' : editingId ? 'Update section' : 'Publish section'}
+                  </button>
                 </div>
               </form>
 
@@ -1106,10 +1112,9 @@ const ManageSection = () => {
                                 <label className="text-[10px] font-black uppercase tracking-widest text-warm-sand">
                                   CTA link
                                 </label>
-                                <input
-                                  type="text"
+                                <PageLinkSelect
                                   value={banner.ctaLink}
-                                  onChange={(event) => updateBannerItem(index, 'ctaLink', event.target.value)}
+                                  onChange={(value) => updateBannerItem(index, 'ctaLink', value)}
                                   className="w-full rounded-xl border border-soft-oatmeal bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-warm-sand"
                                   placeholder="/shop or https://..."
                                 />
@@ -1214,19 +1219,19 @@ const ManageSection = () => {
 
                 <div className="rounded-3xl overflow-hidden border border-soft-oatmeal bg-soft-oatmeal/10">
                   <div className="p-5 md:p-7 border-b border-soft-oatmeal/40 bg-white">
-                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-warm-sand">
+                    <span className="text-xs font-semibold text-warm-sand">
                       {DISPLAY_TYPES.find((item) => item.value === sectionForm.displayType)?.label || 'Section'}
                     </span>
                     <h3 className="text-xl md:text-2xl font-bold text-deep-espresso mt-2">
-                      {sectionForm.title || 'Section title preview'}
+                      {sentenceCase(sectionForm.title) || 'Section title preview'}
                     </h3>
                     <p className="text-deep-espresso/60 text-sm mt-2">
-                      {sectionForm.subtitle || 'Your supporting text appears here.'}
+                      {sentenceCase(sectionForm.subtitle) || 'Your supporting text appears here.'}
                     </p>
                   </div>
 
                   <div className="p-5 md:p-7 space-y-4">
-                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-deep-espresso">
+                    <div className="flex items-center justify-between text-xs font-semibold text-deep-espresso">
                       <span>Items selected</span>
                       <span>{selectedCount}</span>
                     </div>

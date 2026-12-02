@@ -144,6 +144,10 @@ class FilterService {
       query.subcategory = filters.subcategory;
     }
 
+    if (filters.subsubcategory && filters.subsubcategory !== 'all') {
+      query.subsubcategory = filters.subsubcategory;
+    }
+
     if (filters.stock && filters.stock !== 'all') {
       query.stock = filters.stock;
     }

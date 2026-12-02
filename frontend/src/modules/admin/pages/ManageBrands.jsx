@@ -29,10 +29,10 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message, confirm
         <h3 className="text-xl font-display font-bold text-deep-espresso mb-2">{title}</h3>
         <p className="text-sm text-warm-sand/80 mb-8 leading-relaxed">{message}</p>
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 text-[10px] font-black uppercase tracking-widest text-warm-sand hover:bg-soft-oatmeal/20 rounded-xl transition-all">Cancel</button>
+          <button onClick={onClose} className="flex-1 py-3 text-xs font-black uppercase tracking-widest text-warm-sand hover:bg-soft-oatmeal/20 rounded-xl transition-all">Cancel</button>
           <button
             onClick={() => { onConfirm(); onClose(); }}
-            className={`flex-1 py-3 rounded-xl text-white text-[10px] font-black uppercase tracking-widest shadow-lg transition-all active:scale-95 ${type === 'danger' ? 'bg-red-500 hover:bg-red-600 shadow-red-200' : 'bg-deep-espresso hover:bg-dusty-cocoa shadow-warm-sand/20'}`}
+            className={`flex-1 py-3 rounded-xl text-white text-xs font-black uppercase tracking-widest shadow-lg transition-all active:scale-95 ${type === 'danger' ? 'bg-red-500 hover:bg-red-600 shadow-red-200' : 'bg-deep-espresso hover:bg-dusty-cocoa shadow-warm-sand/20'}`}
           >
             {confirmText}
           </button>
@@ -85,7 +85,7 @@ const EmptyState = ({ onAdd, isFiltering }) => (
     </p>
     <button
       onClick={onAdd}
-      className="px-10 py-4 bg-deep-espresso text-white rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-xl hover:shadow-2xl transition-all active:scale-95"
+      className="px-10 py-4 bg-deep-espresso text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl hover:shadow-2xl transition-all active:scale-95"
     >
       Add First Partner
     </button>
@@ -225,9 +225,9 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                 {brand ? 'Edit Brand' : 'Add New Brand'}
               </h2>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-warm-sand text-[9px] font-black uppercase tracking-[0.2em]">Partner Management</span>
+                <span className="text-warm-sand text-sm font-bold uppercase tracking-wide">Partner Management</span>
                 <div className="w-1 h-1 rounded-full bg-warm-sand/30" />
-                <span className="text-deep-espresso text-[9px] font-black uppercase tracking-[0.1em]">{formData.name || 'New Record'}</span>
+                <span className="text-deep-espresso text-sm font-bold uppercase tracking-wide">{formData.name || 'New Record'}</span>
               </div>
             </div>
           </div>
@@ -242,7 +242,7 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`py-5 text-[10px] font-black uppercase tracking-widest relative transition-all flex items-center gap-2 ${activeTab === tab.id ? 'text-deep-espresso' : 'text-warm-sand/40 hover:text-warm-sand'}`}
+              className={`py-5 text-sm font-bold uppercase tracking-wide relative transition-all flex items-center gap-2 ${activeTab === tab.id ? 'text-deep-espresso' : 'text-warm-sand/40 hover:text-warm-sand'}`}
             >
               <tab.icon size={14} />
               {tab.label}
@@ -256,7 +256,7 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
             <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
                 <div className="md:col-span-4">
-                  <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest block mb-3">Brand Identity</label>
+                  <label className="text-sm font-bold text-warm-sand uppercase tracking-wide block mb-3">Brand Identity</label>
                   <input type="file" className="hidden" ref={fileInputRef} onChange={handleLogoUpload} />
                   <div
                     onClick={() => fileInputRef.current.click()}
@@ -266,13 +266,13 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                       <>
                         <img src={formData.logo} alt="Logo Preview" className="w-full h-full object-contain p-6" />
                         <div className="absolute inset-0 bg-deep-espresso/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all">
-                          <span className="text-white text-[8px] font-black uppercase tracking-widest">Change Logo</span>
+                          <span className="text-white text-sm font-bold uppercase tracking-wide">Change Logo</span>
                         </div>
                       </>
                     ) : (
                       <div className="text-center">
                         <FiImage size={32} className="mx-auto mb-2 opacity-20" />
-                        <span className="text-[8px] font-bold uppercase text-warm-sand/40">Upload official Logo</span>
+                        <span className="text-sm font-bold uppercase text-warm-sand/40">Upload official Logo</span>
                       </div>
                     )}
                   </div>
@@ -280,29 +280,29 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
 
                 <div className="md:col-span-8 flex flex-col justify-center space-y-6">
                   <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest">Display Name</label>
+                    <label className="text-sm font-bold text-warm-sand uppercase tracking-wide">Display Name</label>
                     <input
                       type="text" value={formData.name} onChange={(e) => handleChange('name', e.target.value)}
                       placeholder="e.g. Anchor by Panasonic"
-                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
+                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-base focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest">Promotional Campaign</label>
+                    <label className="text-sm font-bold text-warm-sand uppercase tracking-wide">Promotional Campaign</label>
                     <input
                       type="text" value={formData.offer} onChange={(e) => handleChange('offer', e.target.value)}
                       placeholder="e.g. Festive Season: Up to 50% Off"
-                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
+                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-base focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-warm-sand uppercase tracking-widest">Short description</label>
+                    <label className="text-sm font-bold text-warm-sand uppercase tracking-wide">Short description</label>
                     <textarea
                       rows={3} maxLength={400} value={formData.description || ''} onChange={(e) => handleChange('description', e.target.value)}
                       placeholder="A line or two about this brand, shown at the top of its page"
-                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-sm focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium resize-none"
+                      className="w-full bg-white border border-soft-oatmeal/60 rounded-2xl px-6 py-4 text-base focus:ring-4 focus:ring-warm-sand/5 outline-none transition-all font-medium resize-none"
                     />
-                    <p className="text-[10px] text-warm-sand/60 text-right">{(formData.description || '').length}/400</p>
+                    <p className="text-sm text-warm-sand/60 text-right">{(formData.description || '').length}/400</p>
                   </div>
                   <div className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-soft-oatmeal/30">
                     <div
@@ -315,8 +315,8 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                       />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold text-deep-espresso">Public Visibility</p>
-                      <p className="text-[8px] text-warm-sand uppercase font-black">{formData.isActive ? 'Active on Storefront' : 'Hidden from Users'}</p>
+                      <p className="text-sm font-bold text-deep-espresso">Public Visibility</p>
+                      <p className="text-sm text-warm-sand uppercase font-bold">{formData.isActive ? 'Active on Storefront' : 'Hidden from Users'}</p>
                     </div>
                   </div>
                 </div>
@@ -329,12 +329,12 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
               <input type="file" className="hidden" ref={bannerFileInputRef} onChange={handleBannerUpload} accept="image/*" />
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-sm font-bold text-deep-espresso">Banner Assets</h3>
-                  <p className="text-[9px] text-warm-sand uppercase font-black tracking-widest mt-0.5">High-resolution hero images for brand page</p>
+                  <h3 className="text-base font-bold text-deep-espresso">Banner Assets</h3>
+                  <p className="text-sm text-warm-sand uppercase font-bold tracking-wide mt-0.5">High-resolution hero images for brand page</p>
                 </div>
                 <button
                   onClick={() => addArrayItem('banners')}
-                  className="px-4 py-2 bg-soft-oatmeal/20 rounded-xl text-[9px] font-black uppercase text-deep-espresso hover:bg-soft-oatmeal transition-colors flex items-center gap-2"
+                  className="px-4 py-2 bg-soft-oatmeal/20 rounded-xl text-sm font-bold uppercase text-deep-espresso hover:bg-soft-oatmeal transition-colors flex items-center gap-2"
                 >
                   <FiPlus /> Add Banner
                 </button>
@@ -350,13 +350,13 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                         <>
                           <img src={url} alt="Banner Preview" className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-deep-espresso/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all">
-                            <span className="text-white text-[8px] font-black uppercase tracking-widest">Change Banner Image</span>
+                            <span className="text-white text-sm font-bold uppercase tracking-wide">Change Banner Image</span>
                           </div>
                         </>
                       ) : (
                         <div className="text-center">
                           <FiImage size={32} className="mx-auto mb-2 opacity-20" />
-                          <span className="text-[8px] font-bold uppercase text-warm-sand/40">Click to upload banner image</span>
+                          <span className="text-sm font-bold uppercase text-warm-sand/40">Click to upload banner image</span>
                         </div>
                       )}
                     </div>
@@ -379,12 +379,12 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
               <input type="file" className="hidden" ref={categoryFileInputRef} onChange={handleCategoryUpload} accept="image/*" />
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-sm font-bold text-deep-espresso">Collection Segments</h3>
-                  <p className="text-[9px] text-warm-sand uppercase font-black tracking-widest mt-0.5">Define shopping categories for this brand</p>
+                  <h3 className="text-base font-bold text-deep-espresso">Collection Segments</h3>
+                  <p className="text-sm text-warm-sand uppercase font-bold tracking-wide mt-0.5">Define shopping categories for this brand</p>
                 </div>
                 <button
                   onClick={() => addArrayItem('categories')}
-                  className="px-4 py-2 bg-soft-oatmeal/20 rounded-xl text-[9px] font-black uppercase text-deep-espresso hover:bg-soft-oatmeal transition-colors flex items-center gap-2"
+                  className="px-4 py-2 bg-soft-oatmeal/20 rounded-xl text-sm font-bold uppercase text-deep-espresso hover:bg-soft-oatmeal transition-colors flex items-center gap-2"
                 >
                   <FiPlus /> New Record
                 </button>
@@ -404,22 +404,22 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                         <input
                           type="text" value={cat.name} onChange={(e) => handleCategoryChange(idx, 'name', e.target.value)}
                           placeholder="Category Title"
-                          className="w-full bg-transparent border-none text-xs font-bold text-deep-espresso p-0 focus:ring-0 placeholder:text-warm-sand/20"
+                          className="w-full bg-transparent border-none text-base font-bold text-deep-espresso p-0 focus:ring-0 placeholder:text-warm-sand/20"
                         />
                         <input
                           type="text" value={cat.slug} onChange={(e) => handleCategoryChange(idx, 'slug', e.target.value)}
                           placeholder="url-slug"
-                          className="w-full bg-transparent border-none text-[9px] font-black uppercase tracking-widest text-warm-sand p-0 mt-0.5 focus:ring-0"
+                          className="w-full bg-transparent border-none text-sm font-bold uppercase tracking-wide text-warm-sand p-0 mt-0.5 focus:ring-0"
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[7px] font-black uppercase tracking-widest text-warm-sand/60">Image Asset URL</label>
+                      <label className="text-sm font-bold uppercase tracking-wide text-warm-sand/60">Image Asset URL</label>
                       <div className="flex gap-2">
                         <input
                           type="text" value={cat.image} onChange={(e) => handleCategoryChange(idx, 'image', e.target.value)}
                           placeholder="https://..."
-                          className="flex-1 bg-soft-oatmeal/5 border border-soft-oatmeal/20 rounded-xl px-4 py-2 text-[10px] focus:ring-2 focus:ring-warm-sand/10 outline-none transition-all"
+                          className="flex-1 bg-soft-oatmeal/5 border border-soft-oatmeal/20 rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-warm-sand/10 outline-none transition-all"
                         />
                         <button onClick={() => removeArrayItem('categories', idx)} className="p-2 text-red-300 hover:text-red-500 transition-colors">
                           <FiX size={14} />
@@ -442,16 +442,16 @@ const BrandModal = ({ brand, isOpen, onClose, onSave, saving }) => {
                 </div>
               ))}
             </div>
-            <p className="text-[8px] font-black uppercase tracking-widest text-warm-sand/40 self-center">
+            <p className="text-sm font-bold uppercase tracking-wide text-warm-sand/40 self-center">
               {formData.banners.length} Banners &bull; {formData.categories.length} Categories
             </p>
           </div>
           <div className="flex gap-4 w-full md:w-auto">
-            <button onClick={onClose} className="flex-1 md:flex-none px-8 py-4 text-[10px] font-black uppercase tracking-[0.25em] text-warm-sand hover:text-red-500 transition-colors">Cancel</button>
+            <button onClick={onClose} className="flex-1 md:flex-none px-8 py-4 text-sm font-bold uppercase tracking-wide text-warm-sand hover:text-red-500 transition-colors">Cancel</button>
             <button
               onClick={() => onSave(formData)}
               disabled={!formData.name || saving}
-              className="flex-1 md:flex-none px-12 bg-deep-espresso text-white disabled:opacity-50 py-4 rounded-[20px] font-black uppercase tracking-[0.2em] text-[10px] shadow-xl hover:shadow-2xl hover:bg-black transition-all flex items-center justify-center gap-3 active:scale-95"
+              className="flex-1 md:flex-none px-12 bg-deep-espresso text-white disabled:opacity-50 py-4 rounded-[20px] font-bold uppercase tracking-wide text-sm shadow-xl hover:shadow-2xl hover:bg-black transition-all flex items-center justify-center gap-3 active:scale-95"
             >
               {saving ? (
                 <>
@@ -628,6 +628,11 @@ const ManageBrands = () => {
   return (
     <PageWrapper>
       <div className="w-full space-y-4 py-2">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Top Brands</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage the brand partners shown on the storefront.</p>
+        </div>
+
         {/* Main Stats Summary */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -641,7 +646,7 @@ const ManageBrands = () => {
                 <stat.icon size={18} />
               </div>
               <div className="min-w-0">
-                <p className="text-[8px] font-black uppercase tracking-widest text-warm-sand/60 truncate">{stat.label}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-warm-sand/60 truncate">{stat.label}</p>
                 <p className="text-lg font-display font-bold text-deep-espresso">{stat.value}</p>
               </div>
             </div>
@@ -654,14 +659,14 @@ const ManageBrands = () => {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
-                className="px-6 py-3 bg-deep-espresso text-white rounded-xl flex items-center gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95"
+                className="px-6 py-3 bg-deep-espresso text-white rounded-xl flex items-center gap-2 text-sm font-bold uppercase tracking-wide hover:bg-black transition-all shadow-lg active:scale-95"
               >
                 <FiPlus size={16} /> New Record
               </button>
               <div className="h-8 w-px bg-soft-oatmeal/40 hidden md:block" />
               <div className="hidden lg:flex flex-col">
-                <p className="text-[8px] font-black uppercase tracking-widest text-deep-espresso">Admin Control</p>
-                <p className="text-[7px] text-warm-sand font-bold uppercase">Live Directory</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-deep-espresso">Admin Control</p>
+                <p className="text-xs text-warm-sand font-bold uppercase">Live Directory</p>
               </div>
             </div>
 
@@ -670,7 +675,7 @@ const ManageBrands = () => {
               <input
                 type="text" placeholder="Search brands..."
                 value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-soft-oatmeal/5 border border-soft-oatmeal/40 rounded-xl pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-warm-sand/10 outline-none transition-all"
+                className="w-full bg-soft-oatmeal/5 border border-soft-oatmeal/40 rounded-xl pl-10 pr-4 py-3 text-base focus:ring-2 focus:ring-warm-sand/10 outline-none transition-all"
               />
             </div>
           </div>
@@ -681,7 +686,7 @@ const ManageBrands = () => {
                 <button
                   key={status}
                   onClick={() => setFilterStatus(status)}
-                  className={`px-4 py-2 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all border ${filterStatus === status ? 'bg-deep-espresso text-white border-deep-espresso' : 'bg-white text-warm-sand border-soft-oatmeal/60 hover:bg-soft-oatmeal/10'}`}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all border ${filterStatus === status ? 'bg-deep-espresso text-white border-deep-espresso' : 'bg-white text-warm-sand border-soft-oatmeal/60 hover:bg-soft-oatmeal/10'}`}
                 >
                   {status}
                 </button>
@@ -691,7 +696,7 @@ const ManageBrands = () => {
             <div className="flex flex-wrap items-center gap-3">
               <select
                 value={offerFilter} onChange={(e) => setOfferFilter(e.target.value)}
-                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer"
+                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-xs font-bold uppercase tracking-wide text-deep-espresso outline-none cursor-pointer"
               >
                 <option value="all">All offers</option>
                 <option value="with">With offer</option>
@@ -699,7 +704,7 @@ const ManageBrands = () => {
               </select>
               <select
                 value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
-                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer max-w-[160px]"
+                className="bg-soft-oatmeal/5 px-3 py-2 rounded-lg border border-soft-oatmeal/40 text-xs font-bold uppercase tracking-wide text-deep-espresso outline-none cursor-pointer max-w-[160px]"
               >
                 <option value="all">All categories</option>
                 {categoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
@@ -707,7 +712,7 @@ const ManageBrands = () => {
               {filtersActive && (
                 <button
                   onClick={clearFilters}
-                  className="px-3 py-2 rounded-lg text-[8px] font-black uppercase tracking-widest text-red-500 border border-red-100 bg-red-50 hover:bg-red-100"
+                  className="px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide text-red-500 border border-red-100 bg-red-50 hover:bg-red-100"
                 >
                   Clear filters
                 </button>
@@ -716,7 +721,7 @@ const ManageBrands = () => {
                 <FiFilter className="text-warm-sand/60" size={10} />
                 <select
                   value={sortBy} onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-transparent border-none text-[8px] font-black uppercase tracking-widest text-deep-espresso outline-none cursor-pointer focus:ring-0 p-0"
+                  className="bg-transparent border-none text-xs font-bold uppercase tracking-wide text-deep-espresso outline-none cursor-pointer focus:ring-0 p-0"
                 >
                   <option value="name">Name A-Z</option>
                   <option value="name-desc">Name Z-A</option>
@@ -768,33 +773,33 @@ const ManageBrands = () => {
                     {/* Basic Info */}
                     <div className="flex-1 min-w-0 flex items-center gap-8">
                        <div className="w-48">
-                         <h3 className="text-sm font-display font-bold text-deep-espresso truncate">{brand.name}</h3>
+                         <h3 className="text-base font-display font-bold text-deep-espresso truncate">{brand.name}</h3>
                          <div 
                            onClick={() => toggleVisibility(brand._id)}
-                           className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[6px] font-black uppercase tracking-widest cursor-pointer transition-all ${brand.isActive ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}
+                           className={`mt-1 inline-block px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide cursor-pointer transition-all ${brand.isActive ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}
                          >
                            {brand.isActive ? 'Active' : 'Hidden'}
                          </div>
                        </div>
                        
                        <div className="flex-1 hidden md:block">
-                         <p className="text-[10px] font-bold text-warm-sand leading-tight line-clamp-1">{brand.offer}</p>
-                         <p className="text-[7px] text-warm-sand/40 font-black uppercase tracking-widest mt-1">Current Campaign</p>
+                         <p className="text-sm font-bold text-warm-sand leading-tight line-clamp-1">{brand.offer}</p>
+                         <p className="text-xs text-warm-sand/40 font-bold uppercase tracking-wide mt-1">Current Campaign</p>
                        </div>
 
                        {/* Metrics */}
                        <div className="hidden lg:flex items-center gap-4">
                           <div className="flex flex-col items-center">
-                             <div className="flex items-center gap-1.5 text-[10px] font-bold text-deep-espresso">
+                             <div className="flex items-center gap-1.5 text-sm font-bold text-deep-espresso">
                                 <FiLayers size={10} className="text-warm-sand/40" /> {brand.categories?.length || 0}
                              </div>
-                             <span className="text-[6px] font-black uppercase tracking-tighter text-warm-sand/40">Records</span>
+                             <span className="text-xs font-bold uppercase tracking-tighter text-warm-sand/40">Records</span>
                           </div>
                           <div className="flex flex-col items-center border-l border-soft-oatmeal/40 pl-4">
-                             <div className="flex items-center gap-1.5 text-[10px] font-bold text-deep-espresso">
+                             <div className="flex items-center gap-1.5 text-sm font-bold text-deep-espresso">
                                 <FiImage size={10} className="text-warm-sand/40" /> {brand.banners?.length || 0}
                              </div>
-                             <span className="text-[6px] font-black uppercase tracking-tighter text-warm-sand/40">Assets</span>
+                             <span className="text-xs font-bold uppercase tracking-tighter text-warm-sand/40">Assets</span>
                           </div>
                        </div>
                     </div>
@@ -833,14 +838,14 @@ const ManageBrands = () => {
                   <FiCheck size={20} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-deep-espresso uppercase tracking-tighter">System Live</p>
-                  <p className="text-[8px] text-warm-sand uppercase tracking-widest font-black mt-0.5">Automated Asset Hosting</p>
+                  <p className="text-base font-bold text-deep-espresso uppercase tracking-tighter">System Live</p>
+                  <p className="text-xs text-warm-sand uppercase tracking-wide font-bold mt-0.5">Automated Asset Hosting</p>
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 <div className="hidden sm:block text-right">
-                  <p className="text-[10px] font-bold text-deep-espresso">{brands.length} Partners</p>
-                  <p className="text-[8px] text-warm-sand uppercase font-black tracking-tighter">Directory v2.4</p>
+                  <p className="text-sm font-bold text-deep-espresso">{brands.length} Partners</p>
+                  <p className="text-xs text-warm-sand uppercase font-bold tracking-tighter">Directory v2.4</p>
                 </div>
               </div>
            </div>

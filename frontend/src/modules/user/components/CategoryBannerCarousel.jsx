@@ -8,8 +8,8 @@ const normalize = (b) => (typeof b === 'string' ? { src: b } : b);
 
 /**
  * One scrollable banner carousel for category pages: the category's own banners and any live
- * sponsored ads share the same frame. Every slide sits in one fixed 6:1 shape (a 6:1 upload fills
- * it exactly), swipes/drags/scrolls horizontally, has arrows + dots, and auto-advances.
+ * sponsored ads share the same frame. Every slide sits in one fixed 16:4 shape (a 16:4 upload fills
+ * it exactly on desktop), swipes/drags/scrolls horizontally, has arrows + dots, and auto-advances.
  */
 const CategoryBannerCarousel = ({ banners = [], alt = 'Category banner', autoPlay = true, children = null }) => {
   const list = banners.map(normalize).filter((b) => b && b.src);
@@ -85,7 +85,7 @@ const CategoryBannerCarousel = ({ banners = [], alt = 'Category banner', autoPla
   };
 
   return (
-    <div className="relative group/banner w-full aspect-[6/1] min-h-[130px] max-h-[360px] overflow-hidden bg-gray-100" onMouseEnter={pause} onTouchStart={pause}>
+    <div className="relative group/banner w-full aspect-[16/4] max-md:min-h-[130px] overflow-hidden bg-gray-100" onMouseEnter={pause} onTouchStart={pause}>
       <div
         ref={ref}
         onScroll={onScroll}

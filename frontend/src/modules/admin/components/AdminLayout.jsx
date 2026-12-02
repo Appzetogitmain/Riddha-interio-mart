@@ -181,7 +181,7 @@ const AdminLayoutContent = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#F8FAFC] custom-scrollbar">
+        <main className="portal-content flex-1 overflow-y-auto p-6 md:p-8 bg-[#F8FAFC] custom-scrollbar">
           <Outlet />
         </main>
       </div>

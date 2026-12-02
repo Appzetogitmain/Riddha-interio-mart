@@ -711,8 +711,9 @@ const Sidebar = ({ isOpen, onClose }) => {
           )}
           {visibleGroups.map((group) => (
             <div key={group.title} className="space-y-0.5">
-              <h3 className="px-4 text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 mt-1">
-                {group.title}
+              <h3 className="flex items-center gap-2 px-4 mb-2 mt-1 font-display text-xs font-bold !text-[#0F766E] uppercase tracking-[0.16em]">
+                <span className="shrink-0">{group.title}</span>
+                <span className="h-px flex-1 bg-[#0F766E]/20" />
               </h3>
               <div className="space-y-0.5">
                 {group.items.map((item) => (

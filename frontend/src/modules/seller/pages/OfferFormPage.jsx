@@ -7,6 +7,50 @@ import { OFFER_TYPES, slugToLabel } from '../../../shared/constants/offerTypes';
 import ProductMultiSelect from '../components/ProductMultiSelect';
 import OfferPricingFields from '../components/OfferPricingFields';
 
+// Admin view: which seller made the offer, and which products / categories it covers
+const OfferDetails = ({ offer }) => {
+  const byAdmin = offer.creatorType === 'Admin';
+  const creator = offer.createdBy;
+  const sellerName = (s) => s?.shopName || s?.fullName;
+
+  return (
+    <div className="bg-white rounded-lg border border-slate-200 p-6 mb-6 space-y-5">
+      <div>
+        <h2 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+          Offer added by {byAdmin ? 'admin' : 'seller'}
+        </h2>
+        <p className="text-base font-semibold text-slate-900">{sellerName(creator) || 'Account not found'}</p>
+        <p className="text-sm text-slate-500">
+          {[creator?.shopName && creator?.fullName, creator?.email, creator?.phone].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 border-b border-slate-200">
+            <tr>
+              <th className="px-4 py-2 text-left font-semibold text-slate-900">Product</th>
+              <th className="px-4 py-2 text-left font-semibold text-slate-900">Category</th>
+              <th className="px-4 py-2 text-left font-semibold text-slate-900">Product seller</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {offer.products.map((p) => (
+              <tr key={p._id}>
+                <td className="px-4 py-2 text-slate-900">{p.name}</td>
+                <td className="px-4 py-2 text-slate-600">{p.category?.name || 'No category'}</td>
+                <td className="px-4 py-2 text-slate-600">
+                  {p.sellerType === 'Admin' ? 'Admin' : sellerName(p.seller) || 'Not found'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
 const OfferFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -22,6 +66,7 @@ const OfferFormPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [productsData, setProductsData] = useState([]);
+  const [savedOffer, setSavedOffer] = useState(null); // as stored: creator and product details
   const [formData, setFormData] = useState({
     type: presetType || "Today's Deals",
     title: '',
@@ -47,6 +92,7 @@ const OfferFormPage = () => {
       setLoading(true);
       const res = await api.get(`/offers/${id}`);
       const offer = res.data?.data;
+      setSavedOffer(offer);
       setFormData({
         type: offer.type,
         title: offer.title,
@@ -160,6 +206,8 @@ const OfferFormPage = () => {
       <h1 className="text-xl md:text-2xl font-bold text-slate-900 mb-6">
         {isEdit ? 'Edit Offer' : 'Create New Offer'}
       </h1>
+
+      {isEdit && isAdmin && savedOffer && <OfferDetails offer={savedOffer} />}
 
       <form onSubmit={handleSubmit} className="bg-white rounded-lg border border-slate-200 p-6 space-y-6">
         {/* Type & Title */}

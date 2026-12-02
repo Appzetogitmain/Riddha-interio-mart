@@ -114,7 +114,7 @@ const OffersListPage = () => {
 
   const getCreatorInfo = (offer) => {
     if (offer.creatorType === 'Admin') return 'Admin';
-    return 'Vendor';
+    return offer.createdBy?.shopName || offer.createdBy?.fullName || 'Seller not found';
   };
 
   const toInputDate = (date) => new Date(date).toISOString().slice(0, 10);
@@ -252,9 +252,20 @@ const OffersListPage = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
-                      {getCreatorInfo(offer)}
+                      <p className="font-semibold text-slate-900">{getCreatorInfo(offer)}</p>
+                      <p className="text-xs text-slate-500">{offer.creatorType === 'Admin' ? 'Admin offer' : 'Seller offer'}</p>
                     </td>
-                    <td className="px-6 py-4 text-slate-600">{offer.products.length}</td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {offer.products.slice(0, 2).map(p => (
+                        <div key={p._id} className="mb-1">
+                          <p className="text-sm text-slate-900 line-clamp-1">{p.name}</p>
+                          <p className="text-xs text-slate-500">{p.category?.name || 'No category'}</p>
+                        </div>
+                      ))}
+                      {offer.products.length > 2 && (
+                        <p className="text-xs font-semibold">+{offer.products.length - 2} more</p>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-xs text-slate-600">
                       {formatDate(offer.startDate)} - {formatDate(offer.endDate)}
                     </td>

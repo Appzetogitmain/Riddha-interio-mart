@@ -4,8 +4,8 @@ import api from '../../../shared/utils/api';
 
 const ROTATE_MS = 6000;
 
-// Live banner ads for a category page. The frame is a fixed 16:5 strip, the same shape sellers must
-// upload, and media fills it edge to edge (a 16:5 upload fits exactly).
+// Live banner ads for a category page. The frame is a fixed 16:3 strip, the same shape sellers must
+// upload, and media fills it edge to edge (a 16:3 upload fits exactly).
 const SponsoredBanner = ({ categoryId }) => {
   const [ads, setAds] = useState([]);
   const [index, setIndex] = useState(0);
@@ -46,7 +46,7 @@ const SponsoredBanner = ({ categoryId }) => {
     <img key={current._id} src={current.media.url} alt={current.altText || 'Sponsored banner'} className="absolute inset-0 w-full h-full object-cover" />
   );
   const external = /^https?:\/\//i.test(current.linkUrl || '');
-  const frameCls = 'relative block w-full aspect-[16/5] overflow-hidden bg-neutral-900';
+  const frameCls = 'relative block w-full aspect-[16/3] overflow-hidden bg-neutral-900';
   const inner = (
     <>
       {/* soft blurred copy fills any spare space if the file is a hair off ratio */}

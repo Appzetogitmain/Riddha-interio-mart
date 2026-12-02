@@ -108,7 +108,7 @@ router.post('/banner-media', protect, authorize('seller', 'admin'), uploadRateLi
     const off = Math.abs(ratio - spec.RATIO) / spec.RATIO;
     let problem = null;
     if (off > spec.RATIO_TOLERANCE) {
-      problem = `Wrong shape (${width} x ${height}). Banners must be ${spec.RECOMMENDED} (16:5) so nothing is cut off.`;
+      problem = `Wrong shape (${width} x ${height}). Banners must be ${spec.RECOMMENDED} (16:3) so nothing is cut off.`;
     } else if (width < spec.MIN_WIDTH) {
       problem = `Too small (${width}px wide). Minimum width is ${spec.MIN_WIDTH}px; recommended ${spec.RECOMMENDED}.`;
     } else if (isVideo && uploaded.duration && uploaded.duration > spec.MAX_VIDEO_SECONDS) {

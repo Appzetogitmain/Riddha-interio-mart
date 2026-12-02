@@ -2,12 +2,15 @@ import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
 import CategoryBannerCarousel from '../components/CategoryBannerCarousel';
 import { useSponsoredAds } from '../components/useSponsoredAds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiChevronRight, FiChevronLeft, FiGrid, FiArrowRight, FiFilter, FiHome } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
 import ProductCard from '../components/ProductCard';
-import BrandScroll from '../components/BrandScroll';
+import TopBrands from '../components/TopBrands';
+import FilterPanel from '../components/FilterPanel';
+import AppliedFilters from '../components/AppliedFilters';
+import CategoryIconFilter from '../components/CategoryIconFilter';
 
 // Horizontal chip row with arrow buttons (shown only when the row overflows), so it can be
 // scrolled with a mouse on desktop as well as by swipe/touch on mobile.
@@ -73,6 +76,10 @@ const ChipScroller = ({ children, className = '' }) => {
 // In-memory cache so revisiting a category renders instantly
 const pageCache = new Map();
 const PAGE_SIZE = 12;
+// Sidebar filters, kept in the URL (category / subcategory come from the route and ?cat / ?sub)
+const PANEL_FILTER_KEYS = ['minPrice', 'maxPrice', 'stock', 'minRating', 'userLat', 'userLon', 'distance', 'region', 'verifiedOnly', 'verificationStatus', 'deliveryDay', 'deliveryType', 'freeDelivery', 'newArrivalDays', 'offerType', 'grade', 'ecoFriendly', 'waterproof'];
+const NUMERIC_FILTER_KEYS = ['minPrice', 'maxPrice', 'minRating', 'userLat', 'userLon'];
+const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 // UI option -> value sent to the API's `sort` param (sorting must happen server-side because results are paginated)
 const SORT_OPTIONS = [
   { key: 'handpicked', label: 'Handpicked', api: '-averageRating,-createdAt' },
@@ -96,9 +103,25 @@ const CategoryDetailPage = () => {
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ totalResults: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [filterOptions, setFilterOptions] = useState(null);
+  const [showFilters, setShowFilters] = useState(false); // mobile only
+  const navigate = useNavigate();
+
+  const panelFilters = {};
+  PANEL_FILTER_KEYS.forEach((key) => {
+    const value = searchParams.get(key);
+    if (value) panelFilters[key] = NUMERIC_FILTER_KEYS.includes(key) ? Number(value) : value;
+  });
+  const filterQuery = new URLSearchParams(panelFilters).toString();
 
   useEffect(() => {
-    const cacheKey = `${slug}|${catFilter || ''}|${subFilter || ''}|${subSubFilter || ''}|${page}|${sortKey}`;
+    api.get('/filters/options')
+      .then((res) => setFilterOptions(res.data?.data || null))
+      .catch((err) => console.error('Failed to fetch filter options:', err));
+  }, []);
+
+  useEffect(() => {
+    const cacheKey = `${slug}|${catFilter || ''}|${subFilter || ''}|${subSubFilter || ''}|${page}|${sortKey}|${filterQuery}`;
     let cancelled = false;
     const cached = pageCache.get(cacheKey);
     if (cached) {
@@ -134,6 +157,21 @@ const CategoryDetailPage = () => {
         if (subSubFilter) {
           productUrl += `&subsubcategory=${encodeURIComponent(subSubFilter)}`;
         }
+        // With sidebar filters on, use the filter search, which takes ids rather than names
+        if (filterQuery) {
+          const cats = (await allCategoriesReq).data.data;
+          const cat = isAll ? cats.find(c => sameName(c.name, catFilter)) : currentCategory;
+          const sub = cat?.subcategories?.find(s => sameName(s.name, subFilter));
+          const subSub = sub?.subsubcategories?.find(s => sameName(s.name, subSubFilter));
+          const params = new URLSearchParams(filterQuery);
+          if (cat) params.set('category', cat._id);
+          if (sub) params.set('subcategory', sub._id);
+          if (subSub) params.set('subsubcategory', subSub._id);
+          params.set('page', page);
+          params.set('limit', PAGE_SIZE);
+          params.set('sort', sortApi);
+          productUrl = `/filters/search?${params.toString()}`;
+        }
         const [productRes, allRes] = await Promise.all([api.get(productUrl), allCategoriesReq]);
         if (cancelled) return;
         const pageInfo = {
@@ -161,7 +199,7 @@ const CategoryDetailPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [slug, catFilter, subFilter, subSubFilter, page, sortKey, sortApi]);
+  }, [slug, catFilter, subFilter, subSubFilter, page, sortKey, sortApi, filterQuery]);
 
   const changeSort = (key) => {
     const next = new URLSearchParams(searchParams);
@@ -190,10 +228,35 @@ const CategoryDetailPage = () => {
     setSearchParams(next);
   };
 
+  const changeFilters = (filters) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    PANEL_FILTER_KEYS.forEach((key) => {
+      const value = filters[key];
+      if (value === undefined || value === null || value === '') next.delete(key); else next.set(key, value);
+    });
+    setSearchParams(next);
+  };
+  const removeFilters = (names) => {
+    const next = { ...panelFilters };
+    [].concat(names).forEach((name) => delete next[name]);
+    changeFilters(next);
+  };
+
+  // Category icon strip: picking a category or subcategory opens its page, keeping the filters
+  const selectCategory = (categoryId, subcategoryId) => {
+    const target = allCategories.find(c => c._id === categoryId);
+    const sub = target?.subcategories?.find(s => s._id === subcategoryId);
+    const params = new URLSearchParams(filterQuery);
+    if (sub) params.set('sub', sub.name);
+    const query = params.toString();
+    navigate(`/category/${target?.slug || 'all'}${query ? `?${query}` : ''}`);
+  };
+
   // Hook must run on every render, before any early return below
   const sponsoredAds = useSponsoredAds(category?._id);
 
-  if (loading) {
+  if (loading && category?.slug !== slug) {
     return (
       <div className="min-h-svh flex items-center justify-center bg-[#F5F7F8]">
         <div className="w-12 h-12 border-4 border-warm-sand/20 border-t-warm-sand rounded-full animate-spin" />
@@ -302,7 +365,19 @@ const CategoryDetailPage = () => {
       )}
 
       <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-4 md:py-6">
-        <div className="relative flex flex-col lg:flex-row gap-5 lg:gap-8">
+        {(() => {
+          const active = slug === 'all' ? allCategories.find(c => sameName(c.name, catFilter)) : allCategories.find(c => c._id === category._id);
+          return (
+            <CategoryIconFilter
+              categories={allCategories}
+              selectedCategory={active?._id}
+              selectedSubcategory={active?.subcategories?.find(s => sameName(s.name, subFilter))?._id}
+              onChange={selectCategory}
+            />
+          );
+        })()}
+        <AppliedFilters filters={panelFilters} onRemoveFilter={removeFilters} onClearAll={() => changeFilters({})} />
+        <div className="relative flex flex-col lg:flex-row gap-5 lg:gap-10">
 
           {/* Main Content Area */}
           <main className="flex-1 w-full min-w-0 order-2">
@@ -395,7 +470,7 @@ const CategoryDetailPage = () => {
 
 
             {/* Products Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 [&>*]:min-w-0">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-6 [&>*]:min-w-0 transition-opacity ${loading ? 'opacity-50' : ''}`}>
               <AnimatePresence>
                 {products.length > 0 ? (
                   products.map((product, index) => (
@@ -415,7 +490,7 @@ const CategoryDetailPage = () => {
                     animate={{ opacity: 1 }}
                     className="col-span-full py-12 text-center"
                   >
-                    <p className="text-xl font-display font-medium text-deep-espresso/40 italic mb-6">These pieces are currently being curated...</p>
+                    <p className="text-xl font-display font-medium text-deep-espresso/40 italic mb-6">{filterQuery ? 'No products match these filters.' : 'These pieces are currently being curated...'}</p>
                     <Link to="/products" className="text-warm-sand font-semibold uppercase tracking-wider text-[11px] border-b-2 border-warm-sand pb-1 hover:text-deep-espresso hover:border-deep-espresso transition-all">Explore Full Collection</Link>
                   </motion.div>
                 )}
@@ -461,41 +536,25 @@ const CategoryDetailPage = () => {
             )}
           </main>
 
-          {/* Left Sidebar - Subcategories (Small Squares Vertical) */}
-          {category.subcategories && category.subcategories.length > 0 && (
-            <aside className="w-full lg:w-28 xl:w-32 shrink-0 order-1 mb-4 lg:mb-0">
-              <div className="lg:sticky lg:top-24">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-deep-espresso/50 mb-4 border-b border-soft-oatmeal pb-2">Collections</h3>
-                <div className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto custom-scrollbar lg:max-h-[calc(100vh-140px)] gap-4 lg:gap-6 pb-2 lg:pb-4 lg:pr-2">
-                  {category.subcategories.map(sub => {
-                    const isSubActive = subFilter && sub.name.toLowerCase() === subFilter.toLowerCase();
-                    return (
-                      <Link
-                        key={sub._id}
-                        to={`/category/${slug}?sub=${encodeURIComponent(sub.name)}`}
-                        className="group flex flex-col items-center min-w-[70px] lg:min-w-0"
-                      >
-                        <div className={`w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-2xl overflow-hidden mb-2 border transition-all p-0.5 ${isSubActive ? 'border-deep-espresso shadow-md scale-105' : 'border-deep-espresso/30 group-hover:border-deep-espresso/50'}`}>
-                          <img
-                            src={sub.image && !sub.image.startsWith('C:') ? sub.image : 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=400&q=80'}
-                            alt={sub.name}
-                            className="w-full h-full object-cover transition-all duration-300"
-                          />
-                        </div>
-                        <span className={`text-[10px] md:text-[11px] font-bold text-center uppercase tracking-wider transition-colors ${isSubActive ? 'text-deep-espresso' : 'text-deep-espresso/60 group-hover:text-deep-espresso'}`}>{sub.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
+          {/* Left Sidebar - Subcategories and filters */}
+          <aside className="w-full lg:w-72 shrink-0 order-1">
+            <div className="lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto custom-scrollbar lg:pr-2 space-y-6">
+              <button
+                type="button"
+                onClick={() => setShowFilters(v => !v)}
+                className="lg:hidden w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-deep-espresso"
+              >
+                <FiFilter size={16} /> {showFilters ? 'Hide filters' : 'Filters'}
+              </button>
+              <div className={`${showFilters ? 'block' : 'hidden'} lg:block`}>
+                <FilterPanel filters={panelFilters} onFiltersChange={changeFilters} filterOptions={filterOptions} />
               </div>
-            </aside>
-          )}
+            </div>
+          </aside>
         </div>
       </div>
 
-      <div className="border-t border-soft-oatmeal/10 pt-2 pb-6 md:pt-4 md:pb-10 bg-white">
-        <BrandScroll title="Premium Brands" />
-      </div>
+      <TopBrands />
     </div>
   );
 };

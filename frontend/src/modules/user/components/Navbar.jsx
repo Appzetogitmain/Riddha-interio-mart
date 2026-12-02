@@ -176,7 +176,7 @@ const Navbar = () => {
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [isB2CSubscriptionModalOpen, setIsB2CSubscriptionModalOpen] = useState(false);
 
-  const isB2CProActive = user?.userType === 'customer' &&
+  const isB2CProActive =
     user?.b2cSubscription?.status === 'active' &&
     user?.b2cSubscription?.endDate &&
     new Date(user.b2cSubscription.endDate) > new Date();
@@ -400,7 +400,7 @@ const Navbar = () => {
               {/* Upgrade to Pro */}
               <button
                 onClick={() => {
-                  if (user?.userType === 'enterpriser') {
+                  if (user?.userType === 'enterpriser' && !isB2CProActive) {
                     setIsSubscriptionModalOpen(true);
                   } else {
                     setIsB2CSubscriptionModalOpen(true);

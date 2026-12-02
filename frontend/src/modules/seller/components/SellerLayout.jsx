@@ -183,7 +183,7 @@ const SellerLayout = () => {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 lg:pb-8 custom-scrollbar bg-slate-50/50">
+        <main className="portal-content flex-1 overflow-y-auto p-4 md:p-8 pb-24 lg:pb-8 custom-scrollbar bg-slate-50/50">
           <Outlet />
         </main>
       </div>

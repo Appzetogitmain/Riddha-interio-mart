@@ -593,7 +593,7 @@ const DeliveryLayout = () => {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto px-3 py-3 md:p-8 pb-32 lg:pb-8 custom-scrollbar bg-[#F8FAFC]">
+        <main className="portal-content flex-1 overflow-y-auto px-3 py-3 md:p-8 pb-32 lg:pb-8 custom-scrollbar bg-[#F8FAFC]">
            <div className="max-w-[1600px] mx-auto">
               <Outlet />
            </div>

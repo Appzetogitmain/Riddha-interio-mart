@@ -25,7 +25,7 @@ const readSize = (file) =>
 
 /**
  * Banner artwork picker. `value` = { url, type, width, height } or null.
- * The preview frame uses the exact 16:5 shape of the live banner, so what you see is what shoppers get.
+ * The preview frame uses the exact 16:3 shape of the live banner, so what you see is what shoppers get.
  */
 const BannerMediaUpload = ({ value, onChange, allowVideo = false }) => {
   const inputRef = useRef(null);
@@ -59,7 +59,7 @@ const BannerMediaUpload = ({ value, onChange, allowVideo = false }) => {
 
   return (
     <div className="space-y-2">
-      <div className="relative w-full aspect-[16/5] rounded-xl overflow-hidden border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
+      <div className="relative w-full aspect-[16/3] rounded-xl overflow-hidden border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
         {value ? (
           <>
             {value.type === 'video'
@@ -76,7 +76,7 @@ const BannerMediaUpload = ({ value, onChange, allowVideo = false }) => {
       </div>
       <input ref={inputRef} type="file" className="hidden" accept={allowVideo ? 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime' : 'image/jpeg,image/png,image/webp'} onChange={(e) => pick(e.target.files?.[0])} />
       <p className="text-[11px] text-gray-500">
-        Required shape <b>16:5</b> (wide strip), recommended <b>{BANNER_RECOMMENDED}</b>. The frame above is exactly how it will appear, so keep logos and text away from the edges.
+        Required shape <b>16:3</b> (wide strip), recommended <b>{BANNER_RECOMMENDED}</b>. The frame above is exactly how it will appear, so keep logos and text away from the edges.
         {allowVideo && <> Videos: MP4/MOV, up to {BANNER_MAX_VIDEO_SECONDS}s, play muted on a loop.</>}
       </p>
       {value && (

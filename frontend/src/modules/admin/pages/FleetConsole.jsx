@@ -30,6 +30,119 @@ const DOC_LABELS = {
   pollution:   'Pollution Certificate',
 };
 
+// ─── Filters (same look and behaviour as the Order list filters) ──────────────
+const EMPTY_FILTERS = { status: '', vehicle: '', documents: '', fromDate: '', toDate: '', minDeliveries: '', maxDeliveries: '' };
+
+const matchesFilters = (p, f) => {
+  if (f.status && p.status !== f.status) return false;
+  if (f.vehicle && p.vehicleType !== f.vehicle) return false;
+  if (f.documents) {
+    const uploaded = Object.values(p.documents || {}).some(v => v && String(v).trim());
+    if (uploaded !== (f.documents === 'uploaded')) return false;
+  }
+  const joined = new Date(p.createdAt);
+  if (f.fromDate && joined < new Date(`${f.fromDate}T00:00:00`)) return false;
+  if (f.toDate && joined > new Date(`${f.toDate}T23:59:59.999`)) return false;
+  const delivered = p.totalDeliveries ?? 0;
+  if (f.minDeliveries !== '' && delivered < Number(f.minDeliveries)) return false;
+  if (f.maxDeliveries !== '' && delivered > Number(f.maxDeliveries)) return false;
+  return true;
+};
+
+const filterChips = (f) => [
+  f.status && { key: 'status', label: `Live Status: ${f.status}` },
+  f.vehicle && { key: 'vehicle', label: `Vehicle: ${f.vehicle}` },
+  f.documents && { key: 'documents', label: `Documents: ${f.documents === 'uploaded' ? 'Uploaded' : 'Missing'}` },
+  f.fromDate && { key: 'fromDate', label: `From: ${f.fromDate}` },
+  f.toDate && { key: 'toDate', label: `To: ${f.toDate}` },
+  f.minDeliveries !== '' && { key: 'minDeliveries', label: `Min deliveries: ${f.minDeliveries}` },
+  f.maxDeliveries !== '' && { key: 'maxDeliveries', label: `Max deliveries: ${f.maxDeliveries}` },
+].filter(Boolean);
+
+const FleetFilterBar = ({ filters, onApply, vehicleTypes }) => {
+  const [draft, setDraft] = useState(filters);
+  useEffect(() => setDraft(filters), [filters]);
+
+  const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
+  // Dropdowns filter immediately; number/date inputs wait for Apply (or Enter).
+  const setNow = (k, v) => { const next = { ...draft, [k]: v }; setDraft(next); onApply(next); };
+  const apply = () => onApply(draft);
+  const onKey = (e) => e.key === 'Enter' && apply();
+  const clearAll = () => onApply({ ...EMPTY_FILTERS });
+  const chips = filterChips(filters);
+
+  const sel = 'w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none cursor-pointer';
+  const lbl = 'block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5';
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className={lbl}>Live Status</label>
+            <select className={sel} value={draft.status} onChange={(e) => setNow('status', e.target.value)}>
+              <option value="">All Status</option>
+              <option value="Available">Available</option>
+              <option value="Busy">Busy</option>
+              <option value="Offline">Offline</option>
+            </select>
+          </div>
+          <div>
+            <label className={lbl}>Vehicle Type</label>
+            <select className={sel} value={draft.vehicle} onChange={(e) => setNow('vehicle', e.target.value)}>
+              <option value="">All Vehicles</option>
+              {vehicleTypes.map(v => <option key={v} value={v}>{v}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={lbl}>Documents</label>
+            <select className={sel} value={draft.documents} onChange={(e) => setNow('documents', e.target.value)}>
+              <option value="">All</option>
+              <option value="uploaded">Uploaded</option>
+              <option value="missing">Missing</option>
+            </select>
+          </div>
+          <div>
+            <label className={lbl}>Deliveries Range</label>
+            <div className="flex items-center gap-1.5">
+              <input type="number" min="0" placeholder="Min" value={draft.minDeliveries} onKeyDown={onKey} onChange={(e) => set('minDeliveries', e.target.value)} className={`${sel} min-w-0`} />
+              <span className="text-slate-400">-</span>
+              <input type="number" min="0" placeholder="Max" value={draft.maxDeliveries} onKeyDown={onKey} onChange={(e) => set('maxDeliveries', e.target.value)} className={`${sel} min-w-0`} />
+            </div>
+          </div>
+          <div>
+            <label className={lbl}>Joined From</label>
+            <input type="date" className={sel} value={draft.fromDate} max={draft.toDate || undefined} onKeyDown={onKey} onChange={(e) => set('fromDate', e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>Joined To</label>
+            <input type="date" className={sel} value={draft.toDate} min={draft.fromDate || undefined} onKeyDown={onKey} onChange={(e) => set('toDate', e.target.value)} />
+          </div>
+        </div>
+        <div className="flex items-center justify-end gap-3">
+          <button type="button" onClick={clearAll} className="text-sm font-bold text-slate-600 hover:text-slate-900 px-3 py-2">↻ Clear All</button>
+          <button type="button" onClick={apply} className="bg-[#189D91] text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:opacity-90 active:scale-95 transition-all">
+            Apply Filters
+          </button>
+        </div>
+      </div>
+
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-slate-800">Active Filters:</span>
+          {chips.map(c => (
+            <span key={c.key} className="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold bg-emerald-50 border-emerald-200 text-slate-800">
+              {c.label}
+              <button type="button" aria-label={`Remove ${c.label}`} onClick={() => onApply({ ...filters, [c.key]: '' })}>✕</button>
+            </span>
+          ))}
+          <button type="button" onClick={clearAll} className="text-xs font-bold underline text-[#189D91]">Clear All</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ─── Status Badge Component ───────────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
   const styles = {
@@ -211,6 +324,7 @@ const FleetConsole = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS });
   const [activeMenu, setActiveMenu] = useState(null);
   const [docPartner, setDocPartner] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -271,7 +385,10 @@ const FleetConsole = () => {
       p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.phone.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    )
+    .filter(p => matchesFilters(p, filters));
+
+  const vehicleTypes = [...new Set(partners.map(p => p.vehicleType).filter(Boolean))].sort();
 
   // ── Tab counts ─────────────────────────────────────────────────────────────
   const counts = {
@@ -282,7 +399,7 @@ const FleetConsole = () => {
     Rejected:  partners.filter(p => p.approvalStatus === 'Rejected').length,
   };
 
-  const { pageItems: pagedFiltered, paginationProps: pagerFiltered } = usePagination(filtered, 10);
+  const { pageItems: pagedFiltered, paginationProps: pagerFiltered } = usePagination(filtered, 10, `${activeTab}|${searchTerm}|${JSON.stringify(filters)}`);
   return (
     <PageWrapper>
       <div className="w-full space-y-6 pb-12">
@@ -348,6 +465,8 @@ const FleetConsole = () => {
           </div>
         </div>
 
+        <FleetFilterBar filters={filters} onApply={setFilters} vehicleTypes={vehicleTypes} />
+
         {/* ── Partner Table ────────────────────────────────────────────────── */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           {loading ? (
@@ -359,7 +478,7 @@ const FleetConsole = () => {
             <div className="py-16 text-center">
               <LuTruck size={36} className="mx-auto text-slate-200 mb-3" />
               <h3 className="text-sm font-bold text-slate-500">No partners found</h3>
-              <p className="text-xs text-slate-300 mt-1">Try adjusting your search or tab filter.</p>
+              <p className="text-xs text-slate-300 mt-1">Try adjusting your search, tab or filters.</p>
             </div>
           ) : (
             <>

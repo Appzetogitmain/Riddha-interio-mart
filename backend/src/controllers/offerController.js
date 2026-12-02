@@ -11,6 +11,19 @@ const endOfDay = (value) => {
   return d;
 };
 
+// Who made the offer, and each product's category and seller (shown in the offers screens)
+const OFFER_DETAILS = [
+  {
+    path: 'products',
+    select: 'name price images category seller sellerType',
+    populate: [
+      { path: 'category', select: 'name' },
+      { path: 'seller', select: 'fullName shopName email phone' }
+    ]
+  },
+  { path: 'createdBy', select: 'fullName shopName email phone' }
+];
+
 exports.createOffer = async (req, res, next) => {
   try {
     const { type, title, description, products, startDate, endDate, discountType, discountValue, minQuantity, couponCode, usageLimit, comboPrice } = req.body;
@@ -153,10 +166,7 @@ exports.getOffers = async (req, res, next) => {
       filter.isActive = req.query.isActive === 'true';
     }
 
-    const result = await paginate(Offer, filter, req, {
-      path: 'products',
-      select: 'name price images'
-    });
+    const result = await paginate(Offer, filter, req, OFFER_DETAILS);
 
     res.json({
       success: true,
@@ -173,7 +183,7 @@ exports.getOffer = async (req, res, next) => {
     const userId = req.user._id || req.user.id;
     const userRole = req.user.role;
 
-    const offer = await Offer.findById(req.params.id).populate('products', 'name price images');
+    const offer = await Offer.findById(req.params.id);
 
     if (!offer) {
       return res.status(404).json({ error: 'Offer not found' });
@@ -183,6 +193,8 @@ exports.getOffer = async (req, res, next) => {
     if (userRole === 'seller' && offer.createdBy.toString() !== userId.toString()) {
       return res.status(403).json({ error: 'Not authorized to view this offer' });
     }
+
+    await offer.populate(OFFER_DETAILS);
 
     res.json({
       success: true,

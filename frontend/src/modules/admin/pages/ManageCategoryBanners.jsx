@@ -100,7 +100,7 @@ const ManageCategoryBanners = () => {
             {ads.length === 0 && <p className="text-gray-400 text-sm bg-gray-50 border border-dashed border-gray-200 rounded-xl p-8 text-center">Nothing here.</p>}
             {ads.map(ad => (
               <div key={ad._id} className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col lg:flex-row gap-4">
-                <div className="lg:w-80 shrink-0 aspect-[16/5] rounded-lg overflow-hidden bg-gray-100">
+                <div className="lg:w-80 shrink-0 aspect-[16/3] rounded-lg overflow-hidden bg-gray-100">
                   {ad.media?.type === 'video'
                     ? <video src={ad.media.url} className="w-full h-full object-contain bg-black" controls muted />
                     : <img src={ad.media?.url} alt="" className="w-full h-full object-contain" />}

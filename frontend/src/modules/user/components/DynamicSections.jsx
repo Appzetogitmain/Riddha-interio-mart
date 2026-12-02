@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import useDragScroll from '../../../shared/hooks/useDragScroll';
 import { Link } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
-import { LuChevronRight, LuLoader } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuLoader } from 'react-icons/lu';
 import api from '../../../shared/utils/api';
 import Banner from './Banner';
 import ProductBadge from './ProductBadge';
@@ -60,12 +61,14 @@ const ProductTile = ({ product }) => {
           loading="lazy"
           className="h-full w-full object-cover"
         />
-        {hasDiscount && (
-          <span className="pointer-events-none absolute top-2 left-2 bg-[#0F172A] text-amber-300 border border-amber-400/30 text-[8px] font-black px-2 py-0.5 rounded-md shadow-xs tracking-wider z-10">
-            SALE
-          </span>
-        )}
-        <ProductBadge badge={display.badge} />
+        <div className="pointer-events-none absolute top-2 left-2 z-10 flex flex-row flex-wrap items-center gap-1 max-w-[calc(100%-1rem)]">
+          {hasDiscount && (
+            <span className="bg-[#0F172A] text-amber-300 border border-amber-400/30 text-[8px] font-black px-2 py-0.5 rounded-md shadow-xs tracking-wider">
+              SALE
+            </span>
+          )}
+          <ProductBadge badge={display.badge} />
+        </div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
       </div>
 
@@ -74,9 +77,6 @@ const ProductTile = ({ product }) => {
         <div>
           <p className="line-clamp-1 text-[11px] md:text-xs font-black text-slate-900 group-hover:text-[#189D91] transition-colors leading-tight">
             {product?.name}
-          </p>
-          <p className="line-clamp-1 text-[8px] md:text-[9px] font-bold text-[#189D91] uppercase tracking-wider mt-0.5">
-            {product?.category}
           </p>
           {display.showRating && <StarRating rating={display.rating} count={display.reviewCount} size={10} className="mt-1" />}
           <div className="flex items-center gap-1.5 mt-1.5">
@@ -95,6 +95,66 @@ const ProductTile = ({ product }) => {
   );
 };
 
+
+// One-row product slider. Arrows appear only when the products don't all fit.
+const ProductCarousel = ({ products }) => {
+  const scrollRef = useRef(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+
+  useDragScroll(scrollRef, [products.length]);
+
+  const update = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [update, products.length]);
+
+  const scrollByDir = (dir) => {
+    const el = scrollRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+  };
+
+  const arrow =
+    'absolute top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white text-slate-700 border border-stone-200 shadow-md flex items-center justify-center hover:text-[#189D91] transition-all active:scale-95';
+
+  return (
+    <div className="relative">
+      <div
+        ref={scrollRef}
+        onScroll={update}
+        className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar py-1"
+      >
+        {products.map((product) => (
+          <div
+            key={getId(product)}
+            className="shrink-0 basis-[calc((100%-12px)/2)] sm:basis-[calc((100%-24px)/3)] md:basis-[calc((100%-48px)/4)] lg:basis-[calc((100%-64px)/5)] xl:basis-[calc((100%-80px)/6)] min-w-0"
+          >
+            <ProductTile product={product} />
+          </div>
+        ))}
+      </div>
+
+      {canLeft && (
+        <button type="button" aria-label="Previous products" onClick={() => scrollByDir(-1)} className={`${arrow} left-1 md:-left-3`}>
+          <LuChevronLeft size={18} />
+        </button>
+      )}
+      {canRight && (
+        <button type="button" aria-label="Next products" onClick={() => scrollByDir(1)} className={`${arrow} right-1 md:-right-3`}>
+          <LuChevronRight size={18} />
+        </button>
+      )}
+    </div>
+  );
+};
 
 const SECTION_THEMES = [
   {
@@ -337,11 +397,7 @@ const DynamicSections = () => {
                 )}
 
                 {filteredProducts.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
-                    {filteredProducts.map((product) => (
-                      <ProductTile key={getId(product)} product={product} />
-                    ))}
-                  </div>
+                  <ProductCarousel key={activeFilter || 'all'} products={filteredProducts} />
                 ) : (
                   <div
                     className="rounded-3xl border border-dashed bg-white/95 p-8 md:p-12 text-center text-slate-500 font-medium text-xs md:text-sm shadow-xs max-w-3xl mx-auto"

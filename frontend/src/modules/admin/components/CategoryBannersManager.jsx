@@ -52,7 +52,7 @@ const CategoryBannersManager = ({ banners = [], onChange, onError }) => {
         <div className="space-y-3">
           {banners.map((url, i) => (
             <div key={`${i}-${url.slice(-24)}`} className="relative group rounded-2xl overflow-hidden border border-soft-oatmeal bg-soft-oatmeal/10">
-              <div className="aspect-[6/1]">
+              <div className="aspect-[16/3]">
                 <img src={url} alt={`Banner ${i + 1}`} className="w-full h-full object-cover" />
               </div>
               <span className="absolute top-2 left-2 text-[10px] font-black bg-white/90 text-deep-espresso rounded-full px-2.5 py-1">
@@ -85,7 +85,7 @@ const CategoryBannersManager = ({ banners = [], onChange, onError }) => {
 
       <p className="px-4 py-3 bg-soft-oatmeal/10 rounded-xl text-[10px] font-medium text-warm-sand border border-soft-oatmeal/50 leading-relaxed">
         Shown at the top of the category pages as a scrollable carousel, in the order listed. Add as many as you like.
-        Use a 6:1 banner (e.g. 1920&times;320) so it fits the frame exactly; keep text and the main subject in the middle band, because other ratios are cropped to fit. JPG, PNG, WEBP, max 5MB each.
+        Use a 16:3 banner (e.g. 1920&times;360) so it fits the frame exactly; keep text and the main subject in the middle band, because other ratios are cropped to fit. JPG, PNG, WEBP, max 5MB each.
         If none are uploaded, the Category Image above is used instead.
       </p>
     </div>

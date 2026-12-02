@@ -351,3 +351,43 @@ html.scroll-locked body {
   overflow: hidden !important;
   scrollbar-gutter: stable;
 }
+
+/* One type scale for the admin, seller and delivery panels (.portal-content = their <main>).
+   Page title 20/24px, section heading 18px, subheading 16px, content 14px, small text 12px.
+   Very large figures (text-3xl and up) are left alone. */
+.portal-content h1 {
+  font-size: 1.25rem !important;
+  line-height: 1.75rem !important;
+}
+
+@media (min-width: 768px) {
+  .portal-content h1 {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+  }
+}
+
+.portal-content h2:not([class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"]) {
+  font-size: 1.125rem !important;
+  line-height: 1.5rem !important;
+}
+
+.portal-content h3:not([class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]) {
+  font-size: 1rem !important;
+  line-height: 1.4rem !important;
+}
+
+.portal-content h4 {
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+}
+
+.portal-content :is(td, input, select, textarea) {
+  font-size: 0.875rem !important;
+}
+
+/* Nothing smaller than 12px */
+.portal-content :is([class*="text-[6px]"], [class*="text-[7px]"], [class*="text-[7.5px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"]):not(h1, h2, h3, h4, input, select, textarea) {
+  font-size: 0.75rem !important;
+  line-height: 1.1rem !important;
+}

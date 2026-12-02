@@ -46,15 +46,8 @@ const WishlistButton = ({ product }) => {
 
 /** Trending badge — shows 🔥 for high-demand products */
 const TrendingBadge = () => (
-  <span className="bg-orange-500 text-white text-[9px] md:text-[11px] font-bold px-2 py-1 md:px-3 md:py-1.5 rounded-lg uppercase tracking-wide shadow-sm flex items-center gap-1 whitespace-nowrap">
+  <span className="bg-orange-500 text-white text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 md:px-2 rounded-md uppercase tracking-wide shadow-sm flex items-center gap-0.5 whitespace-nowrap">
     🔥 Trending
-  </span>
-);
-
-/** Discount percentage badge */
-const DiscountBadge = ({ percent }) => (
-  <span className="bg-[#E8F5E9]/90 backdrop-blur-md text-[#2E7D32] text-[9px] md:text-[11px] font-black px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg shadow-sm ml-1.5">
-    {percent}% OFF
   </span>
 );
 
@@ -142,46 +135,32 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
     >
       <Link
         to={`/products/${productId}`}
-        className={`relative block overflow-hidden shrink-0 bg-white ${isList ? 'w-full aspect-[4/3] md:aspect-auto md:h-64' : (isCompact ? 'h-36 md:h-40 w-full' : 'aspect-[4/3.2] md:aspect-auto md:h-52 w-full')
+        className={`relative block overflow-hidden shrink-0 bg-white ${isList ? 'w-full aspect-[4/3] md:aspect-auto md:h-64' : (isCompact ? 'h-36 md:h-40 w-full' : 'aspect-square md:aspect-auto md:h-72 w-full')
           }`}
       >
         <ProductImage
           src={productImage}
           alt={product.name}
           loading="lazy"
-          className={`h-full w-full ${isList ? 'object-cover' : 'object-contain'}`}
+          className="h-full w-full object-cover"
         />
 
 
-        {/* Top Choice Badge + Discount Badge (left cluster) */}
-        <div className="absolute top-2 left-2 md:top-4 md:left-4 flex flex-col gap-2 z-10">
-          {isList ? (
-             discountPercent > 0 && (
-               <div className="w-10 h-10 md:w-12 md:h-12 bg-[#B71C1C] rounded-full flex flex-col items-center justify-center text-white shadow-lg border-2 border-white/20">
-                 <span className="text-[8px] md:text-[10px] font-black leading-none">{discountPercent}%</span>
-                 <span className="text-[7px] md:text-[8px] font-bold uppercase">Off</span>
-               </div>
-             )
-          ) : (
-            <>
-              {!isCompact && (
-                <div className="flex items-center gap-2">
-                  <span className="bg-[#E6F6F4] text-[#189D91] text-[9px] md:text-[11px] font-bold px-2 py-1 md:px-3 md:py-1.5 rounded-lg uppercase tracking-wide shadow-sm whitespace-nowrap">
-                    Top Choice
-                  </span>
-                  {isTrending && <TrendingBadge />}
-                </div>
-              )}
-              {discountPercent > 0 && <DiscountBadge percent={discountPercent} />}
-            </>
+        {/* Top Choice / Trending badges (left cluster) */}
+        <div className="absolute top-2 left-2 md:top-4 md:left-4 flex flex-row flex-wrap items-center gap-1 z-10 max-w-[calc(100%-4rem)]">
+          <ProductBadge badge={display.badge} />
+          {!isList && !isCompact && (
+            <div className="flex items-center gap-1">
+              <span className="bg-[#E6F6F4] text-[#189D91] text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 md:px-2 rounded-md uppercase tracking-wide shadow-sm whitespace-nowrap">
+                Top Choice
+              </span>
+              {isTrending && <TrendingBadge />}
+            </div>
           )}
         </div>
 
         {/* Wishlist Button (top-right) */}
         <WishlistButton product={product} />
-
-        {/* Bestseller badge (text / colours / position come from admin settings) */}
-        <ProductBadge badge={display.badge} />
 
       </Link>
 
@@ -213,7 +192,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
                   <span className="text-[10px] md:text-sm text-gray-300 line-through font-medium">
                     {isList && "MRP: "}₹{originalPriceString}
                   </span>
-                  {isList && (
+                  {discountPercent > 0 && (
                     <span className="text-[10px] md:text-[11px] font-bold text-[#B71C1C] italic whitespace-nowrap">({discountPercent}% off)</span>
                   )}
                 </div>

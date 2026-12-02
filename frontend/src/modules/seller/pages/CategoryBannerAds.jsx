@@ -137,7 +137,7 @@ const CategoryBannerAds = () => {
                 <div className="space-y-4">
                   {ads.map(ad => (
                     <div key={ad._id} className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col md:flex-row gap-4">
-                      <div className="md:w-72 shrink-0 aspect-[16/5] rounded-lg overflow-hidden bg-gray-100">
+                      <div className="md:w-72 shrink-0 aspect-[16/3] rounded-lg overflow-hidden bg-gray-100">
                         {ad.media?.type === 'video'
                           ? <video src={ad.media.url} className="w-full h-full object-contain bg-black" muted loop autoPlay playsInline />
                           : <img src={ad.media?.url} alt="" className="w-full h-full object-contain" />}

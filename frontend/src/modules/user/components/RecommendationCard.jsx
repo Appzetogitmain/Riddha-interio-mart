@@ -76,7 +76,9 @@ const RecommendationCard = ({ item, onExplain, onTrack }) => {
           loading="lazy"
           className="w-full h-full object-cover"
         />
-        <ProductBadge badge={display.badge} />
+        <div className="absolute top-12 left-1 z-10 flex flex-col items-start max-w-[70%]">
+          <ProductBadge badge={display.badge} />
+        </div>
         {onExplain && (
           <button
             onClick={(e) => { e.stopPropagation(); onExplain(item); }}

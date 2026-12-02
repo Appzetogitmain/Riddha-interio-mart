@@ -28,7 +28,7 @@ const FALLBACK_PLANS = [
     displayPrice: '₹1,999', billingCycle: 'Monthly', subText: 'Billed monthly',
     emiAvailable: true, emiMonths: 3, fastestDelivery: true,
     hireDesigner: true, hireContractor: false, hireArchitect: false,
-    border: 'border-gray-300', btnColor: 'bg-slate-700 hover:bg-slate-800 text-white',
+    border: 'border-gray-300', btnColor: 'bg-[#189D91] hover:bg-[#148379] text-white',
     features: ['⚡ Fastest Express Delivery (24-48h)', '💳 EMI in 3 months', '🎨 Hire Verified Designers', '🚚 Priority Order Processing']
   },
   {
@@ -36,7 +36,7 @@ const FALLBACK_PLANS = [
     displayPrice: '₹3,999', billingCycle: 'Quarterly', subText: 'Billed every 3 months', popular: true,
     emiAvailable: true, emiMonths: 6, fastestDelivery: true,
     hireDesigner: true, hireContractor: true, hireArchitect: false,
-    border: 'border-amber-400', btnColor: 'bg-amber-600 hover:bg-amber-700 text-white',
+    border: 'border-[#E6398B]', btnColor: 'bg-[#E6398B] hover:bg-[#CC2B78] text-white',
     features: ['⚡ All Silver Features', '👷 Hire Certified Contractors', '💳 0% EMI up to 6 months', '🎁 Exclusive B2C Discounts']
   },
   {
@@ -44,7 +44,7 @@ const FALLBACK_PLANS = [
     displayPrice: '₹6,999', billingCycle: 'Half-Yearly', subText: 'Billed every 6 months',
     emiAvailable: true, emiMonths: 12, fastestDelivery: true,
     hireDesigner: true, hireContractor: true, hireArchitect: true,
-    border: 'border-cyan-400', btnColor: 'bg-teal-600 hover:bg-teal-700 text-white',
+    border: 'border-[#189D91]', btnColor: 'bg-[#189D91] hover:bg-[#148379] text-white',
     features: ['⚡ All Gold Features', '🏛️ Hire Architects', '💳 EMI up to 12 months', '🌟 VIP Priority Dispatch']
   },
   {
@@ -52,7 +52,7 @@ const FALLBACK_PLANS = [
     displayPrice: '₹11,999', billingCycle: 'Yearly', subText: 'Billed annually (Best Savings)', bestValue: true,
     emiAvailable: true, emiMonths: 24, fastestDelivery: true,
     hireDesigner: true, hireContractor: true, hireArchitect: true,
-    border: 'border-purple-400', btnColor: 'bg-purple-700 hover:bg-purple-800 text-white',
+    border: 'border-[#4F5DAA]', btnColor: 'bg-[#4F5DAA] hover:bg-[#424E92] text-white',
     features: ['👑 Full VIP: All Hire Services', '⚡ Same-Day Order Dispatch', '💳 0% EMI up to 24 months', '🎉 Zero Delivery Fees (1 Year)']
   }
 ];
@@ -95,14 +95,24 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
               hireContractor: p.hireContractor,
               hireArchitect: p.hireArchitect,
               features: p.features || [],
-              border: p.popular ? 'border-amber-400' : p.bestValue ? 'border-purple-400' : 'border-gray-300',
-              btnColor: p.popular ? 'bg-amber-600 hover:bg-amber-700 text-white' : p.bestValue ? 'bg-purple-700 hover:bg-purple-800 text-white' : 'bg-[#189D91] hover:bg-[#148379] text-white'
+              border: p.popular ? 'border-[#E6398B]' : p.bestValue ? 'border-[#4F5DAA]' : 'border-gray-300',
+              btnColor: p.popular ? 'bg-[#E6398B] hover:bg-[#CC2B78] text-white' : p.bestValue ? 'bg-[#4F5DAA] hover:bg-[#424E92] text-white' : 'bg-[#189D91] hover:bg-[#148379] text-white'
             })));
           }
         })
         .catch(() => {}); // Will fall back to FALLBACK_PLANS
     }
   }, [isOpen]);
+
+  // Re-read the subscription on open, so a plan bought earlier shows even if the saved profile is stale
+  useEffect(() => {
+    if (!isOpen || !user?.email) return;
+    api.get('/b2c-subscription/status')
+      .then(res => {
+        if (res.data.success) setUser(prev => prev && { ...prev, b2cSubscription: res.data.b2cSubscription });
+      })
+      .catch(() => {});
+  }, [isOpen, user?.email, setUser]);
 
   const activePlans = plans.length > 0 ? plans : FALLBACK_PLANS;
 
@@ -186,7 +196,7 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
           contact: user.phone || '9999999999'
         },
         remember_customer: false,
-        theme: { color: '#F59E0B' },
+        theme: { color: '#189D91' },
         handler: async (response) => {
           try {
             setLoading(true);
@@ -250,12 +260,12 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
           className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 my-auto z-[1000000] max-h-[92vh] flex flex-col"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 p-6 text-white text-center relative shrink-0">
+          <div className="bg-gradient-to-r from-[#189D91] via-[#2F7FA0] to-[#4F5DAA] p-6 text-white text-center relative shrink-0">
             <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all">
               <FiX className="w-5 h-5" />
             </button>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-black uppercase tracking-wider mb-2 backdrop-blur-sm">
-              <LuCrown className="w-4 h-4 text-white" />
+              <LuCrown className="w-4 h-4 text-[#FFC93C]" />
               B2C UPGRADE TO PRO PLAN
             </div>
             <h2 className="text-2xl md:text-3xl font-black tracking-tight text-white drop-shadow-sm">
@@ -311,13 +321,18 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
                     }`}
                   >
                     {/* Badges */}
-                    {plan.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
+                    {isCurrentPlan && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#189D91] text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm z-10">
+                        Your Plan ✓
+                      </span>
+                    )}
+                    {!isCurrentPlan && plan.popular && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#E6398B] text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
                         Most Popular 🔥
                       </span>
                     )}
-                    {plan.bestValue && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
+                    {!isCurrentPlan && plan.bestValue && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#4F5DAA] text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
                         Best Value 👑
                       </span>
                     )}
@@ -407,9 +422,9 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
 
             {/* Trust Bar */}
             <div className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs font-semibold">
-              <span className="flex items-center gap-1.5"><FiShield className="text-amber-500" /> 100% Secure Razorpay Checkout</span>
+              <span className="flex items-center gap-1.5"><FiShield className="text-[#F7941D]" /> 100% Secure Razorpay Checkout</span>
               <span className="flex items-center gap-1.5"><FiTruck className="text-[#189D91]" /> Express Delivery Activated Instantly</span>
-              <span className="flex items-center gap-1.5"><FiAward className="text-blue-500" /> Hire Professional Services Unlocked</span>
+              <span className="flex items-center gap-1.5"><FiAward className="text-[#4F5DAA]" /> Hire Professional Services Unlocked</span>
             </div>
           </div>
         </motion.div>

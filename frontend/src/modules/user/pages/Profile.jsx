@@ -176,9 +176,9 @@ const WalletTransactionsLedger = ({ transactions = [], loading = false }) => {
             const isSignup = tx.type === 'signup_bonus';
 
             return (
-              <div key={tx._id || idx} className="p-4 sm:p-5 flex items-start justify-between gap-4 hover:bg-gray-50/80 transition-colors">
-                <div className="flex items-start gap-3.5">
-                  <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-sm ${
+              <div key={tx._id || idx} className="p-3.5 sm:p-5 flex items-start justify-between gap-3 sm:gap-4 hover:bg-gray-50/80 transition-colors">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className={`h-9 w-9 sm:h-11 sm:w-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-sm ${
                     isRefund 
                       ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
                       : isReferral
@@ -201,9 +201,9 @@ const WalletTransactionsLedger = ({ transactions = [], loading = false }) => {
                       <FiArrowUpRight className="text-xl" />
                     )}
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-black text-slate-900">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                      <span className="text-xs sm:text-sm font-black text-slate-900">
                         {isRefund 
                           ? 'Return Refund Credit' 
                           : isReferral 
@@ -251,12 +251,12 @@ const WalletTransactionsLedger = ({ transactions = [], loading = false }) => {
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className={`text-base sm:text-lg font-black tracking-tight ${
+                  <span className={`text-sm sm:text-lg font-black tracking-tight ${
                     isCredit ? 'text-emerald-600' : 'text-slate-900'
                   }`}>
                     {isCredit ? '+' : '-'}₹{Math.abs(tx.amount).toLocaleString('en-IN')}
                   </span>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
+                  <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
                     {isCredit ? 'Added to Balance' : 'Deducted'}
                   </p>
                 </div>
@@ -518,20 +518,20 @@ const Profile = () => {
     ];
 
     return (
-      <div className="min-h-screen bg-[#F4F6F9] pb-24 md:pb-12 text-slate-800">
+      <div className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12 text-slate-800">
         
         {/* Enterprise Top Banner / Identity Header */}
-        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] text-white border-b border-teal-900/40 px-4 py-6 md:px-8 shadow-md">
-          <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] text-white border-b border-teal-900/40 px-4 py-5 sm:px-6 md:px-8 md:py-6 shadow-md">
+          <div className="max-w-[1700px] mx-auto lg:px-4 2xl:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             
             {/* Business & User Identity */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto min-w-0">
               <div className="relative shrink-0">
-                <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center overflow-hidden shadow-inner">
+                <div className="h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center overflow-hidden shadow-inner">
                   {user.avatar ? (
                     <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-2xl font-black text-amber-300 tracking-wider">{initials}</span>
+                    <span className="text-xl sm:text-2xl font-black text-amber-300 tracking-wider">{initials}</span>
                   )}
                 </div>
                 <button 
@@ -543,57 +543,58 @@ const Profile = () => {
                 </button>
               </div>
 
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest flex items-center gap-1">
-                    <LuBuilding2 size={12} /> B2B Enterprise Account
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                    <LuBuilding2 size={11} /> B2B Enterprise Account
                   </span>
                   {user?.businessDetails?.isVerified ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
-                      <LuBadgeCheck size={12} /> Verified GST
+                    <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <LuBadgeCheck size={11} /> Verified GST
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-[10px] font-semibold uppercase tracking-wider">
+                    <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider">
                       Verification In Progress
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-xl md:text-2xl font-black text-white mt-1">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-sans font-extrabold text-white mt-1.5 leading-snug truncate">
                   {user?.businessDetails?.shopName || user.fullName || user.name || 'Enterprise Client'}
                 </h1>
                 
-                <p className="text-xs text-teal-200/80 font-medium flex items-center gap-2 mt-0.5">
-                  <span>{user.email}</span>
-                  <span>•</span>
-                  <span>Member Since {memberSince}</span>
-                </p>
+                <div className="text-[11px] sm:text-xs text-teal-200/85 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                  <span className="truncate max-w-full">{user.email}</span>
+                  <span className="hidden sm:inline text-teal-300/60">•</span>
+                  <span className="whitespace-nowrap text-teal-100/80">Member Since {memberSince}</span>
+                </div>
               </div>
             </div>
 
             {/* Quick Action Buttons & Status Badge */}
-            <div className="flex items-center gap-2.5 flex-wrap self-stretch md:self-auto">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
               <button
                 onClick={() => setIsSubscriptionModalOpen(true)}
-                className="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <LuCrown className="w-4 h-4 text-slate-950" />
-                {isProActive ? 'Extend AI Pro Plan' : 'Unlock AI Pro Studio'}
+                <LuCrown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-950 shrink-0" />
+                <span className="truncate">{isProActive ? 'Extend Pro Plan' : 'Unlock AI Pro'}</span>
               </button>
 
               <Link
                 to="/rfq/new"
-                className="flex-1 md:flex-none px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <FiPlusCircle size={14} className="text-teal-300" /> New Bulk RFQ
+                <FiPlusCircle size={14} className="text-teal-300 shrink-0" />
+                <span className="truncate">New Bulk RFQ</span>
               </Link>
             </div>
           </div>
         </div>
 
         {/* ── Dashboard Main Layout: Left Sidebar + Right Selected Panel ── */}
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="max-w-[1700px] mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-12 mt-4 sm:mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* ═══════════════════════════════════════
                LEFT SIDEBAR (Navigation Menu)
@@ -601,7 +602,7 @@ const Profile = () => {
             <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
               
               {/* Mobile Horizontal Navigation Strip */}
-              <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+              <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                 {sidebarNavGroups.flatMap(g => g.items).map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -609,9 +610,9 @@ const Profile = () => {
                     <button
                       key={item.id}
                       onClick={() => setActiveTab(item.id)}
-                      className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
                         isActive 
-                          ? 'bg-[#189D91] text-white shadow-md' 
+                          ? 'bg-[#189D91] text-white shadow-sm' 
                           : 'bg-white text-slate-600 border border-gray-200 hover:bg-gray-50'
                       }`}
                     >
@@ -714,49 +715,49 @@ const Profile = () => {
                   >
                     {/* Membership Pro Banner */}
                     {isProActive ? (
-                      <div className="bg-gradient-to-r from-[#003d33] via-[#189D91] to-[#28a399] rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                      <div className="bg-gradient-to-r from-[#003d33] via-[#189D91] to-[#28a399] rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
                         <div className="absolute -top-10 -right-10 w-44 h-44 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
-                              <LuCrown className="w-6 h-6" />
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 relative z-10">
+                          <div className="flex items-start sm:items-center gap-3">
+                            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
+                              <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-black text-amber-300 uppercase tracking-widest">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[11px] sm:text-xs font-black text-amber-300 uppercase tracking-widest">
                                   {user.subscription?.planName || 'RIDDHA AI PRO'}
                                 </span>
                                 <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-black uppercase tracking-wider">
                                   ACTIVE PLAN
                                 </span>
                               </div>
-                              <h3 className="text-lg font-black text-white mt-0.5">Enterprise AI Pro Studio Unlocked</h3>
-                              <p className="text-xs text-teal-100 font-medium flex items-center gap-1.5 mt-0.5">
-                                <FiClock className="w-3.5 h-3.5 text-amber-300" />
-                                Valid until {new Date(user.subscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({daysRemaining} days remaining)
+                              <h3 className="text-base sm:text-lg font-sans font-extrabold text-white mt-0.5 leading-snug">Enterprise AI Pro Studio Unlocked</h3>
+                              <p className="text-[11px] sm:text-xs text-teal-100 font-medium flex items-center gap-1.5 mt-1">
+                                <FiClock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                                <span>Valid until {new Date(user.subscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({daysRemaining} days remaining)</span>
                               </p>
                             </div>
                           </div>
                           <button
                             onClick={() => setIsSubscriptionModalOpen(true)}
-                            className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+                            className="w-full sm:w-auto px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
                           >
                             <FiZap className="w-4 h-4" /> Manage Plan
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden border border-slate-700/50">
+                      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden border border-slate-700/50">
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                           <div className="flex items-start gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-black shrink-0 mt-0.5">
-                              <LuCrown className="w-6 h-6" />
+                            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-black shrink-0 mt-0.5">
+                              <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                             </div>
                             <div>
                               <span className="text-[10px] font-black text-amber-300 uppercase tracking-widest bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20">
                                 PRO MEMBERSHIP REQUIRED • AI FEATURES
                               </span>
-                              <h3 className="text-lg font-black text-white mt-1">Unlock All 10 Enterprise AI Tools</h3>
+                              <h3 className="text-base sm:text-lg font-sans font-extrabold text-white mt-1">Unlock All 10 Enterprise AI Tools</h3>
                               <p className="text-xs text-slate-300 font-medium max-w-lg mt-0.5 leading-relaxed">
                                 Subscribe to Silver, Gold, Platinum or Diamond to unlock AI Design Blueprint, Cost Estimator, BOQ Generator, Quotations & Project Studio!
                               </p>
@@ -764,7 +765,7 @@ const Profile = () => {
                           </div>
                           <button
                             onClick={() => setIsSubscriptionModalOpen(true)}
-                            className="px-5 py-3 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0"
+                            className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0"
                           >
                             <FiZap className="w-4 h-4" /> Upgrade Plan 👑
                           </button>
@@ -773,60 +774,62 @@ const Profile = () => {
                     )}
 
                     {/* Quick Metric Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Enterprise Wallet</p>
-                          <div className="w-7 h-7 rounded-lg bg-teal-50 text-[#189D91] flex items-center justify-center">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider truncate">Enterprise Wallet</p>
+                          <div className="w-7 h-7 rounded-lg bg-teal-50 text-[#189D91] flex items-center justify-center shrink-0">
                             <FiCreditCard size={14} />
                           </div>
                         </div>
-                        <h4 className="text-xl font-black text-slate-900">
+                        <h4 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900 tracking-tight">
                           {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
                         </h4>
-                        <button onClick={() => setActiveTab('wallet')} className="text-[10.5px] font-bold text-[#189D91] hover:underline flex items-center gap-1">
-                          View details <LuArrowRight size={10} />
+                        <button onClick={() => setActiveTab('wallet')} className="text-[11px] font-bold text-[#189D91] hover:underline flex items-center gap-1 w-fit">
+                          View details <LuArrowRight size={11} />
                         </button>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Business GST</p>
-                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider truncate">Business GST</p>
+                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                             <LuBuilding2 size={14} />
                           </div>
                         </div>
-                        <h4 className="text-xs font-black text-slate-900 truncate">
+                        <h4 className="text-[11.5px] sm:text-xs font-mono font-bold text-slate-900 truncate">
                           {user.businessDetails?.gstNumber || 'Not Linked'}
                         </h4>
-                        <button onClick={() => setActiveTab('business')} className="text-[10.5px] font-bold text-blue-600 hover:underline flex items-center gap-1">
-                          Manage GST <LuArrowRight size={10} />
+                        <button onClick={() => setActiveTab('business')} className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1 w-fit">
+                          Manage GST <LuArrowRight size={11} />
                         </button>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Delivery Sites</p>
-                          <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider truncate">Delivery Sites</p>
+                          <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                             <FiMapPin size={14} />
                           </div>
                         </div>
-                        <h4 className="text-xl font-black text-slate-900">{addresses?.length || 0} Locations</h4>
-                        <button onClick={() => setActiveTab('addresses')} className="text-[10.5px] font-bold text-amber-600 hover:underline flex items-center gap-1">
-                          Manage sites <LuArrowRight size={10} />
+                        <h4 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900 tracking-tight">
+                          {addresses?.length || 0} {(addresses?.length || 0) === 1 ? 'Location' : 'Locations'}
+                        </h4>
+                        <button onClick={() => setActiveTab('addresses')} className="text-[11px] font-bold text-amber-600 hover:underline flex items-center gap-1 w-fit">
+                          Manage sites <LuArrowRight size={11} />
                         </button>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">AI Pro Tools</p>
-                          <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider truncate">AI Pro Tools</p>
+                          <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                             <LuSparkles size={14} />
                           </div>
                         </div>
-                        <h4 className="text-xl font-black text-slate-900">10 AI Tools</h4>
-                        <button onClick={() => setActiveTab('ai-tools')} className="text-[10.5px] font-bold text-purple-600 hover:underline flex items-center gap-1">
-                          Launch Studio <LuArrowRight size={10} />
+                        <h4 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900 tracking-tight">10 AI Tools</h4>
+                        <button onClick={() => setActiveTab('ai-tools')} className="text-[11px] font-bold text-purple-600 hover:underline flex items-center gap-1 w-fit">
+                          Launch Studio <LuArrowRight size={11} />
                         </button>
                       </div>
                     </div>
@@ -835,24 +838,24 @@ const Profile = () => {
                        ACTIVE SUBSCRIPTION PRIVILEGES & BENEFITS SHOWCASE
                        ══════════════════════════════════════════════════════════════ */}
                     {isProActive && (
-                      <div className="bg-white rounded-2xl p-5 md:p-6 border border-teal-200/90 shadow-sm space-y-4">
+                      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-teal-200/90 shadow-sm space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                          <div>
+                          <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                                 <LuCrown size={12} className="text-amber-600" /> Active Plan: {user.subscription?.planName || 'ENTERPRISE PRO'}
                               </span>
-                              <span className="text-xs text-gray-500 font-medium">
-                                • Valid until {new Date(user.subscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({daysRemaining} days left)
+                              <span className="text-[11px] sm:text-xs text-gray-500 font-medium">
+                                Valid until {new Date(user.subscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({daysRemaining} days left)
                               </span>
                             </div>
-                            <h3 className="text-base font-black text-slate-900 mt-1 flex items-center gap-2">
+                            <h3 className="text-sm sm:text-base font-sans font-extrabold text-slate-900 flex items-center gap-2">
                               Your Unlocked Plan Privileges & Subscription Benefits
                             </h3>
                           </div>
                           <button
                             onClick={() => setIsSubscriptionModalOpen(true)}
-                            className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1 self-start sm:self-auto"
+                            className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1 self-start sm:self-auto shrink-0"
                           >
                             Manage Plan <LuArrowRight size={12} />
                           </button>
@@ -937,19 +940,19 @@ const Profile = () => {
                     {/* ══════════════════════════════════════════════════════════════
                        MY ACCOUNT & SHOPPING HUB (Classic Profile Options)
                        ══════════════════════════════════════════════════════════════ */}
-                    <div className="bg-white rounded-2xl p-5 md:p-6 border border-gray-200/80 shadow-sm space-y-4">
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-4">
                       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                         <div>
-                          <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                          <h3 className="text-sm sm:text-base font-sans font-extrabold text-slate-900 flex items-center gap-2">
                             <FiUser className="text-[#189D91]" /> My Account & Shopping Hub
                           </h3>
-                          <p className="text-xs text-gray-500 font-medium">
+                          <p className="text-[11px] sm:text-xs text-gray-500 font-medium mt-0.5">
                             Classic profile shortcuts to your orders, saved wishlist items, delivery locations, and account settings
                           </p>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
                         {/* My Orders */}
                         <Link
                           to="/orders"
@@ -1078,19 +1081,19 @@ const Profile = () => {
                     {/* ══════════════════════════════════════════════════════════════
                        RECENT ORDERS PREVIEW (Live Order Status & Quick Reorder)
                        ══════════════════════════════════════════════════════════════ */}
-                    <div className="bg-white rounded-2xl p-5 md:p-6 border border-gray-200/80 shadow-sm space-y-4">
-                      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                        <div>
-                          <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                            <FiPackage className="text-[#189D91]" /> Recent Orders & Status
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-4">
+                      <div className="flex items-start sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                        <div className="min-w-0">
+                          <h3 className="text-sm sm:text-base font-sans font-extrabold text-slate-900 flex items-center gap-2">
+                            <FiPackage className="text-[#189D91] shrink-0" /> Recent Orders & Status
                           </h3>
-                          <p className="text-xs text-gray-500 font-medium">Your placed orders, tracking numbers, and delivery milestones</p>
+                          <p className="text-[11px] sm:text-xs text-gray-500 font-medium mt-0.5">Your placed orders, tracking numbers, and delivery milestones</p>
                         </div>
                         <Link
                           to="/orders"
-                          className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1"
+                          className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
                         >
-                          View All Orders <LuArrowRight size={12} />
+                          View All <LuArrowRight size={12} />
                         </Link>
                       </div>
 
@@ -1165,17 +1168,17 @@ const Profile = () => {
                     </div>
 
                     {/* Quick AI Studio Shortcuts Grid */}
-                    <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-base font-black text-slate-900">Enterprise AI Studio Suite</h3>
-                          <p className="text-xs text-gray-500 font-medium">1-click access to all AI architecture, costing, and quotation tools</p>
+                    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200/80 shadow-sm space-y-4">
+                      <div className="flex items-start sm:items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="text-sm sm:text-base font-sans font-extrabold text-slate-900">Enterprise AI Studio Suite</h3>
+                          <p className="text-[11px] sm:text-xs text-gray-500 font-medium mt-0.5">1-click access to all AI architecture, costing, and quotation tools</p>
                         </div>
                         <button 
                           onClick={() => setActiveTab('ai-tools')}
-                          className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1"
+                          className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
                         >
-                          View All 10 Tools <LuArrowRight size={12} />
+                          View All 10 <LuArrowRight size={12} />
                         </button>
                       </div>
 
@@ -1267,10 +1270,10 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-5 sm:space-y-6">
+                      <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4 border-b border-gray-100 pb-4">
                         <div>
-                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                          <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900 flex items-center gap-2">
                             <LuBuilding2 className="text-[#189D91]" /> Enterprise Business Profile
                           </h3>
                           <p className="text-xs text-gray-500 font-medium">
@@ -1446,10 +1449,10 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-5 sm:space-y-6">
+                      <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4 border-b border-gray-100 pb-4">
                         <div>
-                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                          <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900 flex items-center gap-2">
                             <LuSparkles className="text-amber-500" /> Enterprise AI Studio Tools
                           </h3>
                           <p className="text-xs text-gray-500 font-medium">
@@ -1523,26 +1526,26 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-5 sm:space-y-6">
+                      <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4 border-b border-gray-100 pb-4">
                         <div>
-                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                          <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900 flex items-center gap-2">
                             <FiPackage className="text-[#189D91]" /> B2B Orders & Procurement Hub
                           </h3>
                           <p className="text-xs text-gray-500 font-medium">
                             Review your enterprise supply orders, delivery dispatch logs, and download tax invoices.
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                           <Link
                             to="/orders/track"
-                            className="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold text-xs flex items-center gap-1.5 transition-colors"
+                            className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap"
                           >
                             <FiTruck size={13} /> Live GPS Tracking
                           </Link>
                           <Link
                             to="/orders"
-                            className="px-4 py-2 rounded-xl bg-[#189D91] text-white hover:bg-[#14847a] font-black text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+                            className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2 rounded-xl bg-[#189D91] text-white hover:bg-[#14847a] font-black text-xs flex items-center gap-1.5 transition-colors shadow-sm whitespace-nowrap"
                           >
                             View All Orders <LuArrowRight size={12} />
                           </Link>
@@ -1834,10 +1837,10 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
+                    <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-sm space-y-5 sm:space-y-6">
+                      <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4 border-b border-gray-100 pb-4">
                         <div>
-                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                          <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900 flex items-center gap-2">
                             <FiGift className="text-[#189D91]" /> Enterprise Partner Referral Hub
                           </h3>
                           <p className="text-xs text-gray-500 font-medium">
@@ -1846,7 +1849,7 @@ const Profile = () => {
                         </div>
                       </div>
 
-                      <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                      <div className="p-4 sm:p-6 rounded-2xl bg-gray-50 border border-gray-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <div className="space-y-1">
                           <p className="text-xs font-black text-slate-800">Your Enterprise Partner Code</p>
                           <p className="text-xs text-gray-500">Your invited associates get ₹50 off their first order.</p>
@@ -1857,8 +1860,8 @@ const Profile = () => {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="px-5 py-2.5 bg-white rounded-xl border border-dashed border-[#189D91]/40 font-mono font-black text-slate-900 tracking-widest text-base shadow-sm">
+                        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+                          <div className="flex-1 md:flex-none text-center px-4 sm:px-5 py-2.5 bg-white rounded-xl border border-dashed border-[#189D91]/40 font-mono font-black text-slate-900 tracking-widest text-sm sm:text-base shadow-sm">
                             {user.referralCode || 'RIDDHA-B2B'}
                           </div>
                           <button
@@ -2058,19 +2061,19 @@ const Profile = () => {
     ];
 
     return (
-      <div className="min-h-screen bg-[#F4F6F9] pb-24 md:pb-12 text-slate-800">
+      <div className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12 text-slate-800">
 
         {/* B2C Pro Top Banner */}
-        <div className="bg-gradient-to-r from-orange-600 via-amber-500 to-yellow-500 text-white border-b border-orange-700/30 px-4 py-6 md:px-8 shadow-md">
-          <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-orange-600 via-amber-500 to-yellow-500 text-white border-b border-orange-700/30 px-4 py-5 sm:px-6 md:px-8 md:py-6 shadow-md">
+          <div className="max-w-[1700px] mx-auto lg:px-4 2xl:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto min-w-0">
               <div className="relative shrink-0">
-                <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center overflow-hidden shadow-inner">
+                <div className="h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center overflow-hidden shadow-inner">
                   {user.avatar ? (
                     <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-2xl font-black text-white tracking-wider">{initials}</span>
+                    <span className="text-xl sm:text-2xl font-black text-white tracking-wider">{initials}</span>
                   )}
                 </div>
                 <button
@@ -2082,55 +2085,56 @@ const Profile = () => {
                 </button>
               </div>
 
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-1">
-                    <LuCrown size={12} /> {b2cPlanName}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                    <LuCrown size={11} /> {b2cPlanName}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/30 border border-emerald-300/40 text-white text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-400/30 border border-emerald-300/40 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                     Active
                   </span>
                 </div>
-                <h1 className="text-xl md:text-2xl font-black text-white mt-1">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-sans font-extrabold text-white mt-1.5 leading-snug truncate">
                   {user.fullName || user.name || 'Customer'}
                 </h1>
-                <p className="text-xs text-white/80 font-medium flex items-center gap-2 mt-0.5">
-                  <span>{user.email}</span>
-                  <span>•</span>
-                  <span>Member Since {memberSince}</span>
-                  <span>•</span>
-                  <FiClock className="w-3 h-3" />
-                  <span>{b2cDaysRemaining} days left</span>
-                </p>
+                <div className="text-[11px] sm:text-xs text-white/85 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                  <span className="truncate max-w-full">{user.email}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span className="whitespace-nowrap">Member Since {memberSince}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <FiClock className="w-3 h-3" /> {b2cDaysRemaining} days left
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 flex-wrap self-stretch md:self-auto">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
               <button
                 onClick={() => setIsB2CModalOpen(true)}
-                className="flex-1 md:flex-none px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <FiZap className="w-4 h-4" /> Manage Plan
+                <FiZap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Manage Plan
               </button>
               <Link
                 to="/plans"
-                className="flex-1 md:flex-none px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <LuCrown size={14} className="text-yellow-200" /> Upgrade Plan
+                <LuCrown size={14} className="text-yellow-200 shrink-0" /> Upgrade Plan
               </Link>
             </div>
           </div>
         </div>
 
         {/* Dashboard Main Layout */}
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="max-w-[1700px] mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-12 mt-4 sm:mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* LEFT SIDEBAR */}
             <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
 
               {/* Mobile Horizontal Strip */}
-              <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+              <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                 {b2cSidebarGroups.flatMap(g => g.items).map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -2138,9 +2142,9 @@ const Profile = () => {
                     <button
                       key={item.id}
                       onClick={() => setActiveTab(item.id)}
-                      className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
                         isActive
-                          ? 'bg-orange-500 text-white shadow-md'
+                          ? 'bg-orange-500 text-white shadow-sm'
                           : 'bg-white text-slate-600 border border-gray-200 hover:bg-gray-50'
                       }`}
                     >
@@ -2233,28 +2237,28 @@ const Profile = () => {
                     className="space-y-6"
                   >
                     {/* Active Plan Banner */}
-                    <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
                       <div className="absolute -top-10 -right-10 w-44 h-44 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-12 h-12 rounded-2xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
-                            <LuCrown className="w-6 h-6" />
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 relative z-10">
+                        <div className="flex items-start sm:items-center gap-3">
+                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
+                            <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-black text-white/90 uppercase tracking-widest">{b2cPlanName}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[11px] sm:text-xs font-black text-white/90 uppercase tracking-widest">{b2cPlanName}</span>
                               <span className="px-2 py-0.5 rounded-full bg-white/25 text-white border border-white/30 text-[9px] font-black uppercase">ACTIVE</span>
                             </div>
-                            <h3 className="text-lg font-black text-white mt-0.5">Your Pro Membership is Active</h3>
-                            <p className="text-xs text-white/80 font-medium flex items-center gap-1.5 mt-0.5">
-                              <FiClock className="w-3.5 h-3.5" />
-                              Valid until {b2cEndDate} &bull; {b2cDaysRemaining} days remaining
+                            <h3 className="text-base sm:text-lg font-sans font-extrabold text-white mt-0.5 leading-snug">Your Pro Membership is Active</h3>
+                            <p className="text-[11px] sm:text-xs text-white/85 font-medium flex items-center gap-1.5 mt-1">
+                              <FiClock className="w-3.5 h-3.5 shrink-0" />
+                              <span>Valid until {b2cEndDate} • {b2cDaysRemaining} days remaining</span>
                             </p>
                           </div>
                         </div>
                         <button
                           onClick={() => setIsB2CModalOpen(true)}
-                          className="px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+                          className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
                         >
                           <FiZap className="w-4 h-4" /> Manage Plan
                         </button>
@@ -2262,41 +2266,41 @@ const Profile = () => {
                     </div>
 
                     {/* Metric Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Delivery</p>
-                          <div className="w-7 h-7 rounded-lg bg-teal-50 text-[#189D91] flex items-center justify-center"><FiTruck size={14} /></div>
+                          <div className="w-7 h-7 rounded-lg bg-teal-50 text-[#189D91] flex items-center justify-center shrink-0"><FiTruck size={14} /></div>
                         </div>
-                        <h4 className="text-sm font-black text-slate-900">24–48 hrs</h4>
-                        <button onClick={() => setActiveTab('delivery')} className="text-[10.5px] font-bold text-[#189D91] hover:underline flex items-center gap-1">View perks <LuArrowRight size={10} /></button>
+                        <h4 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">24–48 hrs</h4>
+                        <button onClick={() => setActiveTab('delivery')} className="text-[11px] font-bold text-[#189D91] hover:underline flex items-center gap-1 w-fit">View perks <LuArrowRight size={11} /></button>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">EMI</p>
-                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><FiCreditCard size={14} /></div>
+                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><FiCreditCard size={14} /></div>
                         </div>
-                        <h4 className="text-sm font-black text-slate-900">{emiMonths} Months</h4>
-                        <p className="text-[10.5px] font-bold text-blue-600">0% Interest</p>
+                        <h4 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">{emiMonths} Months</h4>
+                        <p className="text-[11px] font-bold text-blue-600">0% Interest</p>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Wallet</p>
-                          <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><FiCreditCard size={14} /></div>
+                          <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><FiCreditCard size={14} /></div>
                         </div>
-                        <h4 className="text-sm font-black text-slate-900">{walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}</h4>
-                        <button onClick={() => setActiveTab('wallet')} className="text-[10.5px] font-bold text-amber-600 hover:underline flex items-center gap-1">View balance <LuArrowRight size={10} /></button>
+                        <h4 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">{walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}</h4>
+                        <button onClick={() => setActiveTab('wallet')} className="text-[11px] font-bold text-amber-600 hover:underline flex items-center gap-1 w-fit">View balance <LuArrowRight size={11} /></button>
                       </div>
 
-                      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm space-y-1.5">
-                        <div className="flex items-center justify-between">
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Hire</p>
-                          <div className="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center"><LuHammer size={14} /></div>
+                          <div className="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0"><LuHammer size={14} /></div>
                         </div>
-                        <h4 className="text-sm font-black text-slate-900">{[hireDesigner, hireContractor, hireArchitect].filter(Boolean).length} Services</h4>
-                        <button onClick={() => setActiveTab('hire')} className="text-[10.5px] font-bold text-pink-600 hover:underline flex items-center gap-1">Hire now <LuArrowRight size={10} /></button>
+                        <h4 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">{[hireDesigner, hireContractor, hireArchitect].filter(Boolean).length} Services</h4>
+                        <button onClick={() => setActiveTab('hire')} className="text-[11px] font-bold text-pink-600 hover:underline flex items-center gap-1 w-fit">Hire now <LuArrowRight size={11} /></button>
                       </div>
                     </div>
 
@@ -2613,8 +2617,8 @@ const Profile = () => {
                             <p className="text-xs font-bold text-[#189D91] pt-1">🎉 {user.referralCount} friend{user.referralCount === 1 ? '' : 's'} referred</p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="px-5 py-2.5 bg-white rounded-xl border border-dashed border-[#189D91]/40 font-mono font-black text-slate-900 tracking-widest text-base shadow-sm">
+                        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+                          <div className="flex-1 md:flex-none text-center px-4 sm:px-5 py-2.5 bg-white rounded-xl border border-dashed border-[#189D91]/40 font-mono font-black text-slate-900 tracking-widest text-sm sm:text-base shadow-sm">
                             {user.referralCode || 'RIDDHA-PRO'}
                           </div>
                           <button onClick={copyReferralCode} className="h-11 w-11 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm">
@@ -2707,11 +2711,11 @@ const Profile = () => {
   ];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F8F9FB] pb-28 md:pb-12">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F8F9FB] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12">
 
       {/* Consumer Profile Header */}
       <div className="bg-white border-b border-gray-100 px-4 pt-5 pb-5 md:px-8 md:pt-10 md:pb-8">
-        <div className="max-w-3xl mx-auto flex items-center gap-4">
+        <div className="max-w-3xl mx-auto flex items-center gap-3.5 sm:gap-4">
           <div className="relative shrink-0">
             <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-[#189D91]/10 flex items-center justify-center overflow-hidden border border-[#189D91]/20">
               {user.avatar ? (
@@ -2720,13 +2724,13 @@ const Profile = () => {
                 <span className="text-xl font-black text-[#189D91]">{initials}</span>
               )}
             </div>
-            <Link to="/profile/edit" className="absolute -bottom-1 -right-1 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
+            <Link to="/profile/edit" className="absolute -bottom-1 -right-1 bg-white border border-gray-200 rounded-lg p-1.5 shadow-sm">
               <FiSettings className="h-3 w-3 text-[#189D91]" />
             </Link>
           </div>
 
           <div className="min-w-0 flex-1">
-            <h1 className="text-base md:text-xl font-black text-slate-800 truncate">
+            <h1 className="text-base sm:text-lg md:text-xl font-sans font-extrabold text-slate-800 truncate">
               {user.fullName || user.name || 'Account'}
             </h1>
             <p className="text-xs text-gray-400 font-medium truncate mt-0.5">{user.email}</p>
@@ -2740,7 +2744,7 @@ const Profile = () => {
                   Standard Customer
                 </span>
               )}
-              <span className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
                 Since {memberSince}
               </span>
             </div>
@@ -2748,59 +2752,59 @@ const Profile = () => {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 md:px-8 space-y-4 pt-4">
+      <div className="max-w-3xl mx-auto px-3.5 sm:px-4 md:px-8 space-y-4 pt-4">
 
         {/* B2C Active / Upgrade Card */}
         {isB2CActive ? (
-          <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-5 md:p-6 text-white shadow-xl relative overflow-hidden">
+          <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-4 sm:p-5 md:p-6 text-white shadow-xl relative overflow-hidden">
             <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-2xl" />
-            <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
-                  <LuCrown className="w-6 h-6" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
+                  <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-black text-white/90 uppercase tracking-widest">{user.b2cSubscription?.planName || 'B2C PRO'}</span>
                     <span className="px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/30 text-[9px] font-black uppercase">ACTIVE</span>
                   </div>
-                  <h3 className="text-base font-black text-white mt-0.5">B2C Pro Plan Active</h3>
-                  <p className="text-xs text-white/80 font-medium flex items-center gap-1 mt-0.5">
-                    <FiClock className="w-3.5 h-3.5" />
-                    Valid until {new Date(user.b2cSubscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({b2cDaysRemaining} days left)
+                  <h3 className="text-base font-sans font-extrabold text-white mt-0.5">B2C Pro Plan Active</h3>
+                  <p className="text-xs text-white/85 font-medium flex items-center gap-1 mt-0.5">
+                    <FiClock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Valid until {new Date(user.b2cSubscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({b2cDaysRemaining} days left)</span>
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsB2CModalOpen(true)}
-                className="px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
               >
                 <FiZap className="w-4 h-4" /> Manage B2C Plan
               </button>
             </div>
           </div>
         ) : (
-          <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 rounded-2xl p-5 md:p-6 border-2 border-amber-200 shadow-lg relative overflow-hidden">
+          <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 rounded-2xl p-4 sm:p-5 md:p-6 border-2 border-amber-200 shadow-lg relative overflow-hidden">
             <div className="absolute -top-6 -right-6 w-24 h-24 bg-amber-400/10 rounded-full blur-xl" />
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-amber-500 text-white flex items-center justify-center font-black shrink-0">
-                  <LuCrown className="w-6 h-6" />
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-orange-400 to-amber-500 text-white flex items-center justify-center font-black shrink-0">
+                  <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
                 <div>
                   <span className="text-[10px] font-black text-orange-700 uppercase tracking-widest bg-orange-100 px-2 py-0.5 rounded-full border border-orange-200">
                     B2C UPGRADE TO PRO PLAN
                   </span>
-                  <h3 className="text-base font-black text-gray-900 mt-1">Unlock Fastest Delivery & Hire Services</h3>
+                  <h3 className="text-base font-sans font-extrabold text-gray-900 mt-1">Unlock Fastest Delivery & Hire Services</h3>
                   <p className="text-xs text-gray-500 font-medium max-w-md mt-0.5">
                     Get Fastest Delivery, EMI options, and access to Hire Designer, Contractor & Architect.
                   </p>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 shrink-0">
+              <div className="flex flex-col gap-2 w-full md:w-auto shrink-0">
                 <button
                   onClick={() => setIsB2CModalOpen(true)}
-                  className="px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0"
+                  className="w-full md:w-auto px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0"
                 >
                   <FiZap className="w-4 h-4" /> Upgrade to Pro Plan 👑
                 </button>
@@ -2880,8 +2884,8 @@ const Profile = () => {
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="px-4 py-2 bg-gray-50 rounded-xl border border-dashed border-[#189D91]/30 font-black text-slate-800 tracking-widest text-sm">
+            <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+              <div className="flex-1 md:flex-none text-center px-4 py-2 bg-gray-50 rounded-xl border border-dashed border-[#189D91]/30 font-black text-slate-800 tracking-widest text-sm">
                 {user.referralCode || 'PENDING'}
               </div>
               <button

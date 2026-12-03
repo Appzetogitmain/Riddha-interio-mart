@@ -43,7 +43,7 @@ const JourneyCheckpoint = ({ status }) => {
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
-          className="fixed bottom-24 md:bottom-6 right-4 z-50 max-w-xs bg-white rounded-2xl shadow-2xl border border-gray-100 p-4"
+          className="fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 z-50 max-w-xs bg-white rounded-2xl shadow-2xl border border-gray-100 p-4"
         >
           <button
             onClick={() => setMilestone(null)}

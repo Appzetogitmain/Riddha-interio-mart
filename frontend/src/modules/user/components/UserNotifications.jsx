@@ -43,7 +43,7 @@ const UserNotifications = ({ token }) => {
           initial={{ opacity: 0, y: 50, scale: 0.9, x: '-50%' }}
           animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
           exit={{ opacity: 0, y: 20, scale: 0.9, x: '-50%' }}
-          className="fixed bottom-24 left-1/2 z-[9999] w-[90%] max-w-md bg-white rounded-3xl shadow-2xl border border-soft-oatmeal p-6 flex items-start gap-4 overflow-hidden"
+          className="fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] left-1/2 z-[9999] w-[90%] max-w-md bg-white rounded-3xl shadow-2xl border border-soft-oatmeal p-6 flex items-start gap-4 overflow-hidden"
         >
           {/* Status Bar */}
           <div className="absolute top-0 left-0 w-full h-1.5 bg-[#189D91]" />

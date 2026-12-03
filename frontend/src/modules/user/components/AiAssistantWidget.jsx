@@ -902,10 +902,18 @@ const AiAssistantWidget = () => {
   };
 
   const headerInfo = getHeaderInfo();
+  const userPath = location.pathname.toLowerCase();
+  const hasTallStickyFooter = ['/cart', '/checkout', '/payment'].some(r => userPath.includes(r));
 
   return (
     <>
-      <div className={`fixed right-3 sm:right-6 z-[99999] print:hidden ${roleContext === 'user' ? 'bottom-[152px] sm:bottom-36 md:bottom-24' : 'bottom-6 md:bottom-6'}`}>
+      <div className={`fixed right-3 sm:right-6 z-[99999] print:hidden ${
+        roleContext === 'user'
+          ? (hasTallStickyFooter
+              ? 'bottom-[calc(170px+env(safe-area-inset-bottom,0px))] md:bottom-24'
+              : 'bottom-[calc(140px+env(safe-area-inset-bottom,0px))] md:bottom-24')
+          : 'bottom-6 md:bottom-6'
+      }`}>
         
         {/* ── Animated Mascot Trigger Button ── */}
         <motion.div
@@ -916,14 +924,14 @@ const AiAssistantWidget = () => {
           <button
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Ask Tejas"
-            className={`w-15 h-15 sm:w-18 sm:h-18 rounded-full flex items-center justify-center shadow-2xl transition-all focus:outline-none overflow-hidden ${
+            className={`w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center shadow-2xl transition-all focus:outline-none overflow-hidden ${
               isOpen ? 'bg-[#189D91] text-white ring-4 ring-[#189D91]/20' : 'bg-white p-1 hover:shadow-[0_20px_35px_rgba(24,157,145,0.25)] border-2 border-teal-100'
             }`}
           >
             <AnimatePresence mode="wait">
               {isOpen ? (
                 <motion.div key="close" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}>
-                  <FiX size={32} />
+                  <FiX size={26} />
                 </motion.div>
               ) : (
                 <motion.img
@@ -957,7 +965,7 @@ const AiAssistantWidget = () => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.95 }}
               transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className={`absolute bottom-[86px] right-0 w-[350px] sm:w-[400px] max-w-[calc(100vw-1.5rem)] h-[520px] ${roleContext === 'user' ? 'max-h-[calc(100dvh-254px)] sm:max-h-[calc(100dvh-220px)] md:max-h-[calc(100dvh-200px)]' : 'max-h-[calc(100dvh-120px)]'} bg-white rounded-3xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden`}
+              className={`absolute bottom-[60px] sm:bottom-[72px] md:bottom-[78px] right-0 w-[350px] sm:w-[400px] max-w-[calc(100vw-1.5rem)] h-[520px] ${roleContext === 'user' ? 'max-h-[calc(100dvh-230px)] sm:max-h-[calc(100dvh-220px)] md:max-h-[calc(100dvh-200px)]' : 'max-h-[calc(100dvh-120px)]'} bg-white rounded-3xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden`}
             >
               {/* Header with Avatar & Audio Controls */}
               <div className="bg-gradient-to-r from-[#0E544D] via-[#189D91] to-[#127F75] text-white px-4 py-3.5 flex items-center justify-between border-b border-white/10 shadow-md">

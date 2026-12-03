@@ -34,10 +34,10 @@ const WishlistButton = ({ product }) => {
     <button
       onClick={toggle}
       aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-      className="absolute top-3 right-3 md:top-4 md:right-4 z-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white/80 backdrop-blur-md shadow-md flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90"
+      className="absolute top-2 right-2 sm:top-3 sm:right-3 md:top-4 md:right-4 z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 rounded-full bg-white/80 backdrop-blur-md shadow-md flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90"
     >
       <FiHeart
-        className={`w-4 h-4 md:w-[18px] md:h-[18px] transition-colors duration-300 ${wishlisted ? 'text-red-500 fill-red-500' : 'text-gray-500'}`}
+        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-[18px] md:h-[18px] transition-colors duration-300 ${wishlisted ? 'text-red-500 fill-red-500' : 'text-gray-500'}`}
         fill={wishlisted ? 'currentColor' : 'none'}
       />
     </button>
@@ -147,10 +147,10 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
 
 
         {/* Top Choice / Trending badges (left cluster) */}
-        <div className="absolute top-2 left-2 md:top-4 md:left-4 flex flex-row flex-wrap items-center gap-1 z-10 max-w-[calc(100%-4rem)]">
+        <div className="absolute top-2 left-2 md:top-4 md:left-4 flex flex-row flex-wrap items-center gap-1 z-10 max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)] md:max-w-[calc(100%-4rem)]">
           <ProductBadge badge={display.badge} />
           {!isList && !isCompact && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <span className="bg-[#E6F6F4] text-[#189D91] text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 md:px-2 rounded-md uppercase tracking-wide shadow-sm whitespace-nowrap">
                 Top Choice
               </span>
@@ -164,9 +164,9 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
 
       </Link>
 
-      <div className={`flex-1 min-w-0 p-3 flex flex-col justify-between ${isList ? 'space-y-2 md:space-y-2.5' : 'space-y-1'}`}>
+      <div className={`flex-1 min-w-0 p-2 sm:p-3 flex flex-col justify-between ${isList ? 'space-y-2 md:space-y-2.5' : 'space-y-1'}`}>
         <Link to={`/products/${productId}`} className="space-y-0 md:space-y-1 block hover:opacity-80 transition-opacity">
-          <h3 className={`text-[13px] md:text-base font-display font-semibold text-black leading-tight line-clamp-1`}>
+          <h3 className={`text-[12px] sm:text-[13px] md:text-base font-display font-semibold text-black leading-tight line-clamp-1`}>
             {product.name}
           </h3>
           <h4 className="text-[9px] md:text-xs font-medium text-gray-400">
@@ -183,7 +183,7 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
         <div className="flex items-center justify-between gap-2 md:gap-4 min-w-0 mt-auto">
           <Link to={`/products/${productId}`} className="min-w-0 flex-1 flex flex-col hover:opacity-80 transition-opacity">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className={`text-[16px] md:text-lg font-black tracking-tight whitespace-nowrap ${isList ? 'text-[#B71C1C]' : 'text-black'}`}>
+              <span className={`text-[14px] sm:text-[16px] md:text-lg font-black tracking-tight whitespace-nowrap ${isList ? 'text-[#B71C1C]' : 'text-black'}`}>
                 ₹{displayPriceString}
                 {isList && <span className="ml-1 text-[9px] md:text-[11px] text-gray-400 font-medium">incl. GST</span>}
               </span>
@@ -256,13 +256,13 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
               size="sm"
               label="Bulk quote"
               fullWidth
-              className={`!rounded-xl !border-[#189D91] !text-[#189D91] hover:!bg-[#189D91]/10 text-[11px] md:text-[13px] !py-2 whitespace-nowrap`}
+              className={`!rounded-xl !border-[#189D91] !text-[#189D91] hover:!bg-[#189D91]/10 text-[10px] sm:text-[11px] md:text-[13px] !py-1.5 sm:!py-2 whitespace-nowrap`}
             />
 
             {quantity === 0 ? (
               <button
                 onClick={(e) => { e.preventDefault(); addToCart(product); }}
-                className={`w-full flex items-center justify-center gap-1.5 bg-[#189D91] hover:bg-[#14847a] text-white px-3 py-2 rounded-xl text-[11px] md:text-[13px] font-bold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap`}
+                className={`w-full flex items-center justify-center gap-1.5 bg-[#189D91] hover:bg-[#14847a] text-white px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-[11px] md:text-[13px] font-bold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap`}
               >
                 <FiShoppingCart className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
                 Add to Cart

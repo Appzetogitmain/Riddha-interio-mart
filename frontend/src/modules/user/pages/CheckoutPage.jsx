@@ -318,7 +318,7 @@ const CheckoutPage = () => {
       )}
 
       {/* ── Mobile sticky bottom bar ── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]">
         {/* Price row */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-50">
           <div className="flex items-center gap-3 text-[12px] text-gray-500">

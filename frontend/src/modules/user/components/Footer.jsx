@@ -35,7 +35,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="block bg-[#0B192C] text-slate-300 pt-9 pb-28 md:pb-6 border-t border-white/10 shadow-2xl relative overflow-hidden">
+    <footer className="block bg-[#0B192C] text-slate-300 pt-9 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-6 border-t border-white/10 shadow-2xl relative overflow-hidden">
       {/* Background Accent Glows */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-[#189D91]/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-400/5 rounded-full blur-3xl pointer-events-none" />

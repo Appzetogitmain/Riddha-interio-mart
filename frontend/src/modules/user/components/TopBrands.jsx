@@ -34,7 +34,8 @@ const TopBrands = ({ title }) => {
       const el = scrollRef.current;
       if (!el) return;
       const card = el.querySelector('[data-brand-card]');
-      const amount = card ? card.offsetWidth + 16 : el.clientWidth * 0.4;
+      const gap = parseFloat(window.getComputedStyle(el).columnGap) || 12;
+      const amount = card ? card.offsetWidth + gap : el.clientWidth * 0.5;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
       if (atEnd) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
@@ -129,27 +130,27 @@ const TopBrands = ({ title }) => {
               key={brand._id}
               data-brand-card
               to={`/brand/${brand.slug || brand.name.toLowerCase().replace(/\s+/g, '-')}`}
-              className="group/brand shrink-0 snap-start basis-[78%] sm:basis-[calc(50%-8px)] lg:basis-[calc(33.333%-14px)] xl:basis-[calc(25%-15px)] rounded-3xl bg-white p-2.5 flex flex-col shadow-[0_8px_24px_rgba(15,118,110,0.08)] border border-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(15,118,110,0.16)]"
+              className="group/brand shrink-0 snap-start basis-[calc((100%-12px)/2)] sm:basis-[calc(50%-8px)] lg:basis-[calc(33.333%-14px)] xl:basis-[calc(25%-15px)] rounded-2xl sm:rounded-3xl bg-white p-1.5 sm:p-2.5 flex flex-col shadow-[0_8px_24px_rgba(15,118,110,0.08)] border border-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(15,118,110,0.16)]"
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-slate-100">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-100">
                 <ProductImage
                   src={brand.logo}
                   alt={brand.name}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover/brand:scale-105"
                 />
-                <span className="absolute top-3 left-3 max-w-[85%] truncate rounded-full bg-black/45 backdrop-blur-sm px-3 py-1 text-[10px] md:text-[11px] font-semibold uppercase tracking-wide text-white">
+                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 max-w-[85%] truncate rounded-full bg-black/45 backdrop-blur-sm px-2 py-0.5 sm:px-3 sm:py-1 text-[8px] sm:text-[10px] md:text-[11px] font-semibold uppercase tracking-wide text-white">
                   {brand.categories?.[0]?.name || 'Brand'}
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 px-2 pt-3 pb-1.5">
+              <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-2 pt-2 sm:pt-3 pb-1 sm:pb-1.5">
                 <span className="self-stretch w-0.5 rounded-full bg-[#0F766E]" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg md:text-xl font-display font-semibold text-slate-900 leading-tight line-clamp-1">{brand.name}</p>
-                  <p className="text-xs md:text-sm text-slate-500 line-clamp-1 mt-0.5">{brand.offer || 'Premium collection'}</p>
+                  <p className="text-sm sm:text-lg md:text-xl font-display font-semibold text-slate-900 leading-tight line-clamp-1">{brand.name}</p>
+                  <p className="text-[10px] sm:text-xs md:text-sm text-slate-500 line-clamp-1 mt-0.5">{brand.offer || 'Premium collection'}</p>
                 </div>
-                <span className="shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-full bg-[#DDF3EE] text-[#0F766E] flex items-center justify-center transition-colors group-hover/brand:bg-[#0F766E] group-hover/brand:text-white">
-                  <FiArrowRight size={18} />
+                <span className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#DDF3EE] text-[#0F766E] flex items-center justify-center transition-colors group-hover/brand:bg-[#0F766E] group-hover/brand:text-white">
+                  <FiArrowRight className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" />
                 </span>
               </div>
             </Link>

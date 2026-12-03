@@ -1014,7 +1014,7 @@ const ProductDetailsPage = () => {
       <BundleSuggestionsRow productId={product._id || product.id} />
 
       {/* ── Fixed action bar (all screens) ── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]">
       <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-3 pb-5 md:pb-3 flex gap-3 md:justify-start">
         {isOutOfStock ? (
           <button

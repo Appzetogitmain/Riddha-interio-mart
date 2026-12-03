@@ -400,7 +400,7 @@ const CartPage = () => {
         </div>
 
         {/* Mobile Sticky Footer */}
-        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg px-5 py-4 pb-6 z-40 border-t border-gray-100 shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">
+        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg px-5 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-40 border-t border-gray-100 shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">
           <button
             onClick={handleAction}
             className="w-full bg-[#189D91] hover:bg-[#14847a] text-white py-[18px] rounded-full font-bold text-[17px] shadow-sm transition-all active:scale-[0.98]"

@@ -34,7 +34,8 @@ const RecommendationFeed = () => {
     const el = carouselRef.current;
     if (!el) return;
     const card = el.querySelector('[data-rec-card]');
-    const amount = card ? card.offsetWidth + 24 : el.clientWidth * 0.8;
+    const gap = parseFloat(window.getComputedStyle(el).columnGap) || 12;
+    const amount = card ? card.offsetWidth + gap : el.clientWidth * 0.5;
     const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
     if (dir > 0 && atEnd) el.scrollTo({ left: 0, behavior: 'smooth' });
     else if (dir < 0 && el.scrollLeft <= 4) el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
@@ -160,9 +161,9 @@ const RecommendationFeed = () => {
 
         {/* Product Cards — single-row auto-sliding carousel */}
         {loading ? (
-          <div className="flex gap-6 overflow-x-hidden">
+          <div className="flex gap-3 sm:gap-6 overflow-x-hidden">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-80 bg-gray-100 rounded-2xl animate-pulse shrink-0 w-[85%] sm:w-[45%] lg:w-[23%]" />
+              <div key={i} className="h-64 sm:h-80 bg-gray-100 rounded-2xl animate-pulse shrink-0 w-[calc(50%-6px)] sm:w-[45%] lg:w-[23%]" />
             ))}
           </div>
         ) : recommendations.length === 0 ? (
@@ -179,29 +180,30 @@ const RecommendationFeed = () => {
             type="button"
             aria-label="Previous"
             onClick={() => manualScroll(-1)}
-            className="absolute left-1 sm:-left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 shadow-lg flex items-center justify-center text-gray-800 hover:bg-[#189D91] hover:text-white transition-all active:scale-95"
+            className="absolute left-0 sm:-left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-gray-200 shadow-lg flex items-center justify-center text-gray-800 hover:bg-[#189D91] hover:text-white transition-all active:scale-95"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
           <button
             type="button"
             aria-label="Next"
             onClick={() => manualScroll(1)}
-            className="absolute right-1 sm:-right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 shadow-lg flex items-center justify-center text-gray-800 hover:bg-[#189D91] hover:text-white transition-all active:scale-95"
+            className="absolute right-0 sm:-right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-gray-200 shadow-lg flex items-center justify-center text-gray-800 hover:bg-[#189D91] hover:text-white transition-all active:scale-95"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
           <div
             ref={carouselRef}
             onTouchStart={() => { pausedUntil.current = Date.now() + 8000; }}
             onWheel={() => { pausedUntil.current = Date.now() + 8000; }}
-            className="flex gap-6 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2"
+            className="flex gap-3 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2"
           >
             {recommendations.map(item => (
-              <div key={item.id || item._id} data-rec-card className="shrink-0 snap-start w-[85%] sm:w-[45%] lg:w-[23%] flex">
+              <div key={item.id || item._id} data-rec-card className="shrink-0 snap-start w-[calc(50%-6px)] sm:w-[45%] lg:w-[23%] flex">
                 <RecommendationCard
                   item={item}
                   onExplain={handleExplain}
+                  compactMobile
                 />
               </div>
             ))}

@@ -383,7 +383,7 @@ const SubscriptionPlansPage = () => {
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-20 md:bottom-6 left-0 right-0 flex justify-center z-30 px-4">
+      <div className="fixed bottom-[calc(86px+env(safe-area-inset-bottom,0px))] md:bottom-6 left-0 right-0 flex justify-center z-30 px-4">
         <motion.button
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

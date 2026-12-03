@@ -39,7 +39,8 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
       const el = scrollRef.current;
       if (!el) return;
       const card = el.querySelector('[data-arrival-card]');
-      const amount = card ? card.offsetWidth + 16 : el.clientWidth * 0.5;
+      const gap = parseFloat(window.getComputedStyle(el).columnGap) || 12;
+      const amount = card ? card.offsetWidth + gap : el.clientWidth * 0.5;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
       if (atEnd) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
@@ -79,7 +80,7 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
       </button>
 
       {/* Fade edge on right */}
-      <div className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeColor} to-transparent z-10`} />
+      <div className={`hidden sm:block pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeColor} to-transparent z-10`} />
 
       <Motion.div
         ref={scrollRef}
@@ -105,7 +106,7 @@ const SectionGrid = ({ products, loading, containerVariants, autoSlide = false, 
                   hidden: { opacity: 0, y: 15 },
                   visible: { opacity: 1, y: 0 }
                 }}
-                className="flex-none w-[260px] md:w-[276px]"
+                className="flex-none w-[calc((100%-12px)/2)] md:w-[276px]"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <ProductCard product={product} />

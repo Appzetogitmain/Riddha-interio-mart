@@ -5,7 +5,8 @@ import ProductCard from '../components/ProductCard';
 import FilterPanel from '../components/FilterPanel';
 import AppliedFilters from '../components/AppliedFilters';
 import CategoryIconFilter from '../components/CategoryIconFilter';
-import { FiFilter, FiChevronDown, FiX, FiChevronRight } from 'react-icons/fi';
+import { FiFilter, FiX, FiChevronRight } from 'react-icons/fi';
+import SortDropdown from '../components/SortDropdown';
 import api from '../../../shared/utils/api';
 import CategoryBannerCarousel from '../components/CategoryBannerCarousel';
 import { useSponsoredAds } from '../components/useSponsoredAds';
@@ -256,7 +257,7 @@ const CategoriesPage = () => {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 gap-4 md:gap-8"
+        className="relative z-30 flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 gap-4 md:gap-8"
       >
         <div className="space-y-1">
           <h1 className="text-xl md:text-2xl font-display font-semibold tracking-tight">All Categories</h1>
@@ -265,31 +266,24 @@ const CategoriesPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-4 w-full md:w-auto">
+        <div className="flex items-center gap-3 md:gap-4 w-full md:w-auto">
           <motion.button
             whileTap={{ scale: 0.95 }}
             onClick={() => setIsSidebarOpen(true)}
-            className="md:hidden flex-1 flex items-center justify-center space-x-3 px-6 py-3.5 bg-soft-oatmeal/10 border border-soft-oatmeal/20 rounded-2xl text-deep-espresso font-bold"
+            className="md:hidden flex-1 min-w-0 flex items-center justify-center gap-2 px-4 py-3 bg-soft-oatmeal/10 border border-soft-oatmeal/20 rounded-2xl text-deep-espresso text-xs sm:text-sm font-bold"
           >
-            <FiFilter className="h-5 w-5" />
+            <FiFilter className="h-4 w-4 shrink-0" />
             <span>Filters</span>
           </motion.button>
 
-          <div className="hidden md:flex items-center space-x-3 text-[11px] font-semibold text-deep-espresso/40 mr-4">
+          <div className="hidden md:flex items-center space-x-3 text-[11px] font-semibold text-deep-espresso/40 mr-1">
             <span>Sort by:</span>
           </div>
-          <div className="relative group flex-1 md:flex-none">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="appearance-none w-full md:w-64 px-6 py-3.5 bg-white border border-soft-oatmeal rounded-2xl focus:outline-none focus:ring-4 focus:ring-warm-sand/10 cursor-pointer pr-12 text-sm font-semibold text-deep-espresso transition-all"
-            >
-              <option value="featured">Featured Recommendations</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
-            </select>
-            <FiChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400" />
-          </div>
+          <SortDropdown
+            value={sortBy}
+            onChange={setSortBy}
+            className="flex-1 md:flex-none"
+          />
         </div>
       </motion.div>
 

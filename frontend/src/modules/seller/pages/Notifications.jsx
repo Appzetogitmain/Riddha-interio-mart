@@ -17,12 +17,22 @@ import {
   Inbox
 } from 'lucide-react';
 import { isSoundEnabled, setSoundEnabled } from '../../../shared/utils/notificationSound';
-import { useNotification } from '../../user/data/NotificationContext';
+import { useSeller } from '../data/SellerContext';
+import useSellerNotificationFeed from '../hooks/useSellerNotificationFeed';
 import { formatDistanceToNow } from 'date-fns';
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useNotification();
+  const { seller } = useSeller();
+  const storedSeller = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('riddha_seller') || 'null');
+    } catch {
+      return null;
+    }
+  })();
+  const sellerToken = (seller || storedSeller)?.token || null;
+  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useSellerNotificationFeed(sellerToken, { limit: 100 });
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedNotification, setSelectedNotification] = useState(null);
   const [sound, setSound] = useState(() => isSoundEnabled());

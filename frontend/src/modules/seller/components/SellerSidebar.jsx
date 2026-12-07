@@ -29,10 +29,15 @@ import { useSeller } from "../data/SellerContext";
 import api from "../../../shared/utils/api";
 import logo from "../../../assets/transparent_logo.png";
 import { OFFER_TYPES } from "../../../shared/constants/offerTypes";
+import {
+  DEFAULT_FEATURE_VISIBILITY,
+  mergeFeatureVisibility,
+  isFeatureEnabledForRole,
+} from "../../../shared/constants/featureVisibility";
 
 const menuItems = [
   { path: "/seller/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { path: "/seller/content-generator", icon: Sparkles, label: "AI Copywriter Studio" },
+  { path: "/seller/content-generator", icon: Sparkles, label: "AI Copywriter Studio", featureId: "content-generator" },
   {
     label: "Products",
     icon: Package,
@@ -40,7 +45,7 @@ const menuItems = [
     children: [
       { path: "/seller/my-products", label: "All Products" },
       { path: "/seller/add-product", label: "Add New Product" },
-      { path: "/seller/content-generator", label: "AI Content Generator" },
+      { path: "/seller/content-generator", label: "AI Content Generator", featureId: "content-generator" },
       { path: "/seller/bulk-upload", label: "Bulk Upload" },
       { path: "/seller/catalog", label: "Browse Catalog" },
     ],
@@ -70,7 +75,7 @@ const menuItems = [
     path: "/seller/marketing",
     children: [
       { path: "/seller/marketing", label: "Marketing Overview" },
-      { path: "/seller/content-generator", label: "AI Copywriting Studio" },
+      { path: "/seller/content-generator", label: "AI Copywriting Studio", featureId: "content-generator" },
       { path: "/seller/advertisement-plans", label: "Advertisement Plans" },
       { path: "/seller/my-advertisements", label: "My Advertisements" },
       { path: "/seller/category-banner-ads", label: "Category Banner Ads" },
@@ -96,6 +101,32 @@ const SellerSidebar = ({ isOpen, onClose }) => {
   const location = useLocation();
   const [openMenus, setOpenMenus] = React.useState({});
   const [pendingOrdersCount, setPendingOrdersCount] = React.useState(0);
+  const [featureVisibility, setFeatureVisibility] = React.useState(DEFAULT_FEATURE_VISIBILITY);
+
+  React.useEffect(() => {
+    api.get("/settings")
+      .then(({ data }) => {
+        if (data?.success && data?.data?.featureVisibility) {
+          setFeatureVisibility(mergeFeatureVisibility(data.data.featureVisibility));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const visibleMenuItems = React.useMemo(() => {
+    return menuItems
+      .filter((item) => !item.featureId || isFeatureEnabledForRole(featureVisibility, item.featureId, "seller"))
+      .map((item) =>
+        item.children
+          ? {
+              ...item,
+              children: item.children.filter(
+                (child) => !child.featureId || isFeatureEnabledForRole(featureVisibility, child.featureId, "seller")
+              ),
+            }
+          : item
+      );
+  }, [featureVisibility]);
 
   React.useEffect(() => {
     const activeMenu = menuItems.find((item) =>
@@ -191,7 +222,7 @@ const SellerSidebar = ({ isOpen, onClose }) => {
 
         {/* Navigation */}
         <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto custom-scrollbar">
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const hasChildren = !!item.children;
             const isMenuOpen = openMenus[item.label];
             const isActive =

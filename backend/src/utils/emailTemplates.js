@@ -119,18 +119,20 @@ exports.getOtpTemplate = (otp) =>
   `,
   );
 
-exports.getWelcomeTemplate = (fullName) =>
-  getBaseTemplate(
-    "Welcome to Riddha Mart!",
+exports.getWelcomeTemplate = (fullName) => {
+  const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
+  return getBaseTemplate(
+    "Welcome to Riddha Interior Mart!",
     `
-  <h2>Welcome aboard, ${fullName}!</h2>
-  <p>We are absolutely thrilled to welcome you to <strong>Riddha Interior Mart</strong>, your ultimate destination for premium quality tiles, marbles, and designer sanitaryware.</p>
-  <p>Your account is officially active. You can now browse our catalog, save your favorite pieces, and manage checkouts with state-wise GST split breakdowns.</p>
+  <h2>Welcome to Riddha Interior Mart, ${fullName || "Valued Customer"}!</h2>
+  <p>Thank you for joining <strong>Riddha Interior Mart</strong> — your trusted destination for premium tiles, marbles, sanitaryware, paints, and interior supplies.</p>
+  <p>Your account is now active. You can browse our complete catalog, save your favorite items, request custom quotes, and place orders with transparent GST breakdowns.</p>
   <div style="text-align: center;">
-    <a href="http://localhost:5173" class="btn">Explore the Catalog</a>
+    <a href="${frontendUrl}/shop" class="btn">View Catalog</a>
   </div>
   `,
   );
+};
 
 exports.getPasswordResetTemplate = (resetUrl) =>
   getBaseTemplate(
@@ -223,7 +225,7 @@ exports.getSellerWelcomeTemplate = ({ fullName, shopName, email, portalUrl }) =>
     <img src="cid:userwelcome" alt="Welcome to Riddha Interior Mart" style="width: 100%; max-width: 560px; height: auto; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: block; margin: 0 auto;" />
   </div>
 
-  <h2 style="color: #1a202c; font-size: 22px; font-weight: 800; margin-top: 10px; margin-bottom: 6px;">Welcome aboard, ${fullName || 'Partner'}! 🎉</h2>
+  <h2 style="color: #1a202c; font-size: 22px; font-weight: 800; margin-top: 10px; margin-bottom: 6px;">Welcome to Riddha Interior Mart, ${fullName || 'Partner'}!</h2>
   <p style="color: #4a5568; font-size: 15px; margin-top: 0; line-height: 1.6;">
     Congratulations on successfully onboarding <strong>${shopName || 'your store'}</strong> with <strong>Riddha Interior Mart</strong> — India's largest B2B and consumer marketplace for premium interior and construction supplies!
   </p>
@@ -246,7 +248,7 @@ exports.getSellerWelcomeTemplate = ({ fullName, shopName, email, portalUrl }) =>
   </div>
 
   <div style="text-align: center; margin: 30px 0 20px 0;">
-    <a href="${portalUrl || 'http://localhost:3000/seller/login'}" class="btn" style="background: linear-gradient(135deg, #189D91 0%, #115e59 100%); color: #ffffff !important; padding: 14px 32px; font-size: 15px; font-weight: 700; border-radius: 8px; text-decoration: none; display: inline-block; box-shadow: 0 4px 14px rgba(24, 157, 145, 0.35);">
+    <a href="${portalUrl || `${(process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '')}/seller/login`}" class="btn" style="background: linear-gradient(135deg, #189D91 0%, #115e59 100%); color: #ffffff !important; padding: 14px 32px; font-size: 15px; font-weight: 700; border-radius: 8px; text-decoration: none; display: inline-block; box-shadow: 0 4px 14px rgba(24, 157, 145, 0.35);">
       Access Seller Dashboard →
     </a>
   </div>

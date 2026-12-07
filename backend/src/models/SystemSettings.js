@@ -141,6 +141,24 @@ const SystemSettingsSchema = new mongoose.Schema({
     // Cap on how many sellers one RFQ fans out to in competitive mode.
     maxSellersPerRFQ: { type: Number, default: 5 },
     competitiveQuotingEnabled: { type: Boolean, default: true }
+  },
+
+  // Admin-configurable role-based feature visibility (seller vs enterpriser vs customer)
+  // Applied alongside existing subscription/role conditions on each portal.
+  featureVisibility: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {
+      'content-generator':   { seller: true,  enterpriser: false, customer: false },
+      'orders-track':        { seller: false, enterpriser: true,  customer: false },
+      'quotation-generator': { seller: false, enterpriser: true,  customer: false },
+      'boq-generator':       { seller: false, enterpriser: true,  customer: false },
+      'cost-estimator':      { seller: false, enterpriser: true,  customer: false },
+      'projects':            { seller: false, enterpriser: true,  customer: false },
+      'client-brief':        { seller: false, enterpriser: true,  customer: false },
+      'ai-room-visualizer':  { seller: false, enterpriser: true,  customer: false },
+      'ai-mood-board':       { seller: false, enterpriser: true,  customer: false },
+      'designer-quiz':       { seller: false, enterpriser: true,  customer: false }
+    }
   }
 });
 

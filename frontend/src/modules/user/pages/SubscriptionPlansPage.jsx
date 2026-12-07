@@ -88,6 +88,7 @@ const SubscriptionPlansPage = () => {
   const daysRemaining = isB2CActive
     ? Math.max(0, Math.ceil((new Date(user.b2cSubscription.endDate) - new Date()) / (1000 * 60 * 60 * 24)))
     : 0;
+  const currentPlanId = isB2CActive ? user?.b2cSubscription?.planId : null;
 
   useEffect(() => {
     api.get('/b2c-subscription/plans')
@@ -126,9 +127,9 @@ const SubscriptionPlansPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-50 via-amber-50/50 to-white pb-24">
+    <div className="min-h-screen bg-gradient-to-b from-[#E6F6F5]/60 via-slate-50 to-white pb-24">
       {/* Hero Header */}
-      <div className="relative bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400 text-white overflow-hidden">
+      <div className="relative bg-gradient-to-r from-[#189D91] via-[#2F7FA0] to-[#4F5DAA] text-white overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full -translate-y-1/2 translate-x-1/2" />
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-white rounded-full translate-y-1/2 -translate-x-1/2" />
@@ -143,12 +144,12 @@ const SubscriptionPlansPage = () => {
           </button>
 
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 text-white text-xs font-black uppercase tracking-wider mb-4 backdrop-blur-sm">
-            <LuCrown className="w-4 h-4" />
+            <LuCrown className="w-4 h-4 text-[#FFC93C]" />
             B2C UPGRADE TO PRO PLAN
-            <span className="bg-white text-orange-600 text-[9px] font-black px-2 py-0.5 rounded-full ml-1">UPGRADE AVAILABLE</span>
+            <span className="bg-white text-[#189D91] text-[9px] font-black px-2 py-0.5 rounded-full ml-1">UPGRADE AVAILABLE</span>
           </div>
 
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-white drop-shadow mb-3">
+          <h1 className="text-3xl md:text-4xl font-sans font-black tracking-tight text-white drop-shadow mb-3">
             Upgrade to Pro Plan for B2C users
           </h1>
           <p className="text-white/90 font-medium text-sm md:text-base max-w-xl">
@@ -182,104 +183,130 @@ const SubscriptionPlansPage = () => {
       </div>
 
       {/* Plans Grid */}
-      <div className="max-w-5xl mx-auto px-4 md:px-8 -mt-8 relative z-10">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 -mt-8 relative z-10">
         {loading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-500" />
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#189D91]" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
             {plans.map((plan, idx) => (
               <motion.div
                 key={plan.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.1 }}
-                className={`relative bg-white rounded-3xl shadow-xl border-2 overflow-hidden flex flex-col ${
-                  plan.popular ? 'border-amber-400 ring-2 ring-amber-400/30' :
-                  plan.bestValue ? 'border-purple-400 ring-2 ring-purple-400/30' :
+                className={`relative bg-white rounded-2xl shadow-lg border-2 overflow-hidden flex flex-col ${
+                  plan.popular ? 'border-[#E6398B] ring-2 ring-[#E6398B]/20' :
+                  plan.bestValue ? 'border-[#4F5DAA] ring-2 ring-[#4F5DAA]/20' :
                   'border-gray-200'
                 }`}
               >
-                {/* Top badge */}
-                {plan.popular && (
-                  <div className="bg-amber-500 text-white text-center text-[10px] font-black uppercase tracking-wider py-1.5">
-                    🔥 Most Popular
-                  </div>
-                )}
-                {plan.bestValue && (
-                  <div className="bg-purple-600 text-white text-center text-[10px] font-black uppercase tracking-wider py-1.5">
-                    👑 Best Value — Save 50%+
-                  </div>
-                )}
-
                 {/* Plan color bar */}
-                <div className={`h-2 bg-gradient-to-r ${plan.color}`} />
+                <div className={`h-1.5 ${
+                  plan.popular ? 'bg-[#E6398B]' :
+                  plan.bestValue ? 'bg-[#4F5DAA]' :
+                  'bg-[#189D91]'
+                }`} />
 
-                <div className="p-5 flex flex-col flex-1">
+                <div className="p-4 flex flex-col flex-1">
+                  {/* Top badge */}
+                  <div className="h-5 flex items-center justify-center mb-1.5">
+                    {plan.popular ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E6398B]/10 text-[#E6398B] text-[10px] font-black uppercase tracking-wider">
+                        🔥 Most Popular
+                      </span>
+                    ) : plan.bestValue ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#4F5DAA]/10 text-[#4F5DAA] text-[10px] font-black uppercase tracking-wider">
+                        👑 Best Value — Save 50%+
+                      </span>
+                    ) : null}
+                  </div>
+
                   {/* Header */}
-                  <div className="text-center mb-4 pb-4 border-b border-gray-100">
-                    <span className="text-4xl block mb-2">{plan.emoji}</span>
-                    <h2 className="text-xl font-black text-gray-900">{plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}</h2>
-                    <p className="text-xs text-gray-400 font-semibold mt-0.5">{plan.billingCycle}</p>
-                    <div className="mt-3">
-                      <span className="text-3xl font-black text-gray-900">{plan.displayPrice}</span>
-                      <span className="text-xs text-gray-400 block mt-0.5">{plan.subText}</span>
+                  <div className="text-center mb-3 pb-3 border-b border-gray-100">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <span className="text-2xl">{plan.emoji}</span>
+                      <h2 className="text-lg font-sans font-black text-gray-900">{plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}</h2>
+                    </div>
+                    <p className="text-[11px] text-gray-400 font-semibold">{plan.billingCycle}</p>
+                    <div className="mt-2">
+                      <span className="text-2xl font-black text-gray-900">{plan.displayPrice}</span>
+                      <span className="text-[11px] text-gray-500 block mt-0.5 line-clamp-2 min-h-[2rem]">{plan.subText}</span>
                     </div>
 
                     {/* EMI Badge */}
                     {plan.emiAvailable && (
-                      <div className="mt-3 inline-flex items-center gap-1.5 bg-green-50 text-green-700 border border-green-200 rounded-full px-3 py-1 text-[11px] font-black">
-                        <FiCreditCard className="w-3.5 h-3.5" />
-                        EMI up to {plan.emiMonths} months
+                      <div className="mt-2 inline-flex items-center gap-1 bg-green-50 text-green-700 border border-green-200 rounded-full px-2.5 py-0.5 text-[10px] font-black">
+                        <FiCreditCard className="w-3 h-3" />
+                        EMI up to {plan.emiMonths} mo
                       </div>
                     )}
                   </div>
 
-                  {/* Feature Unlock Grid */}
-                  <div className="grid grid-cols-2 gap-2 mb-4">
+                  {/* Feature Unlock Chips */}
+                  <div className="flex flex-wrap justify-center gap-1 mb-3">
                     {[
-                      { enabled: plan.fastestDelivery, icon: FiZap, label: 'Fastest Delivery', color: 'bg-orange-50 text-orange-700 border-orange-200' },
-                      { enabled: plan.emiAvailable, icon: FiCreditCard, label: 'EMI Options', color: 'bg-green-50 text-green-700 border-green-200' },
-                      { enabled: plan.hireDesigner, icon: LuPalette, label: 'Hire Designer', color: 'bg-pink-50 text-pink-700 border-pink-200' },
-                      { enabled: plan.hireContractor, icon: LuHammer, label: 'Hire Contractor', color: 'bg-blue-50 text-blue-700 border-blue-200' },
-                      { enabled: plan.hireArchitect, icon: LuBuilding2, label: 'Hire Architect', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+                      { enabled: plan.fastestDelivery, icon: FiZap, label: 'Fast', color: 'bg-orange-50 text-orange-700 border-orange-200' },
+                      { enabled: plan.emiAvailable, icon: FiCreditCard, label: 'EMI', color: 'bg-green-50 text-green-700 border-green-200' },
+                      { enabled: plan.hireDesigner, icon: LuPalette, label: 'Design', color: 'bg-pink-50 text-pink-700 border-pink-200' },
+                      { enabled: plan.hireContractor, icon: LuHammer, label: 'Build', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+                      { enabled: plan.hireArchitect, icon: LuBuilding2, label: 'Arch', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
                     ].map(({ enabled, icon: Icon, label, color }) => (
                       <div
                         key={label}
-                        className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold ${
                           enabled ? color : 'bg-gray-50 text-gray-300 border-gray-100'
                         }`}
                       >
-                        {enabled ? <Icon className="w-3.5 h-3.5 shrink-0" /> : <FiShield className="w-3.5 h-3.5 shrink-0 text-gray-200" />}
-                        <span className="truncate">{label}</span>
+                        {enabled ? <Icon className="w-3 h-3 shrink-0" /> : <FiShield className="w-3 h-3 shrink-0 text-gray-200" />}
+                        <span>{label}</span>
                       </div>
                     ))}
                   </div>
 
                   {/* Features */}
-                  <ul className="space-y-2 flex-1">
+                  <ul className="space-y-1.5 flex-1">
                     {plan.features.map((feat, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-gray-700 font-medium leading-snug">
-                        <FiCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <li key={i} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 font-medium leading-snug">
+                        <FiCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
 
                   {/* Subscribe Button */}
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => handleSelectPlan(plan.id)}
-                    className={`w-full mt-5 py-3.5 px-4 rounded-2xl font-black text-sm shadow-lg transition-all flex items-center justify-center gap-2 ${
-                      plan.popular ? 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-white shadow-amber-200' :
-                      plan.bestValue ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 text-white shadow-purple-200' :
-                      'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 text-white shadow-orange-200'
-                    }`}
-                  >
-                    <FiZap className="w-4 h-4" />
-                    Upgrade to {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}
-                  </motion.button>
+                  {(() => {
+                    const isCurrentPlan = currentPlanId === plan.id;
+                    return (
+                      <motion.button
+                        whileTap={isCurrentPlan ? undefined : { scale: 0.97 }}
+                        disabled={isCurrentPlan}
+                        onClick={() => !isCurrentPlan && handleSelectPlan(plan.id)}
+                        className={`w-full mt-4 py-2.5 px-3 rounded-xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          isCurrentPlan
+                            ? 'bg-gray-100 text-gray-500 cursor-not-allowed shadow-none'
+                            : plan.popular
+                              ? 'bg-[#E6398B] hover:bg-[#CC2B78] text-white shadow-pink-200'
+                              : plan.bestValue
+                                ? 'bg-[#4F5DAA] hover:bg-[#424E92] text-white shadow-indigo-200'
+                                : 'bg-[#189D91] hover:bg-[#148379] text-white shadow-teal-200'
+                        }`}
+                      >
+                        {isCurrentPlan ? (
+                          <>
+                            <FiCheck className="w-3.5 h-3.5 shrink-0" />
+                            Current Plan
+                          </>
+                        ) : (
+                          <>
+                            <FiZap className="w-3.5 h-3.5 shrink-0" />
+                            Upgrade to {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}
+                          </>
+                        )}
+                      </motion.button>
+                    );
+                  })()}
                 </div>
               </motion.div>
             ))}
@@ -290,10 +317,10 @@ const SubscriptionPlansPage = () => {
       {/* Hire Services Section */}
       <div className="max-w-5xl mx-auto px-4 md:px-8 mt-12">
         <div className="text-center mb-8">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-orange-100 text-orange-700 rounded-full text-xs font-black uppercase tracking-wider">
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#E6F6F5] text-[#189D91] rounded-full text-xs font-black uppercase tracking-wider">
             <LuSparkles className="w-3.5 h-3.5" /> Unlocked After Purchase
           </span>
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900 mt-3">What you get access to</h2>
+          <h2 className="text-2xl md:text-3xl font-sans font-black text-gray-900 mt-3">What you get access to</h2>
           <p className="text-gray-500 text-sm mt-1 font-medium">These services appear on your profile after subscribing</p>
         </div>
 
@@ -352,7 +379,7 @@ const SubscriptionPlansPage = () => {
 
       {/* FAQ Section */}
       <div className="max-w-3xl mx-auto px-4 md:px-8 mt-12">
-        <h2 className="text-2xl font-black text-gray-900 mb-6 text-center">Frequently Asked Questions</h2>
+        <h2 className="text-2xl font-sans font-black text-gray-900 mb-6 text-center">Frequently Asked Questions</h2>
         <div className="space-y-3">
           {FAQ.map((item, i) => (
             <div key={i} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -361,7 +388,7 @@ const SubscriptionPlansPage = () => {
                 className="w-full flex items-center justify-between px-5 py-4 text-left"
               >
                 <span className="text-sm font-bold text-gray-900">{item.q}</span>
-                {openFaq === i ? <FiChevronUp className="w-4 h-4 text-amber-500 shrink-0" /> : <FiChevronDown className="w-4 h-4 text-gray-400 shrink-0" />}
+                {openFaq === i ? <FiChevronUp className="w-4 h-4 text-[#189D91] shrink-0" /> : <FiChevronDown className="w-4 h-4 text-gray-400 shrink-0" />}
               </button>
               <AnimatePresence>
                 {openFaq === i && (
@@ -389,11 +416,11 @@ const SubscriptionPlansPage = () => {
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.5, type: 'spring', stiffness: 200 }}
           onClick={() => setModalOpen(true)}
-          className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 text-white font-black text-sm rounded-2xl shadow-2xl shadow-orange-300/40 hover:shadow-3xl hover:scale-105 active:scale-95 transition-all"
+          className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#189D91] via-[#2F7FA0] to-[#4F5DAA] text-white font-black text-sm rounded-2xl shadow-2xl shadow-[#189D91]/30 hover:shadow-3xl hover:scale-105 active:scale-95 transition-all"
         >
-          <LuCrown className="w-5 h-5 text-white" />
+          <LuCrown className="w-5 h-5 text-[#FFC93C]" />
           Upgrade to Pro Plan
-          <FiZap className="w-5 h-5 text-yellow-200" />
+          <FiZap className="w-5 h-5 text-white" />
         </motion.button>
       </div>
 

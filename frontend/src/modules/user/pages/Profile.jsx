@@ -21,6 +21,11 @@ import {
 import SubscriptionModal from '../components/SubscriptionModal';
 import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
 import api from '../../../shared/utils/api';
+import {
+  DEFAULT_FEATURE_VISIBILITY,
+  mergeFeatureVisibility,
+  isFeatureEnabledForRole
+} from '../../../shared/constants/featureVisibility';
 
 /* ── Standard Consumer Menu Items ── */
 const consumerMenuItems = [
@@ -297,6 +302,17 @@ const Profile = () => {
   const [savingBusiness, setSavingBusiness] = useState(false);
   const [recentOrders, setRecentOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [featureVisibility, setFeatureVisibility] = useState(DEFAULT_FEATURE_VISIBILITY);
+
+  useEffect(() => {
+    api.get('/settings')
+      .then(({ data }) => {
+        if (data?.success && data?.data?.featureVisibility) {
+          setFeatureVisibility(mergeFeatureVisibility(data.data.featureVisibility));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setWalletLoading(true);
@@ -480,6 +496,14 @@ const Profile = () => {
   const isB2CActive = !isEnterprise && user?.b2cSubscription?.status === 'active' && user?.b2cSubscription?.endDate && new Date(user.b2cSubscription.endDate) > new Date();
   const b2cDaysRemaining = isB2CActive ? Math.max(0, Math.ceil((new Date(user.b2cSubscription.endDate) - new Date()) / (1000 * 60 * 60 * 24))) : 0;
 
+  // Admin-configured role-based feature visibility (applied alongside existing subscription conditions)
+  const visibleEnterpriseTools = enterpriseAITools.filter((tool) =>
+    isFeatureEnabledForRole(featureVisibility, tool.id, 'enterpriser')
+  );
+  const visibleCustomerTools = enterpriseAITools.filter((tool) =>
+    isFeatureEnabledForRole(featureVisibility, tool.id, 'customer')
+  );
+
   /* ══════════════════════════════════════════════════════════════════
      ENTERPRISE B2B DASHBOARD VIEW — only shown when subscription is active
      ══════════════════════════════════════════════════════════════════ */
@@ -490,7 +514,7 @@ const Profile = () => {
         items: [
           { id: 'overview',   label: 'Dashboard Overview', icon: LuLayoutDashboard, badge: null },
           { id: 'business',   label: 'Business & GST Profile', icon: LuBuilding2, badge: user?.businessDetails?.isVerified ? 'VERIFIED' : null },
-          { id: 'ai-tools',   label: 'AI Pro Design Studio', icon: LuSparkles, badge: '10 TOOLS' },
+          { id: 'ai-tools',   label: 'AI Pro Design Studio', icon: LuSparkles, badge: `${visibleEnterpriseTools.length} TOOLS` },
         ]
       },
       {
@@ -521,8 +545,8 @@ const Profile = () => {
       <div className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12 text-slate-800">
         
         {/* Enterprise Top Banner / Identity Header */}
-        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] text-white border-b border-teal-900/40 px-4 py-5 sm:px-6 md:px-8 md:py-6 shadow-md">
-          <div className="max-w-[1700px] mx-auto lg:px-4 2xl:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] text-white border-b border-teal-900/40 px-4 py-5 sm:px-6 lg:px-8 md:py-6 shadow-md">
+          <div className="w-full flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             
             {/* Business & User Identity */}
             <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto min-w-0">
@@ -593,7 +617,7 @@ const Profile = () => {
         </div>
 
         {/* ── Dashboard Main Layout: Left Sidebar + Right Selected Panel ── */}
-        <div className="max-w-[1700px] mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-12 mt-4 sm:mt-6">
+        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* ═══════════════════════════════════════
@@ -827,7 +851,7 @@ const Profile = () => {
                             <LuSparkles size={14} />
                           </div>
                         </div>
-                        <h4 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900 tracking-tight">10 AI Tools</h4>
+                        <h4 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900 tracking-tight">{visibleEnterpriseTools.length} AI Tools</h4>
                         <button onClick={() => setActiveTab('ai-tools')} className="text-[11px] font-bold text-purple-600 hover:underline flex items-center gap-1 w-fit">
                           Launch Studio <LuArrowRight size={11} />
                         </button>
@@ -1178,12 +1202,12 @@ const Profile = () => {
                           onClick={() => setActiveTab('ai-tools')}
                           className="text-xs font-bold text-[#189D91] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
                         >
-                          View All 10 <LuArrowRight size={12} />
+                          View All {visibleEnterpriseTools.length} <LuArrowRight size={12} />
                         </button>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        {enterpriseAITools.slice(0, 6).map((tool) => {
+                        {visibleEnterpriseTools.slice(0, 6).map((tool) => {
                           const Icon = tool.icon;
                           return (
                             <Link
@@ -1456,7 +1480,7 @@ const Profile = () => {
                             <LuSparkles className="text-amber-500" /> Enterprise AI Studio Tools
                           </h3>
                           <p className="text-xs text-gray-500 font-medium">
-                            Complete suite of 10 intelligent tools for copywriting, costing, automated BOQ, live GPS delivery, and 3D visualizers.
+                            Complete suite of {visibleEnterpriseTools.length} intelligent tools for costing, automated BOQ, live GPS delivery, and 3D visualizers.
                           </p>
                         </div>
                         {!isProActive && (
@@ -1470,7 +1494,7 @@ const Profile = () => {
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {enterpriseAITools.map((tool) => {
+                        {visibleEnterpriseTools.map((tool) => {
                           const Icon = tool.icon;
                           return (
                             <div
@@ -2127,7 +2151,7 @@ const Profile = () => {
         </div>
 
         {/* Dashboard Main Layout */}
-        <div className="max-w-[1700px] mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-12 mt-4 sm:mt-6">
+        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* LEFT SIDEBAR */}
@@ -2365,6 +2389,37 @@ const Profile = () => {
                         <FiChevronRight size={14} className="text-gray-300 group-hover:text-amber-600" />
                       </Link>
                     </div>
+
+                    {visibleCustomerTools.length > 0 && (
+                      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200/80 shadow-sm space-y-4">
+                        <div className="min-w-0">
+                          <h3 className="text-sm sm:text-base font-sans font-extrabold text-slate-900">AI Studio Tools</h3>
+                          <p className="text-[11px] sm:text-xs text-gray-500 font-medium mt-0.5">Enabled AI tools included with your B2C Pro membership</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                          {visibleCustomerTools.map((tool) => {
+                            const Icon = tool.icon;
+                            return (
+                              <Link
+                                key={tool.id}
+                                to={tool.link}
+                                className="p-3.5 rounded-xl border border-gray-100 hover:border-orange-300/60 hover:bg-orange-50/20 transition-all flex items-start gap-3 group"
+                              >
+                                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${tool.accent} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
+                                  <Icon size={16} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate transition-colors">
+                                    {tool.title}
+                                  </p>
+                                  <p className="text-[10px] text-gray-400 line-clamp-1 mt-0.5">{tool.subtitle}</p>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </motion.div>
                 )}
 
@@ -2710,227 +2765,505 @@ const Profile = () => {
     ...consumerMenuItems,
   ];
 
+  const standardSidebarGroups = [
+    {
+      groupTitle: 'ACCOUNT',
+      items: [
+        { id: 'overview', label: 'Overview', icon: LuLayoutDashboard },
+        { id: 'profile', label: 'My Profile', icon: FiUser },
+        { id: 'design', label: 'My Design Profile', icon: FiCompass },
+      ]
+    },
+    {
+      groupTitle: 'SHOPPING & ORDERS',
+      items: [
+        { id: 'orders', label: 'Orders', icon: FiPackage, badge: recentOrders?.length ? `${recentOrders.length}` : null },
+        { id: 'wishlist', label: 'Wishlist', icon: FiHeart },
+        { id: 'addresses', label: 'Addresses', icon: FiMapPin, badge: addresses?.length ? `${addresses.length}` : null },
+      ]
+    },
+    {
+      groupTitle: 'WALLET & REWARDS',
+      items: [
+        { id: 'wallet', label: 'Riddha Wallet', icon: FiCreditCard, badge: walletBalance !== null ? `₹${walletBalance}` : null },
+        { id: 'referrals', label: 'Referral & Rewards', icon: FiGift, badge: '₹100' },
+        { id: 'settings', label: 'Support & Legal', icon: FiSettings },
+      ]
+    }
+  ];
+
+  const standardNavItems = standardSidebarGroups.flatMap(g => g.items);
+
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F8F9FB] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12 text-slate-800">
 
-      {/* Consumer Profile Header */}
-      <div className="bg-white border-b border-gray-100 px-4 pt-5 pb-5 md:px-8 md:pt-10 md:pb-8">
-        <div className="max-w-3xl mx-auto flex items-center gap-3.5 sm:gap-4">
-          <div className="relative shrink-0">
-            <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-[#189D91]/10 flex items-center justify-center overflow-hidden border border-[#189D91]/20">
-              {user.avatar ? (
-                <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
-              ) : (
-                <span className="text-xl font-black text-[#189D91]">{initials}</span>
-              )}
-            </div>
-            <Link to="/profile/edit" className="absolute -bottom-1 -right-1 bg-white border border-gray-200 rounded-lg p-1.5 shadow-sm">
-              <FiSettings className="h-3 w-3 text-[#189D91]" />
-            </Link>
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base sm:text-lg md:text-xl font-sans font-extrabold text-slate-800 truncate">
-              {user.fullName || user.name || 'Account'}
-            </h1>
-            <p className="text-xs text-gray-400 font-medium truncate mt-0.5">{user.email}</p>
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              {isB2CActive ? (
-                <span className="text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-orange-500 to-amber-500 text-white px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
-                  <LuCrown className="w-3 h-3 text-white" /> {user.b2cSubscription?.planName || 'B2C PRO MEMBER'}
-                </span>
-              ) : (
-                <span className="text-[9px] font-black uppercase tracking-widest bg-[#189D91]/10 text-[#189D91] px-2.5 py-1 rounded-full border border-[#189D91]/15">
-                  Standard Customer
-                </span>
-              )}
-              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                Since {memberSince}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto px-3.5 sm:px-4 md:px-8 space-y-4 pt-4">
-
-        {/* B2C Active / Upgrade Card */}
-        {isB2CActive ? (
-          <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-4 sm:p-5 md:p-6 text-white shadow-xl relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-2xl" />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
-                  <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-black text-white/90 uppercase tracking-widest">{user.b2cSubscription?.planName || 'B2C PRO'}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/30 text-[9px] font-black uppercase">ACTIVE</span>
-                  </div>
-                  <h3 className="text-base font-sans font-extrabold text-white mt-0.5">B2C Pro Plan Active</h3>
-                  <p className="text-xs text-white/85 font-medium flex items-center gap-1 mt-0.5">
-                    <FiClock className="w-3.5 h-3.5 shrink-0" />
-                    <span>Valid until {new Date(user.b2cSubscription.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} ({b2cDaysRemaining} days left)</span>
-                  </p>
-                </div>
+      {/* Full-Width Profile Header */}
+      <div className="bg-white border-b border-gray-200/80 px-4 py-5 sm:px-6 lg:px-8 md:py-6 shadow-sm">
+        <div className="w-full flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="relative shrink-0">
+              <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-[#189D91]/10 flex items-center justify-center overflow-hidden border border-[#189D91]/20">
+                {user.avatar ? (
+                  <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-xl font-black text-[#189D91]">{initials}</span>
+                )}
               </div>
+              <Link to="/profile/edit" className="absolute -bottom-1 -right-1 bg-white border border-gray-200 rounded-lg p-1.5 shadow-sm">
+                <FiSettings className="h-3 w-3 text-[#189D91]" />
+              </Link>
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                {isEnterprise ? (
+                  <span className="text-[9px] font-black uppercase tracking-widest bg-[#189D91]/10 text-[#189D91] px-2.5 py-1 rounded-full border border-[#189D91]/20">
+                    B2B Enterprise Account
+                  </span>
+                ) : isB2CActive ? (
+                  <span className="text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-[#189D91] to-[#4F5DAA] text-white px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                    <LuCrown className="w-3 h-3 text-[#FFC93C]" /> {user.b2cSubscription?.planName || 'B2C PRO MEMBER'}
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-black uppercase tracking-widest bg-[#189D91]/10 text-[#189D91] px-2.5 py-1 rounded-full border border-[#189D91]/15">
+                    Standard Customer
+                  </span>
+                )}
+                <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                  Since {memberSince}
+                </span>
+              </div>
+              <h1 className="text-lg sm:text-xl md:text-2xl font-sans font-extrabold text-slate-900 truncate mt-1">
+                {user.fullName || user.name || 'Account'}
+              </h1>
+              <p className="text-xs text-gray-500 font-medium truncate">{user.email}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
+            {isEnterprise ? (
+              <button
+                onClick={() => setIsSubscriptionModalOpen(true)}
+                className="flex-1 md:flex-none px-4 py-2.5 bg-[#189D91] hover:bg-[#14847a] text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
+              >
+                <LuCrown className="w-4 h-4 text-[#FFC93C]" /> Activate AI Pro
+              </button>
+            ) : (
               <button
                 onClick={() => setIsB2CModalOpen(true)}
-                className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
+                className="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-[#189D91] to-[#4F5DAA] hover:opacity-95 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
               >
-                <FiZap className="w-4 h-4" /> Manage B2C Plan
+                <FiZap className="w-4 h-4" /> {isB2CActive ? 'Manage Pro Plan' : 'Upgrade to Pro'}
               </button>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 rounded-2xl p-4 sm:p-5 md:p-6 border-2 border-amber-200 shadow-lg relative overflow-hidden">
-            <div className="absolute -top-6 -right-6 w-24 h-24 bg-amber-400/10 rounded-full blur-xl" />
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-              <div className="flex items-start gap-3">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-orange-400 to-amber-500 text-white flex items-center justify-center font-black shrink-0">
-                  <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black text-orange-700 uppercase tracking-widest bg-orange-100 px-2 py-0.5 rounded-full border border-orange-200">
-                    B2C UPGRADE TO PRO PLAN
-                  </span>
-                  <h3 className="text-base font-sans font-extrabold text-gray-900 mt-1">Unlock Fastest Delivery & Hire Services</h3>
-                  <p className="text-xs text-gray-500 font-medium max-w-md mt-0.5">
-                    Get Fastest Delivery, EMI options, and access to Hire Designer, Contractor & Architect.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 w-full md:w-auto shrink-0">
-                <button
-                  onClick={() => setIsB2CModalOpen(true)}
-                  className="w-full md:w-auto px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0"
-                >
-                  <FiZap className="w-4 h-4" /> Upgrade to Pro Plan 👑
-                </button>
-                <Link to="/plans" className="text-center text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline">
-                  View All Plans →
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Consumer Menu List */}
-        <div className="bg-white rounded-2xl border border-[#189D91]/15 overflow-hidden divide-y divide-gray-50 shadow-sm">
-          {visibleConsumerItems.map((item, i) => {
-            const Icon = item.icon;
-            const inner = (
-              <div className="flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50/60 transition-colors group w-full text-left">
-                <div className="w-9 h-9 rounded-xl bg-[#189D91]/8 flex items-center justify-center shrink-0">
-                  <Icon size={16} className="text-[#189D91]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                    <p className="text-sm font-bold text-slate-800 group-hover:text-[#189D91] transition-colors leading-tight">{item.title}</p>
-                    {item.badge && (
-                      <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap px-2 py-0.5 bg-[#189D91] text-white text-[9px] font-black rounded-md uppercase tracking-wider leading-none">
-                        {item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-gray-400 font-medium mt-1 leading-normal">{item.subtitle}</p>
-                </div>
-                <FiChevronRight size={14} className="text-gray-300 group-hover:text-[#189D91] transition-colors shrink-0" />
-              </div>
-            );
-
-            return item.link ? (
-              <Link key={i} to={item.link}>{inner}</Link>
-            ) : (
-              <button key={i} className="w-full" onClick={() => {
-                const el = document.getElementById(item.scrollTarget);
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}>{inner}</button>
-            );
-          })}
-        </div>
-
-        {/* Wallet Card */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-4 md:p-5">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#189D91]/10 flex items-center justify-center text-[#189D91] shrink-0">
-                <FiCreditCard size={18} />
-              </div>
-              <div>
-                <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">Riddha Wallet</p>
-                <h3 className="text-lg font-black text-slate-800">
-                  {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
-                </h3>
-                <p className="text-[10px] text-gray-400 font-medium">
-                  Refunds from cancelled orders land here — use it at checkout on your next order.
-                </p>
-              </div>
-            </div>
+            )}
+            <Link
+              to="/profile/edit"
+              className="px-4 py-2.5 bg-white border border-gray-200 hover:border-[#189D91]/50 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5"
+            >
+              <FiEdit3 size={13} /> Edit
+            </Link>
           </div>
         </div>
-
-        {/* Referral Card */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-4 md:p-5">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="space-y-0.5">
-              <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">Referral Programme</p>
-              <h3 className="text-sm font-black text-slate-800">Refer a friend, earn ₹100</h3>
-              <p className="text-[10px] text-gray-400 font-medium">Your friend gets ₹50 off their first order</p>
-              {(user.referralCount || 0) > 0 && (
-                <p className="text-[10px] font-bold text-[#189D91] pt-1">
-                  {user.referralCount} {user.referralCount === 1 ? 'friend' : 'friends'} referred
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-              <div className="flex-1 md:flex-none text-center px-4 py-2 bg-gray-50 rounded-xl border border-dashed border-[#189D91]/30 font-black text-slate-800 tracking-widest text-sm">
-                {user.referralCode || 'PENDING'}
-              </div>
-              <button
-                onClick={copyReferralCode}
-                className="h-10 w-10 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm"
-              >
-                {copied ? <FiCheck size={15} /> : <FiCopy size={15} />}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Support Links */}
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden divide-y divide-gray-50">
-          <p className="px-4 py-2.5 text-[9px] font-black text-gray-400 uppercase tracking-widest bg-gray-50/50">Support & Legal</p>
-          {supportLinks.map((item, i) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={i}
-                to={item.link}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50/60 transition-colors group"
-              >
-                <Icon size={14} className="text-gray-400 shrink-0" />
-                <span className="flex-1 text-xs font-semibold text-slate-600 group-hover:text-[#189D91] transition-colors">{item.title}</span>
-                <FiChevronRight size={13} className="text-gray-300 group-hover:text-[#189D91] transition-colors" />
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Sign Out */}
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-red-100 bg-white text-red-500 hover:bg-red-50 transition-all text-xs font-bold"
-        >
-          <FiLogOut size={14} />
-          Sign Out
-        </button>
       </div>
 
-      {/* Consumer Wishlist */}
-      <WishlistSection isEmbedded={false} />
+      {/* Full-Width Sidebar + Right Details Layout */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
 
-      {/* B2C Subscription Modal */}
+          {/* Left Sidebar (Desktop) & Horizontal Pills (Mobile) */}
+          <aside className="w-full lg:w-72 shrink-0">
+            {/* Mobile Horizontal Tabs */}
+            <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+              {standardNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${
+                      active
+                        ? 'bg-[#189D91] text-white border-[#189D91] shadow-sm'
+                        : 'bg-white text-slate-600 border-gray-200 hover:border-[#189D91]/40'
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Sticky Sidebar */}
+            <div className="hidden lg:block bg-white rounded-2xl border border-gray-200/80 shadow-sm p-3.5 sticky top-20 space-y-5">
+              <div className="p-3 bg-[#189D91]/5 rounded-xl border border-[#189D91]/15 flex items-center justify-between">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">
+                    {isEnterprise ? 'Enterprise Account' : 'Customer Account'}
+                  </p>
+                  <p className="text-xs font-bold text-slate-800 truncate">{user.fullName || user.name || 'My Account'}</p>
+                </div>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#189D91] shrink-0" />
+              </div>
+
+              <div className="space-y-4">
+                {standardSidebarGroups.map((group, gIdx) => (
+                  <div key={gIdx} className="space-y-1">
+                    <p className="px-3 text-[9.5px] font-black tracking-wider text-gray-400 uppercase">{group.groupTitle}</p>
+                    <div className="space-y-1">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeTab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => setActiveTab(item.id)}
+                            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left group ${
+                              active
+                                ? 'bg-[#189D91] text-white shadow-sm font-black'
+                                : 'text-slate-600 hover:bg-slate-50 hover:text-[#189D91]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 truncate">
+                              <Icon size={16} className={active ? 'text-white' : 'text-slate-400 group-hover:text-[#189D91] transition-colors'} />
+                              <span className="truncate">{item.label}</span>
+                            </div>
+                            {item.badge && (
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black uppercase tracking-wider ${
+                                active ? 'bg-white/20 text-white' : 'bg-[#189D91]/10 text-[#189D91]'
+                              }`}>
+                                {item.badge}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-gray-100">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-red-100 bg-white text-red-500 hover:bg-red-50 transition-all text-xs font-bold"
+                >
+                  <FiLogOut size={14} />
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Details Panel */}
+          <main className="flex-1 min-w-0 w-full space-y-5">
+            {activeTab === 'overview' && (
+              <div className="space-y-5">
+                {/* Quick Metric Cards */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                  <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Riddha Wallet</p>
+                      <div className="w-7 h-7 rounded-lg bg-teal-50 text-[#189D91] flex items-center justify-center"><FiCreditCard size={14} /></div>
+                    </div>
+                    <h4 className="text-xl font-sans font-extrabold text-slate-900">
+                      {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
+                    </h4>
+                    <button onClick={() => setActiveTab('wallet')} className="text-[11px] font-bold text-[#189D91] hover:underline flex items-center gap-1 w-fit">
+                      View ledger <LuArrowRight size={11} />
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Recent Orders</p>
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><FiPackage size={14} /></div>
+                    </div>
+                    <h4 className="text-xl font-sans font-extrabold text-slate-900">{recentOrders?.length || 0}</h4>
+                    <button onClick={() => setActiveTab('orders')} className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1 w-fit">
+                      View orders <LuArrowRight size={11} />
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Saved Addresses</p>
+                      <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><FiMapPin size={14} /></div>
+                    </div>
+                    <h4 className="text-xl font-sans font-extrabold text-slate-900">{addresses?.length || 0}</h4>
+                    <button onClick={() => setActiveTab('addresses')} className="text-[11px] font-bold text-amber-600 hover:underline flex items-center gap-1 w-fit">
+                      Manage addresses <LuArrowRight size={11} />
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Referrals</p>
+                      <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><FiGift size={14} /></div>
+                    </div>
+                    <h4 className="text-xl font-sans font-extrabold text-slate-900">{user.referralCount || 0}</h4>
+                    <button onClick={() => setActiveTab('referrals')} className="text-[11px] font-bold text-purple-600 hover:underline flex items-center gap-1 w-fit">
+                      Invite &amp; earn <LuArrowRight size={11} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Upgrade Banner */}
+                {!isEnterprise && (
+                  <div className="bg-gradient-to-r from-[#189D91] via-[#2F7FA0] to-[#4F5DAA] rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                        <LuCrown className="w-6 h-6 text-[#FFC93C]" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full">
+                          B2C UPGRADE TO PRO PLAN
+                        </span>
+                        <h3 className="text-lg font-sans font-extrabold text-white mt-1.5">Unlock Fastest Delivery &amp; Hire Services</h3>
+                        <p className="text-xs text-white/85 font-medium mt-0.5">
+                          Get Fastest Delivery, EMI options, and access to Hire Designer, Contractor &amp; Architect.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
+                      <button
+                        onClick={() => setIsB2CModalOpen(true)}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-white text-[#189D91] hover:bg-teal-50 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <FiZap className="w-4 h-4" /> Upgrade to Pro Plan
+                      </button>
+                      <Link to="/plans" className="text-xs font-bold text-white/90 hover:text-white hover:underline whitespace-nowrap">
+                        View All Plans →
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {isEnterprise && !isProActive && (
+                  <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-widest bg-amber-400/20 text-amber-300 px-2.5 py-0.5 rounded-full border border-amber-400/30">
+                        ENTERPRISE AI PRO
+                      </span>
+                      <h3 className="text-lg font-sans font-extrabold text-white mt-1.5">Activate Your Enterprise AI Pro Plan</h3>
+                      <p className="text-xs text-white/80 font-medium mt-0.5">
+                        Unlock BOQ Generator, B2B Quotation Generator, Cost Estimator, Projects Studio &amp; Bulk RFQ tools.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setIsSubscriptionModalOpen(true)}
+                      className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all shrink-0"
+                    >
+                      Activate Enterprise Plan
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'profile' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+                <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">Personal &amp; Account Details</h3>
+                    <p className="text-xs text-gray-500">Your registered profile information</p>
+                  </div>
+                  <Link to="/profile/edit" className="px-4 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold flex items-center gap-1.5">
+                    <FiEdit3 size={13} /> Edit Profile
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Full Name</p>
+                    <p className="text-sm font-bold text-slate-800 mt-1">{user.fullName || user.name || '—'}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Email</p>
+                    <p className="text-sm font-bold text-slate-800 mt-1 truncate">{user.email || '—'}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Phone</p>
+                    <p className="text-sm font-bold text-slate-800 mt-1">{user.phone || 'Not added'}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Account Type</p>
+                    <p className="text-sm font-bold text-slate-800 mt-1">{isEnterprise ? 'B2B Enterprise' : 'Normal Customer (B2C)'}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Member Since</p>
+                    <p className="text-sm font-bold text-slate-800 mt-1">{memberSince}</p>
+                  </div>
+                  {isEnterprise && (
+                    <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">GST Number</p>
+                      <p className="text-sm font-mono font-bold text-slate-800 mt-1">{user.businessDetails?.gstNumber || 'Not Linked'}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'design' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">My Design Profile</h3>
+                  <p className="text-xs text-gray-500 mt-1">View your AI style blueprint, room preferences, and matched catalog suggestions.</p>
+                </div>
+                <Link to="/designer-quiz/results" className="px-5 py-2.5 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-black flex items-center gap-1.5 shrink-0">
+                  Open Design Blueprint <FiArrowUpRight size={14} />
+                </Link>
+              </div>
+            )}
+
+            {activeTab === 'orders' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">Recent Orders</h3>
+                    <p className="text-xs text-gray-500">Track, manage, and reorder your purchases</p>
+                  </div>
+                  <Link to="/orders" className="px-4 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold flex items-center gap-1.5">
+                    All Orders <FiArrowUpRight size={13} />
+                  </Link>
+                </div>
+                {ordersLoading ? (
+                  <p className="text-xs text-gray-400 py-8 text-center">Loading orders...</p>
+                ) : recentOrders.length === 0 ? (
+                  <div className="py-10 text-center space-y-2">
+                    <p className="text-sm font-bold text-slate-700">No orders yet</p>
+                    <Link to="/shop" className="inline-block text-xs font-bold text-[#189D91] hover:underline">Explore Catalog</Link>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {recentOrders.map((ord) => (
+                      <Link key={ord._id} to={`/orders/${ord._id}`} className="py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50/60 px-2 rounded-xl transition-colors">
+                        <div>
+                          <p className="text-xs font-black text-slate-800">Order #{String(ord._id).slice(-8).toUpperCase()}</p>
+                          <p className="text-[11px] text-gray-400 mt-0.5">{new Date(ord.createdAt).toLocaleDateString('en-IN')}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-black text-slate-900">₹{(ord.totalPrice || 0).toLocaleString('en-IN')}</p>
+                          <p className="text-[10px] font-bold uppercase text-[#189D91]">{ord.status || 'Processing'}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'wishlist' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6">
+                <WishlistSection isEmbedded={true} />
+              </div>
+            )}
+
+            {activeTab === 'addresses' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">Saved Addresses</h3>
+                    <p className="text-xs text-gray-500">Manage delivery addresses for faster checkout</p>
+                  </div>
+                  <Link to="/addresses" className="px-4 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold flex items-center gap-1.5">
+                    Manage Addresses <FiArrowUpRight size={13} />
+                  </Link>
+                </div>
+                {(!addresses || addresses.length === 0) ? (
+                  <div className="py-10 text-center space-y-2">
+                    <p className="text-sm font-bold text-slate-700">No saved addresses</p>
+                    <Link to="/addresses" className="inline-block text-xs font-bold text-[#189D91] hover:underline">Add Delivery Address</Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {addresses.map((addr) => (
+                      <div key={addr._id} className="p-4 rounded-xl border border-gray-200/80 bg-gray-50/40 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#189D91]/10 text-[#189D91]">{addr.addressType || 'Home'}</span>
+                          {addr.isDefault && <span className="text-[10px] font-bold text-emerald-600">Default</span>}
+                        </div>
+                        <p className="text-xs font-bold text-slate-800 pt-1">{addr.fullName} · {addr.mobileNumber}</p>
+                        <p className="text-xs text-gray-500">{addr.fullAddress}, {addr.city} - {addr.pincode}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'wallet' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+                <div className="flex items-center justify-between gap-4 border-b border-gray-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-[#189D91]/10 flex items-center justify-center text-[#189D91]">
+                      <FiCreditCard size={22} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">Riddha Wallet Balance</p>
+                      <h3 className="text-2xl font-sans font-black text-slate-900">
+                        {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+                <WalletTransactionsLedger transactions={walletTransactions} loading={walletLoading} />
+              </div>
+            )}
+
+            {activeTab === 'referrals' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">Referral Programme</p>
+                  <h3 className="text-lg font-sans font-extrabold text-slate-900">Refer a friend, earn ₹100</h3>
+                  <p className="text-xs text-gray-500">Your friend gets ₹50 off their first order</p>
+                  {(user.referralCount || 0) > 0 && (
+                    <p className="text-xs font-bold text-[#189D91] pt-1">
+                      {user.referralCount} {user.referralCount === 1 ? 'friend' : 'friends'} referred
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="px-4 py-2.5 bg-gray-50 rounded-xl border border-dashed border-[#189D91]/40 font-black text-slate-800 tracking-widest text-sm">
+                    {user.referralCode || 'PENDING'}
+                  </div>
+                  <button
+                    onClick={copyReferralCode}
+                    className="h-10 w-10 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm"
+                  >
+                    {copied ? <FiCheck size={15} /> : <FiCopy size={15} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'settings' && (
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden divide-y divide-gray-100">
+                <p className="px-5 py-3 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50/70">Support &amp; Legal</p>
+                {supportLinks.map((item, i) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={i}
+                      to={item.link}
+                      className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50/60 transition-colors group"
+                    >
+                      <Icon size={15} className="text-gray-400 shrink-0" />
+                      <span className="flex-1 text-xs font-semibold text-slate-700 group-hover:text-[#189D91] transition-colors">{item.title}</span>
+                      <FiChevronRight size={14} className="text-gray-300 group-hover:text-[#189D91] transition-colors" />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+
+      {/* Subscription Modals */}
+      <SubscriptionModal
+        isOpen={isSubscriptionModalOpen}
+        onClose={() => setIsSubscriptionModalOpen(false)}
+      />
       <B2CSubscriptionModal
         isOpen={isB2CModalOpen}
         onClose={() => setIsB2CModalOpen(false)}

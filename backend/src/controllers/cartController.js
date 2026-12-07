@@ -1,15 +1,44 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 
+// Notify admin team whenever a user adds or removes a cart item so sales/support can follow up
+const notifyAdminCartActivity = ({ user, product, quantity, action }) => {
+  try {
+    const isAdd = action === 'add';
+    const userName = user?.fullName || user?.name || 'Customer';
+    const contact = [user?.phone, user?.email].filter(Boolean).join(' / ') || 'No contact';
+    const productName = product?.name || 'Product';
+    const accountLabel = user?.userType === 'enterpriser' ? 'B2B' : 'B2C';
+    const qtyText = quantity ? `${quantity}x ` : '';
+
+    require('../socket').notifyAdminRequest({
+      kind: isAdd ? 'cart_add' : 'cart_remove',
+      title: isAdd ? 'Product Added to Cart' : 'Product Removed from Cart',
+      message: `${userName} [${accountLabel}] (${contact}) ${isAdd ? 'added' : 'removed'} ${qtyText}${productName} ${isAdd ? 'to' : 'from'} cart.`,
+      actionUrl: user?.userType === 'enterpriser' ? '/admin/customers/enterpriser' : '/admin/customers',
+      metadata: {
+        action,
+        userId: String(user?._id || user?.id || ''),
+        fullName: userName,
+        email: user?.email || '',
+        phone: user?.phone || '',
+        userType: user?.userType || 'customer',
+        productId: String(product?._id || ''),
+        productName,
+        quantity: quantity || 0
+      }
+    }).catch(() => {});
+  } catch (_) {}
+};
+
 const sameLine = (item, productId, variantId) =>
   item.product.toString() === String(productId) &&
   String(item.variantId || '') === String(variantId || '');
 
-// Returns { variant, stock, error } for a product/variant pair. Products with
-// variants must be added with a valid variantId; others must not carry one.
+// Returns { variant, stock, error } for a product/variant pair. When no variantId
+// is passed, the default/base ("Classic") product stock is used.
 const resolveStock = (product, variantId) => {
-  if (product.variants && product.variants.length > 0) {
-    if (!variantId) return { error: 'Please select a variant.' };
+  if (variantId && product.variants && product.variants.length > 0) {
     const variant = product.variants.id(variantId);
     if (!variant) return { error: 'Selected variant is no longer available.' };
     return { variant, stock: variant.countInStock };
@@ -94,6 +123,13 @@ exports.addToCart = async (req, res) => {
 
     cart = await Cart.findById(cart._id).populate('items.product');
 
+    notifyAdminCartActivity({
+      user: req.user,
+      product,
+      quantity: requestedQuantity,
+      action: 'add'
+    });
+
     res.status(200).json({
       success: true,
       data: cart
@@ -139,6 +175,7 @@ exports.updateQuantity = async (req, res) => {
       }
     }
 
+    const removedQty = quantity <= 0 ? cart.items[itemIndex].quantity : 0;
     if (quantity <= 0) {
       cart.items.splice(itemIndex, 1);
     } else {
@@ -147,6 +184,16 @@ exports.updateQuantity = async (req, res) => {
 
     await cart.save();
     cart = await Cart.findById(cart._id).populate('items.product');
+
+    if (quantity <= 0) {
+      const removedProduct = await Product.findById(productId).select('name').lean();
+      notifyAdminCartActivity({
+        user: req.user,
+        product: removedProduct || { _id: productId, name: 'Product' },
+        quantity: removedQty,
+        action: 'remove'
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -170,9 +217,20 @@ exports.removeFromCart = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Cart not found' });
     }
 
+    const removedItem = cart.items.find(item => sameLine(item, productId, variantId));
     cart.items = cart.items.filter(item => !sameLine(item, productId, variantId));
     await cart.save();
     cart = await Cart.findById(cart._id).populate('items.product');
+
+    if (removedItem) {
+      const removedProduct = await Product.findById(productId).select('name').lean();
+      notifyAdminCartActivity({
+        user: req.user,
+        product: removedProduct || { _id: productId, name: 'Product' },
+        quantity: removedItem.quantity,
+        action: 'remove'
+      });
+    }
 
     res.status(200).json({
       success: true,

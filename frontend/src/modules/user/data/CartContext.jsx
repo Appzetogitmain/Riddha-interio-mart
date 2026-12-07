@@ -125,10 +125,6 @@ export const CartProvider = ({ children }) => {
       // Caller passed a cart item that already carries its variant
       variant = (product.variants || []).find(v => String(v._id) === String(product.variantId)) || null;
     }
-    if (!variant && product.variants?.length > 0) {
-      toast.error('Please choose a variant (e.g. colour) on the product page first.');
-      return { capped: false, needsVariant: true };
-    }
     const variantId = variant ? variant._id : null;
 
     // Check if already in local cart for optimistic update

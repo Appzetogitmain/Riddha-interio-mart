@@ -21,7 +21,7 @@ const OrderSchema = new mongoose.Schema({
     {
       name: { type: String, required: true },
       quantity: { type: Number, required: true },
-      image: { type: String, required: true },
+      image: { type: String, default: '' },
       price: { type: Number, required: true },
       variantId: { type: mongoose.Schema.ObjectId, default: null },
       variantAttributes: { type: Map, of: String },

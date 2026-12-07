@@ -110,7 +110,7 @@ const PaymentPage = () => {
         orderItems: cart.map((item) => ({
           name: item.name,
           quantity: item.quantity,
-          image: Array.isArray(item.images) ? item.images[0] : item.image,
+          image: (Array.isArray(item.images) ? item.images[0] : item.image) || "",
           price: item.price,
           product: item._id || item.id,
             variantId: item.variantId || undefined,
@@ -166,7 +166,7 @@ const PaymentPage = () => {
         orderItems: cart.map((item) => ({
           name: item.name,
           quantity: item.quantity,
-          image: Array.isArray(item.images) ? item.images[0] : item.image,
+          image: (Array.isArray(item.images) ? item.images[0] : item.image) || "",
           price: item.price,
           product: item._id || item.id,
             variantId: item.variantId || undefined,
@@ -246,7 +246,7 @@ const PaymentPage = () => {
         orderItems: cart.map((item) => ({
           name: item.name,
           quantity: item.quantity,
-          image: Array.isArray(item.images) ? item.images[0] : item.image,
+          image: (Array.isArray(item.images) ? item.images[0] : item.image) || "",
           price: item.price,
           product: item._id || item.id,
             variantId: item.variantId || undefined,
@@ -365,138 +365,88 @@ const PaymentPage = () => {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-[#F8F8F8] pb-32"
+      className="min-h-screen bg-[#F8F8F8] pb-28 lg:pb-14"
     >
-      <div className="max-w-xl mx-auto p-3 md:p-4 space-y-4 md:space-y-6">
-        <div className="flex items-center gap-4 py-2 md:py-4">
-          <button
-            onClick={() => navigate("/checkout")}
-            className="p-1 hover:bg-white rounded-full transition-colors"
-          >
-            <FiArrowLeft className="h-6 w-6 text-gray-800" />
-          </button>
-          <div>
-            <div className="text-[10px] text-[#189D91] font-black uppercase tracking-widest">
-              STEP 2 OF 3
-            </div>
-            <h1 className="text-xl font-display font-bold text-gray-800">
-              Choose Payment Method
-            </h1>
-          </div>
-        </div>
-
-        {/* Stepper */}
-        <div className="flex items-center gap-6 px-1 pb-2">
-          <div className="flex items-center gap-2 opacity-50">
-            <span className="w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">
-              1
-            </span>
-            <span className="text-xs font-semibold text-gray-500">Summary</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#189D91] text-white flex items-center justify-center text-[10px] font-bold">
-              2
-            </span>
-            <span className="text-xs font-black text-[#189D91]">Payment</span>
-          </div>
-          <div className="flex items-center gap-2 opacity-35">
-            <span className="w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">
-              3
-            </span>
-            <span className="text-xs font-semibold text-gray-500">Placed</span>
-          </div>
-        </div>
-
-        {/* Delivering To Section */}
-        <div className="space-y-4">
-          <p className="px-1 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-            DELIVERING TO
-          </p>
-          <div className="bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm font-black text-gray-900 uppercase tracking-wide">
-                  {address?.fullName || user?.fullName || "USER"}
-                </p>
-                <p className="text-[11px] text-gray-400 font-medium mt-1 leading-relaxed">
-                  {address?.fullAddress},{" "}
-                  {address?.landmark && `${address.landmark}, `}
-                  {address?.city}, {address?.pincode}
-                </p>
+      <div className="w-full px-4 sm:px-6 lg:px-10 py-6 md:py-8">
+        {/* Header & Stepper */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/checkout")}
+              className="p-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-full transition-colors shadow-sm"
+            >
+              <FiArrowLeft className="h-5 w-5 text-gray-800" />
+            </button>
+            <div>
+              <div className="text-[10px] text-[#189D91] font-black uppercase tracking-widest">
+                STEP 2 OF 3
               </div>
-              <button
-                onClick={() => navigate("/address")}
-                className="text-[10px] font-black text-[#189D91] uppercase tracking-widest"
-              >
-                EDIT
-              </button>
+              <h1 className="text-xl sm:text-2xl font-sans font-extrabold text-gray-900">
+                Choose Payment Method
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6 px-1">
+            <div className="flex items-center gap-2 opacity-50">
+              <span className="w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">
+                1
+              </span>
+              <span className="text-xs font-semibold text-gray-500">Summary</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#189D91] text-white flex items-center justify-center text-[10px] font-bold">
+                2
+              </span>
+              <span className="text-xs font-black text-[#189D91]">Payment</span>
+            </div>
+            <div className="flex items-center gap-2 opacity-35">
+              <span className="w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">
+                3
+              </span>
+              <span className="text-xs font-semibold text-gray-500">Placed</span>
             </div>
           </div>
         </div>
 
-        {/* Amount Summary */}
-        <div className="bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              {cartCount} {cartCount === 1 ? "item" : "items"} ready
-            </span>
-            <div className="text-right">
-              <span className="text-[9px] text-gray-400 font-bold uppercase tracking-widest block mb-0.5">
-                SUBTOTAL
-              </span>
-              <span className="text-sm font-black text-gray-800">
-                ₹{baseTotal.toLocaleString("en-IN")}
-              </span>
+        {/* 2-Column Layout matching Cart / Checkout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Address & Payment Options */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Delivering To Section */}
+            <div className="space-y-3">
+              <p className="px-1 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
+                DELIVERING TO
+              </p>
+              <div className="bg-white rounded-[20px] p-5 md:p-6 border border-gray-200 shadow-sm">
+                <div className="flex justify-between items-start gap-4">
+                  <div>
+                    <p className="text-sm font-black text-gray-900 uppercase tracking-wide">
+                      {address?.fullName || user?.fullName || "USER"}
+                    </p>
+                    <p className="text-xs text-gray-500 font-medium mt-1 leading-relaxed">
+                      {address?.fullAddress},{" "}
+                      {address?.landmark && `${address.landmark}, `}
+                      {address?.city}, {address?.pincode}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => navigate("/address")}
+                    className="text-[11px] font-black text-[#189D91] uppercase tracking-widest hover:underline shrink-0"
+                  >
+                    EDIT
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <AnimatePresence>
-            {appliedCoupon && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                className="flex justify-between items-center text-emerald-600 border-t border-dashed border-gray-100 pt-3"
-              >
-                <span className="text-[10px] font-black uppercase tracking-wider">
-                  Coupon Code Applied ({appliedCoupon.code})
-                </span>
-                <span className="text-sm font-black">
-                  -₹{couponDiscount.toLocaleString("en-IN")}
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+            {/* Payment Options */}
+            <div className="space-y-3">
+              <p className="px-1 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
+                PAYMENT OPTIONS
+              </p>
 
-          <div className="flex justify-between items-center border-t border-gray-100 pt-3.5">
-            <span className="text-xs font-black text-gray-900 uppercase tracking-wider">
-              Net Amount Payable
-            </span>
-            <span className="text-lg font-black text-gray-900">
-              ₹{finalTotal.toLocaleString("en-IN")}
-            </span>
-          </div>
-        </div>
-
-        {/* Referral Reward Info */}
-        <div className="bg-[#F0F9F8] border border-[#189D91]/10 rounded-2xl p-4 flex items-center gap-3">
-          <div className="h-8 w-8 bg-[#189D91]/10 rounded-full flex items-center justify-center text-[#189D91]">
-            <FiGift size={16} />
-          </div>
-          <p className="text-[10px] md:text-xs font-bold text-gray-600 uppercase tracking-tight">
-            Referral reward will be applied after your first order.
-            <span className="ml-1 text-[#189D91]">
-              Earn ₹100 for every friend!
-            </span>
-          </p>
-        </div>
-
-        {/* Payment Options */}
-        <div className="space-y-4">
-          <p className="px-1 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-            PAYMENT OPTIONS
-          </p>
-
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-[20px] border border-gray-200 shadow-sm overflow-hidden">
             {/* Online Payment (Razorpay) Section */}
             <div className="border-b border-gray-50">
               <button
@@ -676,18 +626,117 @@ const PaymentPage = () => {
               </AnimatePresence>
             </div>
           </div>
+          </div>
+
+            {/* Referral Reward Info */}
+            <div className="bg-[#F0F9F8] border border-[#189D91]/15 rounded-2xl p-4 flex items-center gap-3">
+              <div className="h-8 w-8 bg-[#189D91]/10 rounded-full flex items-center justify-center text-[#189D91] shrink-0">
+                <FiGift size={16} />
+              </div>
+              <p className="text-[10px] md:text-xs font-bold text-gray-600 uppercase tracking-tight">
+                Referral reward will be applied after your first order.
+                <span className="ml-1 text-[#189D91]">
+                  Earn ₹100 for every friend!
+                </span>
+              </p>
+            </div>
+          </div>
+
+          {/* Right Column: Sticky Order Summary + Side Pay Button (matching Checkout/Cart) */}
+          <div className="lg:col-span-5">
+            <div className="border border-gray-200 rounded-[20px] p-6 sm:p-8 bg-white shadow-sm lg:sticky lg:top-24">
+              <h2 className="text-xl font-sans font-bold text-gray-900 mb-6">Order Summary</h2>
+
+              {/* Mini Cart Items */}
+              <div className="space-y-4 mb-6 border-b border-gray-100 pb-6 max-h-64 overflow-y-auto pr-1">
+                {cart.map((item) => {
+                  const img = Array.isArray(item.images) ? item.images[0] : item.image;
+                  return (
+                    <div key={`${item._id || item.id}-${item.variantId || ""}`} className="flex gap-3.5 items-center">
+                      <div className="w-14 h-14 rounded-lg overflow-hidden bg-gray-50 border border-gray-100 shrink-0 flex items-center justify-center">
+                        {img ? (
+                          <img src={img} alt={item.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <FiCreditCard className="text-gray-300" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-start gap-2">
+                          <h4 className="text-sm font-sans font-bold text-gray-800 line-clamp-1">{item.name}</h4>
+                          <span className="text-sm font-bold text-gray-900 shrink-0">
+                            ₹{((item.price || 0) * item.quantity).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Price Breakdown */}
+              <div className="space-y-3.5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500 font-medium">
+                    Subtotal ({cartCount} {cartCount === 1 ? "item" : "items"})
+                  </span>
+                  <span className="text-gray-900 font-bold">₹{baseTotal.toLocaleString("en-IN")}</span>
+                </div>
+
+                {appliedCoupon && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500 font-medium">Coupon ({appliedCoupon.code})</span>
+                    <span className="text-emerald-600 font-bold">-₹{couponDiscount.toLocaleString("en-IN")}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500 font-medium">Shipping</span>
+                  <span className="text-[#189D91] font-bold uppercase tracking-wide">FREE</span>
+                </div>
+
+                <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
+                  <span className="text-xl font-extrabold text-gray-900">Total</span>
+                  <span className="text-xl font-extrabold text-gray-900">₹{finalTotal.toLocaleString("en-IN")}</span>
+                </div>
+                <p className="text-[11px] text-gray-400 font-medium">Price includes all taxes &amp; GST</p>
+              </div>
+
+              <button
+                onClick={handlePayNow}
+                disabled={
+                  isProcessing ||
+                  (selectedSection === "cod" &&
+                    (!codEligibility.eligible || codEligibility.loading))
+                }
+                className={`w-full mt-7 py-4 rounded-xl font-bold text-[15px] transition-all cursor-pointer ${
+                  selectedSection === "cod" && (!codEligibility.eligible || codEligibility.loading)
+                    ? "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
+                    : "bg-[#189D91] hover:bg-[#14847a] text-white shadow-md shadow-[#189D91]/15 hover:shadow-lg"
+                }`}
+              >
+                {isProcessing
+                  ? "Processing..."
+                  : selectedSection === "cod"
+                    ? "Place COD Order"
+                    : selectedSection === "wallet"
+                      ? "Pay with Wallet"
+                      : "Pay Now"}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:p-6 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
-        <div>
-          <span className="text-xl font-black text-gray-900 block leading-none">
+      {/* Mobile Sticky Footer */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] z-40">
+        <div className="min-w-0">
+          <span className="text-lg font-black text-gray-900 block leading-tight">
             ₹{finalTotal.toLocaleString("en-IN")}
           </span>
-          <button className="text-[9px] font-black text-[#189D91] uppercase tracking-widest mt-2 border-b border-[#189D91]/20">
-            PRICE INCLUDES ALL TAXES & GST
-          </button>
+          <span className="text-[10px] font-semibold text-[#189D91] block truncate mt-0.5">
+            Incl. all taxes &amp; GST
+          </span>
         </div>
         <button
           onClick={handlePayNow}
@@ -696,23 +745,19 @@ const PaymentPage = () => {
             (selectedSection === "cod" &&
               (!codEligibility.eligible || codEligibility.loading))
           }
-          className={`px-10 py-4 rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all cursor-pointer ${
-            selectedSection === "wallet"
-              ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/15"
-              : selectedSection === "cod"
-                ? !codEligibility.eligible || codEligibility.loading
-                  ? "bg-gray-300 text-gray-400 cursor-not-allowed"
-                  : "bg-[#189D91] hover:bg-[#14847a] text-white shadow-lg shadow-[#189D91]/15"
-                : "bg-black hover:bg-[#189D91] text-white shadow-lg"
+          className={`px-5 py-3 rounded-xl font-bold text-xs tracking-wide whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            selectedSection === "cod" && (!codEligibility.eligible || codEligibility.loading)
+              ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+              : "bg-[#189D91] hover:bg-[#14847a] text-white shadow-md shadow-[#189D91]/20"
           }`}
         >
           {isProcessing
-            ? "PROCESSING..."
+            ? "Processing..."
             : selectedSection === "cod"
-              ? "PLACE COD ORDER"
+              ? "Place COD Order"
               : selectedSection === "wallet"
-                ? "PAY WITH WALLET"
-                : "PAY NOW"}
+                ? "Pay with Wallet"
+                : "Pay Now"}
         </button>
       </div>
 

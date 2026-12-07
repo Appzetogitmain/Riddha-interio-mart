@@ -16,6 +16,7 @@ import {
   Settings
 } from 'lucide-react';
 import NotificationDropdown from '../../../shared/components/NotificationDropdown';
+import useSellerNotificationFeed from '../hooks/useSellerNotificationFeed';
 import { motion, AnimatePresence } from 'framer-motion';
 import AiAssistantWidget from '../../user/components/AiAssistantWidget';
 
@@ -36,6 +37,7 @@ const SellerLayout = () => {
   const activeUser = seller || storedSeller;
   const hasValidSellerSession =
     Boolean(activeUser?.token) && activeUser?.role === 'seller';
+  const sellerFeed = useSellerNotificationFeed(hasValidSellerSession ? activeUser?.token : null);
 
   useEffect(() => {
     if (!hasValidSellerSession) {
@@ -114,6 +116,7 @@ const SellerLayout = () => {
                 isMobile={false} 
                 buttonClassName="p-2.5 text-slate-500 hover:bg-slate-100 rounded-xl transition-colors relative"
                 viewAllPath="/seller/notifications"
+                feed={sellerFeed}
               />
             </div>
 

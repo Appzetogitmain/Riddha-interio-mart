@@ -387,6 +387,27 @@ exports.verifyB2CPayment = async (req, res) => {
       cacheService.del(`user:profile:${user.role || 'user'}:${user._id}`);
     } catch (_) {}
 
+    // Notify admins of new B2C subscription purchase
+    try {
+      const contact = user.phone || user.email || '';
+      require('../socket').notifyAdminRequest({
+        kind: 'new_subscription_b2c',
+        title: 'New Customer (B2C) Subscription',
+        message: `${user.fullName || 'Customer'} (${contact}) activated ${plan.name} (₹${plan.price}).`,
+        actionUrl: '/admin/b2c-plans',
+        metadata: {
+          userId: String(user._id),
+          fullName: user.fullName || '',
+          email: user.email || '',
+          phone: user.phone || '',
+          planId: plan.planId,
+          planName: plan.name,
+          price: plan.price,
+          subscriptionType: 'b2c'
+        }
+      }).catch(() => {});
+    } catch (_) {}
+
     res.status(200).json({
       success: true,
       message: `🎉 ${plan.name} B2C Plan activated successfully!`,

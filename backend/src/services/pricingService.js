@@ -40,13 +40,10 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
 
     const qty = Number(item.quantity) || 1;
 
-    // Resolve the selected variant (if any). Products that define variants must be
-    // ordered with a valid variantId; products without variants ignore it.
+    // Resolve the selected variant (if any). When no variantId is provided,
+    // the default/base ("Classic") product pricing is used.
     let variant = null;
-    if (product.variants && product.variants.length > 0) {
-      if (!item.variantId) {
-        throw new Error(`Please select a variant for "${product.name}"`);
-      }
+    if (item.variantId && product.variants && product.variants.length > 0) {
       variant = product.variants.id(item.variantId);
       if (!variant) {
         throw new Error(`Selected variant is no longer available for "${product.name}"`);

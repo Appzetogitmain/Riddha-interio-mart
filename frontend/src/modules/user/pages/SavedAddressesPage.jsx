@@ -201,31 +201,61 @@ const SavedAddressesPage = () => {
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F8F8F8] pb-16">
-      <div className="max-w-lg mx-auto">
-
-        {/* Header */}
-        <div className="px-4 pt-6 pb-4 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
-            <FiArrowLeft className="h-5 w-5 text-gray-700" />
-          </button>
-          <div>
-            <h1 className="text-lg font-bold text-gray-900">Saved Addresses</h1>
-            <p className="text-[11px] text-gray-400 font-medium">Manage your delivery addresses</p>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F4F6F9] pb-16">
+      {/* Full-width Header */}
+      <div className="bg-white border-b border-gray-200/80 px-4 sm:px-6 lg:px-8 py-5 shadow-sm">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate(-1)} className="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors">
+              <FiArrowLeft className="h-5 w-5 text-gray-700" />
+            </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900">Saved Addresses</h1>
+              <p className="text-xs text-gray-500 font-medium">Manage your delivery addresses and site locations</p>
+            </div>
           </div>
-        </div>
 
-        <div className="px-4 space-y-3">
+          {!showAddForm && (
+            <button
+              onClick={() => { setShowAddForm(true); setEditingId(null); }}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all shrink-0"
+            >
+              <FiPlus size={15} /> Add New Address
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
           {/* Loading */}
           {loading && addresses.length === 0 && (
-            <div className="space-y-3">
-              {[1, 2].map(i => <div key={i} className="h-24 rounded-xl bg-gray-100 animate-pulse" />)}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-gray-200/70 animate-pulse" />)}
             </div>
           )}
 
+          {/* Add new form */}
+          <AnimatePresence>
+            {showAddForm && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                className="bg-white rounded-2xl border border-[#189D91]/25 shadow-sm p-5 sm:p-6"
+              >
+                <p className="text-[11px] font-black uppercase tracking-widest text-[#189D91] mb-1">New Delivery Address</p>
+                <AddressForm
+                  saving={saving}
+                  onSave={handleAdd}
+                  onCancel={() => setShowAddForm(false)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Empty state */}
           {!loading && addresses.length === 0 && !showAddForm && (
-            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center shadow-sm">
               <div className="w-12 h-12 bg-[#189D91]/10 rounded-full flex items-center justify-center mx-auto mb-3">
                 <FiMapPin className="text-[#189D91]" size={20} />
               </div>
@@ -235,6 +265,7 @@ const SavedAddressesPage = () => {
           )}
 
           {/* Address cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <AnimatePresence>
             {addresses.map(addr => (
               <motion.div
@@ -242,7 +273,7 @@ const SavedAddressesPage = () => {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97 }}
-                className="bg-white rounded-xl border border-gray-100 p-4"
+                className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 flex flex-col justify-between"
               >
                 {/* Card header */}
                 <div className="flex items-start justify-between">
@@ -302,36 +333,7 @@ const SavedAddressesPage = () => {
               </motion.div>
             ))}
           </AnimatePresence>
-
-          {/* Add new form */}
-          <AnimatePresence>
-            {showAddForm && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 8 }}
-                className="bg-white rounded-xl border border-[#189D91]/20 p-4"
-              >
-                <p className="text-[11px] font-black uppercase tracking-widest text-[#189D91] mb-1">New Address</p>
-                <AddressForm
-                  saving={saving}
-                  onSave={handleAdd}
-                  onCancel={() => setShowAddForm(false)}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Add new button */}
-          {!showAddForm && (
-            <button
-              onClick={() => { setShowAddForm(true); setEditingId(null); }}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-200 text-gray-500 text-xs font-bold hover:border-[#189D91]/40 hover:text-[#189D91] transition-all"
-            >
-              <FiPlus size={15} /> Add New Address
-            </button>
-          )}
-        </div>
+          </div>
       </div>
     </motion.div>
   );

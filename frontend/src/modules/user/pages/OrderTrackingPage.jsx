@@ -46,9 +46,9 @@ const OrderTrackingPage = () => {
   const [reviewText, setReviewText] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
 
-  // Live Location, Route Progress & Speed (Dynamic)
-  const [driverLoc, setDriverLoc] = useState({ speed: 32 });
-  const [routeProgress, setRouteProgress] = useState(55); // 0% (hub) to 100% (destination)
+  // Live Location, Route Progress & Speed (Dynamic — only active once dispatched)
+  const [driverLoc, setDriverLoc] = useState({ speed: 0 });
+  const [routeProgress, setRouteProgress] = useState(0); // 0% (hub) to 100% (destination)
 
   // Bezier curve calculations for SVG viewBox 0 0 600 360
   // Start: (70, 280) -> C1: (190, 280), C2: (260, 110) -> End: (520, 80)
@@ -75,7 +75,7 @@ const OrderTrackingPage = () => {
     fetchTrackingData();
   }, [orderId]);
 
-  // Live dynamic polling and progress simulation
+  // Live dynamic polling (only advances telemetry when order is actually dispatched)
   useEffect(() => {
     if (!orderId) return;
 
@@ -84,12 +84,18 @@ const OrderTrackingPage = () => {
         const liveRes = await trackingService.getLiveLocation(orderId).catch(() => null);
         if (liveRes?.success && liveRes.data) {
           const live = liveRes.data;
-          const isDelivered = live.status === 'Delivered' || live.deliveryStatus === 'Delivered';
+          const liveStatus = String(live.status || '').toLowerCase();
+          const liveDeliveryStatus = String(live.deliveryStatus || '').toLowerCase();
+          const isDelivered = liveStatus === 'delivered' || liveDeliveryStatus === 'delivered';
+          const hasPartner = Boolean(live.deliveryPartner?.name);
+          const isLiveMoving = hasPartner && ['shipped', 'picked', 'picked-up', 'in-transit', 'out-for-delivery', 'out for delivery'].some(
+            (st) => liveStatus.includes(st) || liveDeliveryStatus.includes(st)
+          );
 
-          if (live.deliveryPartner?.name) {
+          if (hasPartner || live.status || live.deliveryStatus) {
             setOrder(prev => prev ? {
               ...prev,
-              deliveryPartnerDetails: live.deliveryPartner,
+              deliveryPartnerDetails: hasPartner ? live.deliveryPartner : prev.deliveryPartnerDetails,
               status: live.status || prev.status,
               deliveryStatus: live.deliveryStatus || prev.deliveryStatus
             } : prev);
@@ -98,18 +104,18 @@ const OrderTrackingPage = () => {
           if (isDelivered) {
             setRouteProgress(100);
             setDriverLoc({ speed: 0 });
-          } else {
-            const nextSpeed = live.speed || (28 + Math.floor(Math.sin(Date.now() / 10000) * 5 + Math.random() * 4));
+          } else if (isLiveMoving) {
+            const nextSpeed = typeof live.speed === 'number' ? live.speed : 28;
             setDriverLoc({ speed: nextSpeed });
             setRouteProgress(prev => {
               if (prev >= 94) return prev;
-              return +(prev + 0.4).toFixed(2);
+              return +(Math.max(15, prev) + 0.4).toFixed(2);
             });
+          } else {
+            // Order not dispatched yet — keep parked at hub
+            setRouteProgress(0);
+            setDriverLoc({ speed: 0 });
           }
-        } else {
-          // Dynamic smooth fallback
-          setRouteProgress(prev => (prev < 94 ? +(prev + 0.4).toFixed(2) : prev));
-          setDriverLoc({ speed: 28 + Math.floor(Math.random() * 8) });
         }
       } catch (err) {
         console.error('Live telemetry poll error:', err);
@@ -129,18 +135,19 @@ const OrderTrackingPage = () => {
         setOrder(res.data);
         const s = String(res.data.status || '').toLowerCase();
         const ds = String(res.data.deliveryStatus || '').toLowerCase();
+        const hasPartner = Boolean(res.data.deliveryPartnerDetails?.name);
         if (s === 'delivered' || ds === 'delivered') {
           setRouteProgress(100);
           setDriverLoc({ speed: 0 });
-        } else if (ds === 'out for delivery') {
-          setRouteProgress(prev => (prev < 30 ? 62 : prev));
-        } else if (s === 'shipped' || ds === 'picked' || ds === 'in-transit') {
-          setRouteProgress(prev => (prev < 15 ? 40 : prev));
-        } else if (s === 'processing' || s === 'packed' || ds === 'accepted') {
-          setRouteProgress(15);
-          setDriverLoc({ speed: 0 });
+        } else if (hasPartner && (ds === 'out for delivery' || s === 'out-for-delivery')) {
+          setRouteProgress(prev => (prev < 62 ? 62 : prev));
+          setDriverLoc({ speed: 28 });
+        } else if (hasPartner && (s === 'shipped' || ds === 'picked' || ds === 'in-transit' || s === 'in-transit')) {
+          setRouteProgress(prev => (prev < 35 ? 35 : prev));
+          setDriverLoc({ speed: 26 });
         } else {
-          setRouteProgress(5);
+          // Order is still Pending / Processing / Packed or no partner assigned — keep at hub (0%)
+          setRouteProgress(0);
           setDriverLoc({ speed: 0 });
         }
       } else {
@@ -262,52 +269,58 @@ const OrderTrackingPage = () => {
     );
   }
 
-  const currentStatus = order?.status?.toLowerCase() || 'in-transit';
+  const currentStatus = order?.status?.toLowerCase() || 'processing';
+  const deliveryStatusLower = String(order?.deliveryStatus || '').toLowerCase();
   const currentPipelineIdx = Math.max(0, STATUS_PIPELINE.findIndex(s => s.id === currentStatus || currentStatus.includes(s.id)));
-  // Real once the order has actually been dispatched (backend only assigns a partner/generates
-  // an AI ETA at that point — see trackingController.js's isDispatched gate); before that, these
-  // stay empty rather than showing a fabricated driver/arrival time for an order still Processing.
   const partner = order?.deliveryPartnerDetails?.name ? order.deliveryPartnerDetails : null;
   const aiPred = order?.aiPredictions?.estimatedDeliveryTime ? order.aiPredictions : {};
-  // order.deliveryOtp is the canonical OTP — it's the one emailed to the customer and the one
-  // verifyDeliveryOtp actually checks. order.proofOfDelivery.otp is a separate, unrelated code
-  // that was never wired to the real verification flow; showing it here was the cause of
-  // "Invalid OTP" errors (the delivery partner was being told the wrong code to enter).
   const otpCode = order?.deliveryOtp || null;
-  // Fall back to the deterministic distance-based ETA (set the moment the order goes "Out for
-  // Delivery") until the AI-refined prediction has been generated.
   const fallbackEta = order?.deliveryTimeline?.expectedDeliveryTime
     ? new Date(order.deliveryTimeline.expectedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : null;
-  // Real seller-to-shipping-address distance (haversine)
-  const totalDistanceKm = (() => {
+
+  // Real seller-to-shipping-address distance (haversine); null when coordinates are missing
+  const realTotalDistanceKm = (() => {
     const seller = order?.sellerCoordinates;
     const shipping = order?.shippingCoordinates;
-    if (!seller?.latitude || !shipping?.latitude) return 1.44;
+    if (!seller?.latitude || !shipping?.latitude) return null;
     const R = 6371;
     const dLat = ((shipping.latitude - seller.latitude) * Math.PI) / 180;
     const dLng = ((shipping.longitude - seller.longitude) * Math.PI) / 180;
     const a = Math.sin(dLat / 2) ** 2 + Math.cos((seller.latitude * Math.PI) / 180) * Math.cos((shipping.latitude * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
     const dist = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 100) / 100;
-    return dist || 1.44;
+    return dist > 0 ? dist : null;
   })();
 
-  const isDelivered = currentStatus === 'delivered' || String(order?.deliveryStatus || '').toLowerCase() === 'delivered' || routeProgress >= 100;
-  const remainingDistanceKm = isDelivered ? '0.00' : Math.max(0.05, totalDistanceKm * (1 - routeProgress / 100)).toFixed(2);
-  const displaySpeed = isDelivered ? 0 : driverLoc.speed;
-  const dynamicEstMinutes = isDelivered ? 0 : Math.max(1, Math.round((Number(remainingDistanceKm) / (displaySpeed || 30)) * 60));
-  const truckPos = getCurvePoint(routeProgress);
+  const isDelivered = currentStatus === 'delivered' || deliveryStatusLower === 'delivered';
+  const isDispatched = !isDelivered && Boolean(partner) && ['shipped', 'picked', 'picked-up', 'in-transit', 'out-for-delivery', 'out for delivery'].some(
+    (st) => currentStatus.includes(st) || deliveryStatusLower.includes(st)
+  );
+  const effectiveProgress = isDelivered ? 100 : isDispatched ? routeProgress : 0;
+  const totalDistanceKm = realTotalDistanceKm;
+  const remainingDistanceKm = isDelivered
+    ? '0.00'
+    : totalDistanceKm !== null
+      ? Math.max(0.05, totalDistanceKm * (1 - effectiveProgress / 100)).toFixed(2)
+      : null;
+  const displaySpeed = isDispatched ? driverLoc.speed : 0;
+  const dynamicEstMinutes = isDelivered
+    ? 0
+    : isDispatched && remainingDistanceKm !== null
+      ? Math.max(1, Math.round((Number(remainingDistanceKm) / (displaySpeed || 30)) * 60))
+      : null;
+  const truckPos = getCurvePoint(effectiveProgress);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-6 pb-24 sm:py-8 md:pb-10 px-3 sm:px-6 lg:px-8">
-      <div className="max-w-[1700px] mx-auto px-1 sm:px-6 lg:px-8 2xl:px-12 space-y-5 sm:space-y-6">
+    <div className="min-h-screen bg-[#F4F6F9] py-5 pb-24 sm:py-6 md:pb-10 px-4 sm:px-6 lg:px-8">
+      <div className="w-full space-y-4 sm:space-y-5">
 
         {/* Back Navigation Bar */}
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 shadow-xs text-xs sm:text-sm font-bold transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/80 shadow-xs text-xs font-bold transition-all active:scale-95"
           >
             <FiArrowLeft className="w-4 h-4 text-[#189D91]" />
             <span>Back</span>
@@ -324,94 +337,100 @@ const OrderTrackingPage = () => {
         </div>
 
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-slate-700/50">
-          <div className="space-y-3">
-            <div className="inline-flex items-center space-x-2 bg-amber-500/20 border border-amber-500/30 px-3 py-1 rounded-full text-xs font-semibold text-amber-300">
-              <LuSparkles className="text-amber-400" />
-              <span>Real-Time Order Tracking & AI Dispatch</span>
+        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border border-teal-900/40">
+          <div className="space-y-2">
+            <div className="inline-flex items-center space-x-1.5 bg-white/10 border border-white/20 px-2.5 py-1 rounded-full text-[11px] font-semibold text-teal-200">
+              <LuSparkles className="text-[#FFC93C] w-3.5 h-3.5" />
+              <span>Real-Time Order Tracking &amp; AI Dispatch</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-sans font-extrabold text-white tracking-tight">
               Order #{order?.orderNumber || 'ORD-2026-8912'}
             </h1>
-            <p className="text-slate-200 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Track live GPS delivery partner location, view AI arrival predictions, and manage delivery proof & issue resolutions.
+            <p className="text-teal-100/85 text-xs sm:text-[13px] max-w-xl leading-relaxed">
+              Track live GPS delivery partner location, view AI arrival predictions, and manage delivery proof &amp; issue resolutions.
             </p>
           </div>
 
           {/* Delivery OTP & Action Box */}
-          <div className="bg-white/10 backdrop-blur-md p-5 rounded-2xl border border-white/20 text-white min-w-[260px] space-y-3 shrink-0">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-amber-300 font-bold uppercase tracking-wider">Delivery OTP Code</span>
-              <span className="bg-amber-500 text-deep-espresso text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
+          <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/20 text-white w-full md:w-auto md:min-w-[250px] space-y-2.5 shrink-0">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[10px] text-teal-200 font-bold uppercase tracking-wider">Delivery OTP Code</span>
+              <span className="bg-[#189D91] text-white text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full">
                 {currentStatus}
               </span>
             </div>
-            <div className="text-3xl font-black text-amber-400 tracking-widest font-mono">
+            <div className="text-2xl font-extrabold text-[#FFC93C] tracking-widest font-mono">
               {otpCode || '— — — —'}
             </div>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-[11px] text-teal-100/80 leading-snug">
               {otpCode
                 ? 'Share this 4-digit OTP with your delivery agent upon arrival.'
                 : 'Your OTP will appear here once the order is out for delivery.'}
             </p>
-            <div className="flex gap-2 pt-1">
-              <button
-                onClick={() => setShowIssueModal(true)}
-                className="flex-1 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 rounded-xl text-xs font-bold transition-all text-center"
-              >
-                Report Issue
-              </button>
-            </div>
+            <button
+              onClick={() => setShowIssueModal(true)}
+              className="w-full py-1.5 bg-white/15 hover:bg-red-500/80 text-white border border-white/25 rounded-lg text-xs font-bold transition-all text-center"
+            >
+              Report Issue
+            </button>
           </div>
         </div>
 
         {/* AI Delivery ETA Card — only once a real estimate exists (order actually dispatched) */}
         {(aiPred.estimatedDeliveryTime || fallbackEta) ? (
-          <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 rounded-3xl p-6 text-deep-espresso shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-center space-x-4">
-              <div className="p-3.5 bg-slate-900 text-amber-400 rounded-2xl shrink-0 shadow-md">
-                <FiClock className="w-7 h-7" />
+          <div className="bg-gradient-to-r from-[#189D91] to-[#125950] rounded-2xl p-4 sm:px-5 sm:py-4 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3.5">
+              <div className="p-2.5 bg-white/15 text-white rounded-xl shrink-0">
+                <FiClock className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs font-black uppercase tracking-wider bg-slate-900/10 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full">
                     AI Arrival Prediction
                   </span>
-                  <span className="text-xs font-bold bg-slate-900 text-amber-400 px-2 py-0.5 rounded-full uppercase">
+                  <span className="text-[10px] font-bold bg-white text-[#125950] px-2 py-0.5 rounded-full uppercase">
                     Confidence: {aiPred.confidenceLevel || 'high'}
                   </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black font-display text-slate-900 mt-1">
+                <h2 className="text-base sm:text-lg font-sans font-extrabold text-white mt-1">
                   Expected Arrival: {aiPred.estimatedDeliveryTime || fallbackEta}
                 </h2>
-                <p className="text-xs font-semibold text-slate-900/80 max-w-2xl mt-0.5">
+                <p className="text-xs font-medium text-teal-50 max-w-2xl">
                   {aiPred.message || 'Your interior decor items are being transported safely along an optimized route.'}
                 </p>
               </div>
             </div>
             <button
               onClick={fetchTrackingData}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs rounded-xl shadow-md inline-flex items-center gap-2 shrink-0 self-start md:self-auto"
+              className="px-3.5 py-2 bg-white hover:bg-teal-50 text-[#125950] font-bold text-xs rounded-xl shadow-xs inline-flex items-center gap-2 shrink-0 self-start md:self-auto"
             >
-              <FiRefreshCw /> Refresh Live Status
+              <FiRefreshCw size={13} /> Refresh Live Status
             </button>
           </div>
         ) : (
-          <div className="bg-slate-100 border border-slate-200 rounded-3xl p-6 flex items-center gap-4">
-            <div className="p-3.5 bg-white text-slate-400 rounded-2xl shrink-0 shadow-sm border border-slate-200">
-              <FiClock className="w-7 h-7" />
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 bg-[#189D91]/10 text-[#189D91] rounded-xl flex items-center justify-center shrink-0">
+                <FiClock className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-sans font-bold text-slate-900">Estimated arrival not available yet</h2>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  We&apos;ll show a delivery time estimate here once your order is dispatched and out for delivery.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-700">Estimated arrival not available yet</h2>
-              <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                We'll show a delivery time estimate here once your order is out for delivery.
-              </p>
-            </div>
+            <button
+              onClick={fetchTrackingData}
+              className="px-3.5 py-2 bg-[#189D91]/10 hover:bg-[#189D91]/20 text-[#189D91] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto transition-colors"
+            >
+              <FiRefreshCw size={13} /> Refresh Status
+            </button>
           </div>
         )}
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-2 scrollbar-none max-w-full">
+        <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-2.5 scrollbar-none max-w-full">
           {[
             { id: 'live-map', label: 'Live GPS Map', icon: FiNavigation },
             { id: 'timeline', label: 'Status Pipeline (7-Steps)', icon: FiCheckCircle },
@@ -421,12 +440,12 @@ const OrderTrackingPage = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-xs font-bold rounded-2xl transition-all whitespace-nowrap inline-flex items-center gap-2 shrink-0 ${activeTab === tab.id
-                ? 'bg-slate-900 text-amber-400 shadow-md ring-2 ring-slate-900'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 ${activeTab === tab.id
+                ? 'bg-[#189D91] text-white shadow-sm'
+                : 'bg-white border border-slate-200/80 text-slate-600 hover:text-[#189D91] hover:border-[#189D91]/40'
                 }`}
             >
-              <tab.icon className={activeTab === tab.id ? 'text-amber-400 text-sm' : 'text-slate-400 text-sm'} />
+              <tab.icon className={activeTab === tab.id ? 'text-white text-sm' : 'text-slate-400 text-sm'} />
               <span>{tab.label}</span>
             </button>
           ))}
@@ -440,29 +459,45 @@ const OrderTrackingPage = () => {
 
             {/* TAB 1: LIVE GPS MAP */}
             {activeTab === 'live-map' && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 font-display">Live Partner GPS Tracker</h3>
-                    <p className="text-xs text-slate-500">Real-time driver telemetry updates streamed dynamically every 5 seconds.</p>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Live Partner GPS Tracker</h3>
+                    <p className="text-xs text-slate-500">
+                      {isDispatched
+                        ? 'Real-time driver telemetry updates streamed dynamically every 5 seconds.'
+                        : isDelivered
+                          ? 'Delivery completed at destination.'
+                          : 'Live GPS tracking starts once the seller dispatches your order with a delivery partner.'}
+                    </p>
                   </div>
-                  <span className="flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                    <span>GPS Active ({displaySpeed} km/h)</span>
-                  </span>
+                  {isDispatched ? (
+                    <span className="flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-bold shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                      <span>GPS Active ({displaySpeed} km/h)</span>
+                    </span>
+                  ) : isDelivered ? (
+                    <span className="flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-bold shrink-0">
+                      <span>Delivered</span>
+                    </span>
+                  ) : (
+                    <span className="flex items-center space-x-1.5 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full text-xs font-bold shrink-0">
+                      <span>Awaiting Dispatch</span>
+                    </span>
+                  )}
                 </div>
 
                 {/* SVG / Canvas Interactive Map Container */}
-                <div className="relative w-full h-[360px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center p-4 shadow-inner">
+                <div className="relative w-full h-[300px] sm:h-[320px] bg-[#0B1F1D] rounded-2xl overflow-hidden border border-teal-900/50 flex items-center justify-center p-4 shadow-inner">
                   {/* Subtle Grid Lines */}
-                  <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] opacity-40"></div>
+                  <div className="absolute inset-0 bg-[radial-gradient(#1e3a38_1px,transparent_1px)] [background-size:18px_18px] opacity-50"></div>
 
                   {/* Route Visual SVG */}
                   <svg className="absolute inset-0 w-full h-full" viewBox="0 0 600 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                       <linearGradient id="traceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#10b981" />
-                        <stop offset="100%" stopColor="#f59e0b" />
+                        <stop offset="0%" stopColor="#189D91" />
+                        <stop offset="100%" stopColor="#10b981" />
                       </linearGradient>
                       <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
                         <feGaussianBlur stdDeviation="3" result="blur" />
@@ -474,137 +509,161 @@ const OrderTrackingPage = () => {
                     <path
                       d="M 70 280 C 190 280, 260 110, 520 80"
                       fill="none"
-                      stroke="#1e293b"
+                      stroke="#133330"
                       strokeWidth="7"
                       strokeLinecap="round"
                     />
 
-                    {/* Completed Trace Travelled by Delivery Partner (Dynamic Glowing Path) */}
-                    <path
-                      d="M 70 280 C 190 280, 260 110, 520 80"
-                      pathLength="100"
-                      fill="none"
-                      stroke="url(#traceGrad)"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeDasharray="100"
-                      strokeDashoffset={100 - routeProgress}
-                      filter="url(#glow)"
-                      className="transition-all duration-1000 ease-linear"
-                    />
+                    {/* Completed Trace Travelled by Delivery Partner */}
+                    {effectiveProgress > 0 && (
+                      <path
+                        d="M 70 280 C 190 280, 260 110, 520 80"
+                        pathLength="100"
+                        fill="none"
+                        stroke="url(#traceGrad)"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                        strokeDasharray="100"
+                        strokeDashoffset={100 - effectiveProgress}
+                        filter="url(#glow)"
+                        className="transition-all duration-1000 ease-linear"
+                      />
+                    )}
 
-                    {/* Remaining Trace Route Ahead (Dashed Animated Blue) */}
+                    {/* Remaining Trace Route Ahead */}
                     <path
                       d="M 70 280 C 190 280, 260 110, 520 80"
                       pathLength="100"
                       fill="none"
-                      stroke="#38bdf8"
-                      strokeWidth="3.5"
-                      strokeDasharray="4 3"
-                      strokeDashoffset={-routeProgress}
-                      className="animate-pulse"
+                      stroke="#2dd4bf"
+                      strokeWidth="3"
+                      strokeDasharray="4 4"
+                      strokeDashoffset={-effectiveProgress}
+                      opacity={isDispatched ? 0.9 : 0.4}
                     />
                   </svg>
 
                   {/* Origin Warehouse / Seller Node */}
                   <div className="absolute left-[30px] sm:left-[50px] bottom-[50px] flex flex-col items-center z-10">
-                    <div className="w-11 h-11 bg-slate-900 border-2 border-slate-600 rounded-2xl flex items-center justify-center text-white text-xl shadow-xl">
+                    <div className="w-11 h-11 bg-[#0d2824] border-2 border-[#189D91] rounded-2xl flex items-center justify-center text-white text-xl shadow-xl">
                       🏬
                     </div>
-                    <span className="text-[10px] font-black text-slate-200 bg-slate-900/90 px-2.5 py-0.5 rounded-full mt-1.5 border border-slate-700 shadow-md whitespace-nowrap max-w-[130px] truncate">
+                    <span className="text-[10px] font-black text-teal-100 bg-[#0d2824]/90 px-2.5 py-0.5 rounded-full mt-1.5 border border-[#189D91]/40 shadow-md whitespace-nowrap max-w-[130px] truncate">
                       {order?.seller?.shopName || order?.seller?.fullName || 'Dispatch Hub'}
                     </span>
                   </div>
 
-                  {/* Live Dynamic Delivery Truck Marker (Follows Bezier Trace Curve) */}
-                  <div
-                    className="absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 z-20 transition-all duration-1000 ease-out pointer-events-none"
-                    style={{
-                      left: `${truckPos.leftPercent}%`,
-                      top: `${truckPos.topPercent}%`
-                    }}
-                  >
-                    <div className="relative">
-                      <span className="absolute -inset-2 rounded-full bg-amber-400/40 animate-ping"></span>
-                      <div className="w-12 h-12 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 rounded-full border-2 border-white flex items-center justify-center text-xl font-bold shadow-2xl">
-                        🚚
+                  {/* Live Dynamic Delivery Truck Marker — only shown once a delivery partner is assigned/dispatched */}
+                  {(isDispatched || isDelivered) && (
+                    <div
+                      className="absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 z-20 transition-all duration-1000 ease-out pointer-events-none"
+                      style={{
+                        left: `${truckPos.leftPercent}%`,
+                        top: `${truckPos.topPercent}%`
+                      }}
+                    >
+                      <div className="relative">
+                        {isDispatched && <span className="absolute -inset-2 rounded-full bg-[#189D91]/40 animate-ping"></span>}
+                        <div className="w-12 h-12 bg-gradient-to-r from-[#189D91] to-emerald-500 text-white rounded-full border-2 border-white flex items-center justify-center text-xl font-bold shadow-2xl">
+                          🚚
+                        </div>
+                      </div>
+                      <div className="bg-[#0d2824]/95 text-white px-3 py-1 rounded-xl text-[11px] font-black border border-[#189D91]/70 shadow-2xl mt-1.5 text-center whitespace-nowrap backdrop-blur-md">
+                        {partner ? `${partner.name} (${displaySpeed} km/h)` : `Delivery Partner (${displaySpeed} km/h)`}
                       </div>
                     </div>
-                    <div className="bg-slate-950/95 text-white px-3 py-1 rounded-xl text-[11px] font-black border border-amber-400/70 shadow-2xl mt-1.5 text-center whitespace-nowrap backdrop-blur-md">
-                      {partner ? `${partner.name} (${displaySpeed} km/h)` : `Delivery Partner (${displaySpeed} km/h)`}
-                    </div>
-                  </div>
+                  )}
 
                   {/* Destination Customer Node */}
                   <div className="absolute right-[30px] sm:right-[50px] top-[50px] flex flex-col items-center z-10">
                     <div className="w-11 h-11 bg-emerald-600 border-2 border-white rounded-2xl flex items-center justify-center text-white text-xl shadow-xl">
                       📍
                     </div>
-                    <span className="text-[10px] font-black text-emerald-200 bg-slate-900/90 px-2.5 py-0.5 rounded-full mt-1.5 border border-emerald-500/40 shadow-md whitespace-nowrap max-w-[140px] truncate">
+                    <span className="text-[10px] font-black text-emerald-100 bg-[#0d2824]/90 px-2.5 py-0.5 rounded-full mt-1.5 border border-emerald-500/40 shadow-md whitespace-nowrap max-w-[140px] truncate">
                       {order?.shippingAddress?.fullName ? `${order.shippingAddress.fullName.split(' ')[0]}'s Address` : 'Destination'}
                     </span>
                   </div>
                 </div>
 
-                {/* Driver Live Telemetry Metrics Card (100% Dynamic) */}
+                {/* Driver Live Telemetry Metrics Card */}
                 <div className="grid grid-cols-3 gap-3 text-xs">
                   <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-0.5">
                     <span className="text-slate-400 font-black text-[9.5px] uppercase tracking-wider">Distance Remaining</span>
-                    <div className="text-lg font-black text-slate-900">{remainingDistanceKm} km</div>
+                    <div className="text-lg font-black text-slate-900">
+                      {remainingDistanceKm !== null ? `${remainingDistanceKm} km` : '—'}
+                    </div>
                     <span className="text-[10px] text-slate-500 font-semibold block">
-                      {isDelivered ? 'Arrived at destination' : `of ${totalDistanceKm} km total`}
+                      {isDelivered
+                        ? 'Arrived at destination'
+                        : totalDistanceKm !== null
+                          ? `of ${totalDistanceKm} km total`
+                          : 'Calculated on dispatch'}
                     </span>
                   </div>
 
                   <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-0.5">
                     <span className="text-slate-400 font-black text-[9.5px] uppercase tracking-wider">Current Speed</span>
-                    <div className="text-lg font-black text-amber-600">{displaySpeed} km/h</div>
-                    <span className="text-[10px] text-amber-700/80 font-semibold block">
-                      {isDelivered ? 'Vehicle parked' : 'Live GPS telemetry'}
+                    <div className="text-lg font-black text-[#189D91]">{displaySpeed} km/h</div>
+                    <span className="text-[10px] text-slate-500 font-semibold block">
+                      {isDelivered ? 'Vehicle parked' : isDispatched ? 'Live GPS telemetry' : 'Waiting for dispatch'}
                     </span>
                   </div>
 
                   <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-0.5">
                     <span className="text-slate-400 font-black text-[9.5px] uppercase tracking-wider">Est. Arrival Time</span>
                     <div className="text-lg font-black text-emerald-600">
-                      {isDelivered ? '0 mins' : `${dynamicEstMinutes} mins`}
+                      {isDelivered ? '0 mins' : dynamicEstMinutes !== null ? `${dynamicEstMinutes} mins` : 'Pending'}
                     </div>
-                    <span className="text-[10px] text-emerald-700/80 font-semibold block">
-                      {isDelivered ? 'Order Delivered' : 'Dynamic ETA countdown'}
+                    <span className="text-[10px] text-slate-500 font-semibold block">
+                      {isDelivered ? 'Order Delivered' : isDispatched ? 'Dynamic ETA countdown' : 'Once dispatched'}
                     </span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 2: STATUS PIPELINE */}
+            {/* TAB 2: STATUS PIPELINE (Compact Vertical Timeline) */}
             {activeTab === 'timeline' && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 font-display">7-Stage Delivery Status Pipeline</h3>
-                  <p className="text-xs text-slate-500">Track complete milestone history from warehouse dispatch to doorstep handover.</p>
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div className="border-b border-slate-100 pb-3">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Delivery Timeline</h3>
+                  <p className="text-xs text-slate-500">Milestone progress from order confirmation to doorstep delivery.</p>
                 </div>
 
-                <div className="space-y-4">
+                <div className="relative pl-6 space-y-3">
+                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-200" />
                   {STATUS_PIPELINE.map((step, idx) => {
                     const isCompleted = idx <= currentPipelineIdx;
                     const isCurrent = idx === currentPipelineIdx;
 
                     return (
-                      <div key={step.id} className="flex items-start space-x-4">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                          isCompleted ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-400 border border-slate-200'
+                      <div key={step.id} className="relative flex items-start justify-between gap-3 py-1">
+                        <div className={`absolute -left-6 top-1 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 border-white shadow-xs z-10 ${
+                          isCurrent
+                            ? 'bg-[#189D91] text-white ring-4 ring-[#189D91]/20'
+                            : isCompleted
+                              ? 'bg-emerald-500 text-white'
+                              : 'bg-slate-200 text-slate-500'
                         }`}>
-                          {isCompleted ? <FiCheck /> : idx + 1}
+                          {isCompleted ? <FiCheck size={12} /> : idx + 1}
                         </div>
-                        <div className={`flex-1 p-3.5 rounded-2xl border ${
-                          isCurrent ? 'bg-amber-500/10 border-amber-500 text-slate-900 ring-2 ring-amber-500/30' : 'bg-slate-50 border-slate-200'
+
+                        <div className={`flex-1 min-w-0 rounded-xl px-3.5 py-2 border transition-colors ${
+                          isCurrent
+                            ? 'bg-[#189D91]/5 border-[#189D91]/40'
+                            : 'bg-slate-50/70 border-slate-100'
                         }`}>
-                          <div className="flex items-center justify-between">
-                            <h4 className="font-bold text-xs text-slate-900">{step.label}</h4>
-                            {isCurrent && <span className="text-[10px] font-black uppercase bg-amber-500 text-deep-espresso px-2 py-0.5 rounded-full">IN PROGRESS</span>}
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="font-sans font-bold text-xs text-slate-900 truncate">{step.label}</h4>
+                            {isCurrent ? (
+                              <span className="text-[9px] font-black uppercase tracking-wider bg-[#189D91] text-white px-2 py-0.5 rounded-full shrink-0">
+                                Current
+                              </span>
+                            ) : isCompleted ? (
+                              <span className="text-[9px] font-bold uppercase text-emerald-600 shrink-0">Done</span>
+                            ) : null}
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">{step.desc}</p>
+                          <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{step.desc}</p>
                         </div>
                       </div>
                     );
@@ -615,17 +674,17 @@ const OrderTrackingPage = () => {
 
             {/* TAB 3: ORDER ITEMS */}
             {activeTab === 'items' && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-slate-900 font-display">Order Package Items</h3>
+              <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Order Package Items</h3>
                 <div className="space-y-3">
                   {(order?.orderItems || []).map((item, idx) => (
-                    <div key={idx} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center space-x-4 text-xs">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                    <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center space-x-3.5 text-xs">
+                      <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 shrink-0">
                         <ProductImage src={item.image} alt={item.name} className="w-full h-full object-cover" />
                       </div>
-                      <div className="flex-1">
-                        <h4 className="font-bold text-slate-900 text-sm">{item.name}</h4>
-                        <p className="text-slate-500">Qty: {item.quantity} | Price: Rs. {(item.price || 0).toLocaleString()}</p>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-sans font-bold text-slate-900 text-sm truncate">{item.name}</h4>
+                        <p className="text-slate-500 mt-0.5">Qty: {item.quantity} · ₹{(item.price || 0).toLocaleString('en-IN')}</p>
                       </div>
                     </div>
                   ))}
@@ -634,41 +693,80 @@ const OrderTrackingPage = () => {
             )}
 
             {/* TAB 4: PROOF OF DELIVERY */}
-            {activeTab === 'pod' && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900 font-display">Proof of Delivery & Customer Rating</h3>
-                    <p className="text-xs text-slate-500 font-normal">Photo verification & rating confirmation.</p>
+            {activeTab === 'pod' && (() => {
+              const podPhoto = order?.proofOfDelivery?.photos?.[0] || order?.deliveryProofImages?.[0] || null;
+              const podSignature = order?.proofOfDelivery?.signature || null;
+              const existingRating = order?.deliveryRating?.rating || null;
+              return (
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Proof of Delivery &amp; Customer Rating</h3>
+                      <p className="text-xs text-slate-500">Live delivery photo, recipient signature &amp; rating once delivered.</p>
+                    </div>
+                    {existingRating ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold shrink-0">
+                        <FiStar className="fill-emerald-500 text-emerald-500" /> Rated {existingRating}/5
+                      </span>
+                    ) : isDelivered ? (
+                      <button
+                        onClick={() => setShowRatingModal(true)}
+                        className="px-4 py-2 bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-xs rounded-xl shadow-xs shrink-0"
+                      >
+                        Rate Delivery
+                      </button>
+                    ) : (
+                      <span className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-xl text-xs font-bold shrink-0">
+                        Available after delivery
+                      </span>
+                    )}
                   </div>
-                  <button
-                    onClick={() => setShowRatingModal(true)}
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-deep-espresso font-bold text-xs rounded-xl shadow-sm"
-                  >
-                    Rate Delivery (5 Stars)
-                  </button>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                    <span className="font-bold text-slate-700">Delivery Photo Verification</span>
-                    <img
-                      src={order?.proofOfDelivery?.photos?.[0] || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80'}
-                      alt="Proof"
-                      className="w-full h-40 rounded-xl object-cover border border-slate-200"
-                    />
-                  </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                    <span className="font-bold text-slate-700">Digital Signature Verification</span>
-                    <img
-                      src={order?.proofOfDelivery?.signature || 'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=200&q=80'}
-                      alt="Signature"
-                      className="w-full h-40 rounded-xl object-contain bg-white border border-slate-200 p-2"
-                    />
-                  </div>
+                  {!isDelivered && !podPhoto && !podSignature ? (
+                    <div className="py-10 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 px-4 space-y-2">
+                      <div className="w-11 h-11 rounded-full bg-[#189D91]/10 text-[#189D91] flex items-center justify-center mx-auto">
+                        <FiCamera size={18} />
+                      </div>
+                      <p className="text-sm font-bold text-slate-800">Proof of Delivery Pending</p>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        The delivery photo and recipient verification will appear here automatically once the delivery partner completes handover.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <span className="font-bold text-slate-700 block">Delivery Photo Verification</span>
+                        {podPhoto ? (
+                          <img
+                            src={podPhoto}
+                            alt="Delivery Proof"
+                            className="w-full h-44 rounded-xl object-cover border border-slate-200"
+                          />
+                        ) : (
+                          <div className="w-full h-44 rounded-xl bg-white border border-dashed border-slate-200 flex items-center justify-center text-slate-400">
+                            No delivery photo uploaded
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <span className="font-bold text-slate-700 block">Digital Signature Verification</span>
+                        {podSignature ? (
+                          <img
+                            src={podSignature}
+                            alt="Recipient Signature"
+                            className="w-full h-44 rounded-xl object-contain bg-white border border-slate-200 p-2"
+                          />
+                        ) : (
+                          <div className="w-full h-44 rounded-xl bg-white border border-dashed border-slate-200 flex items-center justify-center text-slate-400">
+                            No signature captured
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
           </div>
 
@@ -676,9 +774,9 @@ const OrderTrackingPage = () => {
           <div className="space-y-6">
 
             {/* Delivery Partner Card */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900 font-display">Assigned Delivery Partner</h3>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Assigned Delivery Partner</h3>
                 <span className="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#189D91] text-[9px] font-black uppercase tracking-wider">
                   {partner ? 'ASSIGNED' : 'PENDING'}
                 </span>

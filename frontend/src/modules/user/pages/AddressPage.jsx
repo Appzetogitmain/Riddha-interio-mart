@@ -79,24 +79,27 @@ const AddressPage = () => {
   const inputErr  = 'border-red-400 focus:border-red-400 bg-red-50/30';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F8F8F8] pb-10">
-      <div className="max-w-lg mx-auto">
-
-        {/* Header */}
-        <div className="px-4 pt-6 pb-4 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#F4F6F9] pb-12">
+      {/* Full-width Header */}
+      <div className="bg-white border-b border-gray-200/80 px-4 sm:px-6 lg:px-8 py-5 shadow-sm">
+        <div className="w-full flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors">
             <FiArrowLeft className="h-5 w-5 text-gray-700" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-gray-900">Add Delivery Address</h1>
-            <p className="text-[11px] text-gray-400 font-medium">All fields marked * are required</p>
+            <h1 className="text-lg sm:text-xl font-sans font-extrabold text-slate-900">Add Delivery Address</h1>
+            <p className="text-xs text-gray-500 font-medium">All fields marked * are required</p>
           </div>
         </div>
+      </div>
 
-        <form onSubmit={handleSubmit} className="px-4 space-y-5">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-          {/* Contact Info */}
-          <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-3">
+          {/* Left Column: Contact Info + Address Type */}
+          <div className="space-y-5">
+            {/* Contact Info */}
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Contact Info</p>
 
             <div className="space-y-1">
@@ -127,8 +130,41 @@ const AddressPage = () => {
             </div>
           </div>
 
-          {/* Address Details */}
-          <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-3">
+            {/* Save As */}
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Save As</p>
+              <div className="flex gap-3">
+                {addressTypes.map(({ id, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => set('addressType', id)}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-xs font-bold transition-all ${
+                      formData.addressType === id
+                        ? 'border-[#189D91] bg-[#189D91] text-white shadow-sm'
+                        : 'border-gray-200 text-gray-400 hover:border-gray-300'
+                    }`}
+                  >
+                    <Icon size={13} /> {id}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                onClick={() => set('isDefault', !formData.isDefault)}
+                className="flex items-center gap-3 cursor-pointer group pt-1"
+              >
+                <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${formData.isDefault ? 'bg-[#189D91]' : 'bg-gray-200 group-hover:bg-gray-300'}`}>
+                  {formData.isDefault && <FiCheck className="text-white" size={12} />}
+                </div>
+                <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Save for future use</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Address Details + Submit */}
+          <div className="space-y-5">
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Address Details</p>
 
             <div className="grid grid-cols-2 gap-3">
@@ -178,45 +214,15 @@ const AddressPage = () => {
                 className={`${inputBase} ${inputOk}`}
               />
             </div>
-          </div>
-
-          {/* Save As */}
-          <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Save As</p>
-            <div className="flex gap-3">
-              {addressTypes.map(({ id, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => set('addressType', id)}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-xs font-bold transition-all ${
-                    formData.addressType === id
-                      ? 'border-[#189D91] bg-[#189D91] text-white shadow-sm'
-                      : 'border-gray-200 text-gray-400 hover:border-gray-300'
-                  }`}
-                >
-                  <Icon size={13} /> {id}
-                </button>
-              ))}
             </div>
 
-            <div
-              onClick={() => set('isDefault', !formData.isDefault)}
-              className="flex items-center gap-3 cursor-pointer group"
+            <Button
+              type="submit"
+              className="w-full h-12 rounded-xl bg-[#189D91] hover:bg-black text-white font-black uppercase tracking-[0.2em] text-xs shadow-lg shadow-[#189D91]/20 transition-all"
             >
-              <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${formData.isDefault ? 'bg-[#189D91]' : 'bg-gray-200 group-hover:bg-gray-300'}`}>
-                {formData.isDefault && <FiCheck className="text-white" size={12} />}
-              </div>
-              <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Save for future use</span>
-            </div>
+              Save Address
+            </Button>
           </div>
-
-          <Button
-            type="submit"
-            className="w-full h-12 rounded-xl bg-[#189D91] hover:bg-black text-white font-black uppercase tracking-[0.2em] text-xs shadow-lg shadow-[#189D91]/20 transition-all"
-          >
-            Save Address
-          </Button>
 
         </form>
       </div>

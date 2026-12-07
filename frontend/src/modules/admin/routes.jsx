@@ -6,6 +6,7 @@ const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
 const CatalogPage = React.lazy(() => import('./pages/CatalogPage'));
 const CategoriesPage = React.lazy(() => import('./pages/CategoriesPage'));
 const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
+const FeatureVisibilityPage = React.lazy(() => import('./pages/FeatureVisibilityPage'));
 const ManageCategories = React.lazy(() => import('./pages/ManageCategories'));
 const ManageFeaturedProducts = React.lazy(() => import('./pages/ManageFeaturedProducts'));
 const AddFeaturedProductPage = React.lazy(() => import('./pages/AddFeaturedProductPage'));
@@ -191,6 +192,7 @@ const AdminRoutes = () => {
           {/* Settings */}
           <Route element={<ProtectedRoute permission="settings" />}>
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/feature-visibility" element={<FeatureVisibilityPage />} />
             <Route path="/pro-plans" element={<ManageProPlans />} />
             <Route path="/b2c-plans" element={<ManageB2CPlans />} />
             <Route path="/invoice-templates" element={<InvoiceTemplatesPage />} />

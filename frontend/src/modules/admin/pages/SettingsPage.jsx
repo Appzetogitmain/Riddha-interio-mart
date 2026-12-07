@@ -16,6 +16,11 @@ import {
 } from "react-icons/fi";
 import api from "../../../shared/utils/api";
 import { toast } from "react-hot-toast";
+import {
+  ROLE_FEATURES,
+  DEFAULT_FEATURE_VISIBILITY,
+  mergeFeatureVisibility,
+} from "../../../shared/constants/featureVisibility";
 
 const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState("Profile");
@@ -59,7 +64,8 @@ const SettingsPage = () => {
     trustBarHeading: { title: 'Why Shop With', highlight: 'Riddha' },
     trustBarCards: [],
     trustBarHelp: { enabled: true, title: 'Need Help?', liveLabel: 'Live', subtitle: 'Interior experts available', buttonText: 'Contact Us', buttonLink: '/contact' },
-    trustBarItems: []
+    trustBarItems: [],
+    featureVisibility: DEFAULT_FEATURE_VISIBILITY
   });
 
   // Fetch Admin Profile and Settings on mount
@@ -104,7 +110,8 @@ const SettingsPage = () => {
             trustBarHeading: settingsRes.data.data.trustBarHeading || { title: 'Why Shop With', highlight: 'Riddha' },
             trustBarCards: settingsRes.data.data.trustBarCards || [],
             trustBarHelp: settingsRes.data.data.trustBarHelp || { enabled: true, title: 'Need Help?', liveLabel: 'Live', subtitle: 'Interior experts available', buttonText: 'Contact Us', buttonLink: '/contact' },
-            trustBarItems: settingsRes.data.data.trustBarItems || []
+            trustBarItems: settingsRes.data.data.trustBarItems || [],
+            featureVisibility: mergeFeatureVisibility(settingsRes.data.data.featureVisibility)
           });
         }
       } catch (err) {
@@ -218,7 +225,7 @@ const SettingsPage = () => {
     if (activeTab === "Profile") handleSaveProfile();
     else if (activeTab === "Security") handleSavePassword();
     else if (activeTab === "Notifications") handleSaveNotifications();
-    else if (activeTab === "System" || activeTab === "Invoice" || activeTab === "Homepage") handleSaveSystemSettings();
+    else if (activeTab === "System" || activeTab === "Invoice" || activeTab === "Homepage" || activeTab === "Feature Visibility") handleSaveSystemSettings();
   };
 
   if (isLoading) {
@@ -244,7 +251,7 @@ const SettingsPage = () => {
         <div className="bg-white rounded-2xl md:rounded-[32px] shadow-xl border border-soft-oatmeal overflow-hidden">
           {/* Tabs header */}
           <div className="flex border-b border-soft-oatmeal px-4 md:px-8 bg-soft-oatmeal/5 overflow-x-auto no-scrollbar">
-            {["Profile", "Notifications", "Security", "System", "Invoice", "Homepage"].map((tab) => (
+            {["Profile", "Notifications", "Security", "System", "Invoice", "Homepage", "Feature Visibility"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => {
@@ -808,6 +815,94 @@ const SettingsPage = () => {
                       No Trust Bar items defined. Click "Add Item" to create one.
                     </div>
                   )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "Feature Visibility" && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-soft-oatmeal pb-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-deep-espresso">Role-Based Feature Visibility</h3>
+                    <p className="text-xs text-warm-sand mt-1">
+                      Configure which AI &amp; Studio tools appear for Sellers, B2B Enterprise Users, and B2C Normal Customers.
+                      Existing subscription &amp; plan conditions (such as active B2B / B2C Pro plans) remain enforced.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSystemSettings((prev) => ({
+                        ...prev,
+                        featureVisibility: DEFAULT_FEATURE_VISIBILITY,
+                      }))
+                    }
+                    className="px-4 py-2 rounded-xl border border-soft-oatmeal text-[10px] font-black uppercase tracking-widest text-dusty-cocoa hover:bg-soft-oatmeal/10 transition-colors shrink-0"
+                  >
+                    Reset to Defaults
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-soft-oatmeal">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-soft-oatmeal/15 border-b border-soft-oatmeal">
+                        <th className="py-3.5 px-4 text-[10px] font-black uppercase tracking-widest text-warm-sand">Feature</th>
+                        <th className="py-3.5 px-4 text-[10px] font-black uppercase tracking-widest text-warm-sand text-center">Seller</th>
+                        <th className="py-3.5 px-4 text-[10px] font-black uppercase tracking-widest text-warm-sand text-center">Enterprise (B2B)</th>
+                        <th className="py-3.5 px-4 text-[10px] font-black uppercase tracking-widest text-warm-sand text-center">Customer (B2C)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-soft-oatmeal/60">
+                      {ROLE_FEATURES.map((feat) => {
+                        const row = systemSettings.featureVisibility?.[feat.id] || feat.defaults;
+                        const toggleRole = (roleKey) => {
+                          setSystemSettings((prev) => {
+                            const current = mergeFeatureVisibility(prev.featureVisibility);
+                            return {
+                              ...prev,
+                              featureVisibility: {
+                                ...current,
+                                [feat.id]: {
+                                  ...current[feat.id],
+                                  [roleKey]: !current[feat.id][roleKey],
+                                },
+                              },
+                            };
+                          });
+                        };
+                        return (
+                          <tr key={feat.id} className="hover:bg-soft-oatmeal/5 transition-colors">
+                            <td className="py-3.5 px-4">
+                              <p className="text-sm font-bold text-deep-espresso">{feat.label}</p>
+                              <p className="text-xs text-warm-sand mt-0.5">{feat.description}</p>
+                            </td>
+                            {["seller", "enterpriser", "customer"].map((roleKey) => {
+                              const enabled = Boolean(row[roleKey]);
+                              return (
+                                <td key={roleKey} className="py-3.5 px-4 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleRole(roleKey)}
+                                    aria-label={`Toggle ${feat.label} for ${roleKey}`}
+                                    className={`inline-flex items-center justify-center w-11 h-6 rounded-full transition-colors p-0.5 ${
+                                      enabled ? "bg-emerald-500" : "bg-gray-200"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                                        enabled ? "translate-x-5" : "translate-x-0"
+                                      }`}
+                                    />
+                                  </button>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}

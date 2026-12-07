@@ -37,7 +37,8 @@ import {
   FiMessageSquare,
   FiHelpCircle,
   FiBell,
-  FiSearch
+  FiSearch,
+  FiSliders
 } from "react-icons/fi";
 import { LuCrown, LuIndianRupee } from "react-icons/lu";
 import logoImage from "../../../assets/transparent_logo.png";
@@ -345,6 +346,7 @@ const menuGroups = [
         ],
       },
       { path: "/admin/settings", icon: FiSettings, label: "Settings" },
+      { path: "/admin/feature-visibility", icon: FiSliders, label: "Feature Visibility" },
       { path: "/admin/feedback", icon: FiMessageSquare, label: "Product Reviews" },
       { path: "/admin/rating-settings", icon: FiStar, label: "Ratings & Bestsellers" },
       { path: "/admin/tejas-chats", icon: FiMessageSquare, label: "Tejas Chat History" },

@@ -75,9 +75,11 @@
   --color-sidebar-hover: #F8FAFC;
 }
 
-.user-theme :where(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-serif);
-  letter-spacing: -0.01em;
+@layer base {
+  .user-theme :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
 }
 
 /* Capitalise the first letter of every word in headings (skip ones deliberately styled uppercase) */

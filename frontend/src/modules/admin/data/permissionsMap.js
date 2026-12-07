@@ -47,6 +47,7 @@ export const permissionsMap = {
     'Offers & Deals': 'content',
     'Bulk Orders': 'orders',
     'Settings': 'settings',
+    'Feature Visibility': 'settings',
     'Product Reviews': 'settings',
     'Support Tickets': 'settings',
     'Referral System': 'referrals',

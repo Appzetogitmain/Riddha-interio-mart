@@ -86,6 +86,25 @@ exports.registerUser = async (req, res, next) => {
     user.otpLastSentAt = Date.now();
     await user.save({ validateBeforeSave: false });
 
+    // Notify admins of new customer / enterprise signup (non-blocking)
+    try {
+      const isB2B = user.userType === 'enterpriser';
+      const accountLabel = isB2B ? 'Enterprise (B2B)' : 'Normal (B2C)';
+      require('../socket').notifyAdminRequest({
+        kind: isB2B ? 'new_enterpriser' : 'new_customer',
+        title: isB2B ? 'New Enterprise Customer Joined' : 'New Customer Joined',
+        message: `${user.fullName || 'A new user'} (${user.email}) registered as ${accountLabel}.`,
+        actionUrl: isB2B ? '/admin/customers/enterpriser' : '/admin/customers',
+        metadata: {
+          userId: String(user._id),
+          fullName: user.fullName || '',
+          email: user.email,
+          phone: user.phone || '',
+          userType: user.userType
+        }
+      }).catch(() => {});
+    } catch (_) {}
+
     console.log(`\n==========================================`);
     console.log(`🔑 [DEV OTP] Registration OTP for ${user.email}: ${otp}`);
     console.log(`==========================================\n`);

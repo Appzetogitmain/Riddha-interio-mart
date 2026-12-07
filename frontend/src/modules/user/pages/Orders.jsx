@@ -126,64 +126,66 @@ const Orders = () => {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50 py-8 md:py-20 font-sans"
+      className="min-h-screen bg-[#F4F6F9] py-6 md:py-8 font-sans"
     >
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-6">
+        <div className="mb-4">
           <button 
             onClick={() => navigate(-1)} 
-            className="flex items-center gap-2 text-gray-500 hover:text-teal-600 transition-colors"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-[#189D91] transition-colors shadow-xs"
           >
-            <FiArrowLeft size={16} /> <span className="text-sm font-semibold">Back</span>
+            <FiArrowLeft size={15} /> <span className="text-xs font-bold">Back</span>
           </button>
         </div>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-10 md:mb-16"
+          className="mb-6"
         >
-          <div className="flex items-center gap-2 text-teal-600 mb-3">
+          <div className="flex items-center gap-2 text-[#189D91] mb-1.5">
             <FiPackage className="h-4 w-4" />
             <span className="text-[10px] uppercase tracking-widest font-bold">Order History</span>
           </div>
-          <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-gray-900 mb-2">
-            Your <span className="text-teal-600">Orders</span>
+          <h1 className="text-2xl md:text-3xl font-sans font-extrabold tracking-tight text-gray-900 mb-1">
+            Your <span className="text-[#189D91]">Orders</span>
           </h1>
-          <p className="text-gray-500 text-sm md:text-base">
+          <p className="text-gray-500 text-xs sm:text-sm">
             Review and track the journey of your premium interiors.
           </p>
         </motion.div>
 
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 scrollbar-none">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-                activeTab === tab.id
-                  ? 'bg-gray-900 text-white shadow-md'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:border-teal-300 hover:text-teal-600'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {!loading && orders.length > 0 && (
-          <div className="relative mb-6">
-            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by product name, price, or order ID..."
-              className="w-full pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 shadow-sm"
-            />
+        {/* Status Filter Tabs & Search Toolbar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                  activeTab === tab.id
+                    ? 'bg-[#189D91] text-white shadow-sm'
+                    : 'bg-white border border-gray-200 text-gray-600 hover:border-[#189D91]/40 hover:text-[#189D91]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-        )}
+
+          {!loading && orders.length > 0 && (
+            <div className="relative w-full lg:w-80 shrink-0">
+              <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search product, price, or order ID..."
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#189D91]/20 focus:border-[#189D91] shadow-xs"
+              />
+            </div>
+          )}
+        </div>
 
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center">
@@ -225,69 +227,67 @@ const Orders = () => {
             <p className="text-gray-500 text-sm">Try a different product name, price, or order ID.</p>
           </div>
         ) : (
-          /* Order List */
-          <div className="space-y-3 md:space-y-4">
+          /* Order List — 4-Column Responsive Card Grid */
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
             <AnimatePresence>
               {filteredOrders.map((order, idx) => (
                 <motion.div
                   key={order._id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hover:border-teal-200 transition-all group"
+                  transition={{ delay: idx * 0.03 }}
+                  className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden hover:border-[#189D91]/40 hover:shadow-md transition-all group flex flex-col justify-between"
                 >
-                  <div className="p-4 md:p-5">
+                  <div className="p-4 flex flex-col flex-1 justify-between">
                     {/* Header: ID, Status & Price */}
-                    <div className="flex items-start justify-between gap-4 mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="hidden sm:flex w-10 h-10 rounded-xl bg-gray-50 items-center justify-center text-gray-400 border border-gray-100">
-                          <FiClock size={18} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Order ID</p>
-                          <p className="text-sm font-bold text-gray-900 tracking-tight">#{order._id.slice(-8).toUpperCase()}</p>
-                        </div>
+                    <div>
+                    <div className="flex items-start justify-between gap-2 mb-3.5 pb-3 border-b border-gray-100">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Order ID</p>
+                        <p className="text-sm font-extrabold text-gray-900 tracking-tight truncate">#{order._id.slice(-8).toUpperCase()}</p>
                       </div>
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span className={`px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider border ${getStatusStyle(order.status)}`}>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${getStatusStyle(order.status)}`}>
                           {order.status}
                         </span>
                         {(order.refundStatus === 'Refunded to Wallet' || order.paymentStatus === 'refunded') && (
                           <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 border border-purple-200">
-                            Refunded to Wallet
+                            Refunded
                           </span>
                         )}
-                        <p className="text-lg font-bold text-gray-900">₹{order.totalPrice.toLocaleString()}</p>
-                        {order.deliveryTimeline?.expectedDeliveryTime && !['Delivered', 'Cancelled'].includes(order.status) && (
-                          <p className="text-[10px] font-bold text-teal-700 flex items-center gap-1">
-                            <FiClock size={10} />
-                            Est. Delivery: {new Date(order.deliveryTimeline.expectedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </p>
-                        )}
+                        <p className="text-base font-extrabold text-gray-900">₹{order.totalPrice.toLocaleString()}</p>
                       </div>
                     </div>
 
+                    {order.deliveryTimeline?.expectedDeliveryTime && !['Delivered', 'Cancelled'].includes(order.status) && (
+                      <p className="text-[10px] font-bold text-[#189D91] flex items-center gap-1 mb-2.5">
+                        <FiClock size={10} />
+                        Est. Delivery: {new Date(order.deliveryTimeline.expectedDeliveryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    )}
+
                     {/* Order Items */}
-                    <div className="space-y-2.5 mb-4">
+                    <div className="space-y-2 mb-4 max-h-48 overflow-y-auto pr-0.5">
                        {order.orderItems.map((item, i) => {
                           const existingReview = reviews.find(r => r.product && (r.product._id === item.product || r.product === item.product));
                           
                           return (
                             <div key={i} className="flex flex-col">
-                              <div className="flex items-center justify-between gap-4 bg-gray-50 rounded-xl p-3 border border-gray-100">
-                                 <div className="flex items-center gap-3">
+                              <div className="flex items-center justify-between gap-2.5 bg-gray-50 rounded-xl p-2.5 border border-gray-100">
+                                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                    <img 
                                      src={item.image} 
                                      alt={item.name} 
-                                     className="w-12 h-12 object-cover rounded-lg shadow-sm"
+                                     className="w-10 h-10 object-cover rounded-lg shadow-xs shrink-0 bg-white"
                                    />
-                                   <div>
-                                      <p className="text-xs font-bold text-gray-900 truncate max-w-[150px] md:max-w-[250px]">{item.name}</p>
-                                      <p className="text-[10px] text-gray-500 font-medium uppercase tracking-tight">Qty: {item.quantity} • ₹{item.price.toLocaleString()}</p>
+                                   <div className="min-w-0 flex-1">
+                                      <p className="text-xs font-bold text-gray-900 truncate">{item.name}</p>
+                                      <p className="text-[10px] text-gray-500 font-medium">Qty: {item.quantity} · ₹{item.price.toLocaleString()}</p>
                                    </div>
                                  </div>
                                  
-                                 <div className="flex flex-col gap-2 shrink-0">
+                                 <div className="flex flex-col gap-1.5 shrink-0">
                                    {order.status === 'Delivered' && !existingReview && (
                                      <button
                                        onClick={() => openFeedbackModal(order._id, item)}
@@ -325,6 +325,7 @@ const Orders = () => {
                           );
                        })}
                     </div>
+                    </div>
 
                     {/* Refund note for a cancelled order that was actually paid online */}
                     {order.status === 'Cancelled' && order.isPaid && (
@@ -334,18 +335,18 @@ const Orders = () => {
                     )}
 
                     {/* Footer: Date & Actions */}
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                    <div className="flex items-center justify-between pt-3 border-t border-gray-100 mt-auto">
                        <div>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
-                            Placed on {new Date(order.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                            {new Date(order.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                           </p>
                        </div>
 
-                       <div className="flex items-center gap-4">
+                       <div className="flex items-center gap-2.5">
                           {order.status !== 'Cancelled' && (
                             <button
                               onClick={() => navigate(`/order/invoice/${order._id}`)}
-                              className="text-xs font-bold text-gray-500 hover:text-teal-600 transition-colors"
+                              className="text-xs font-bold text-gray-500 hover:text-[#189D91] transition-colors"
                             >
                               Invoice
                             </button>
@@ -353,10 +354,10 @@ const Orders = () => {
                            {order.status !== 'Delivered' && order.status !== 'Cancelled' && (
                              <button
                               onClick={() => navigate(`/track-order/${order._id}`)}
-                              className="flex items-center gap-1.5 bg-gray-900 text-white px-5 py-2 rounded-xl hover:bg-teal-600 transition-all active:scale-95 shadow-md shadow-gray-200"
+                              className="flex items-center gap-1 bg-[#189D91] text-white px-3.5 py-1.5 rounded-lg hover:bg-[#14847a] transition-all active:scale-95 shadow-xs"
                              >
                                 <span className="text-xs font-bold">Track</span>
-                                <FiChevronRight className="w-4 h-4 opacity-50" />
+                                <FiChevronRight className="w-3.5 h-3.5" />
                              </button>
                            )}
                        </div>
@@ -365,6 +366,7 @@ const Orders = () => {
                 </motion.div>
               ))}
             </AnimatePresence>
+            </div>
             {totalPages > 1 && (
               <div className="flex items-center justify-between pt-4">
                 <span className="text-xs font-semibold text-gray-500">

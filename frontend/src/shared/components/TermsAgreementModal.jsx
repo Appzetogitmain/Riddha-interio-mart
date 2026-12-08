@@ -174,31 +174,31 @@ const TermsAgreementModal = ({ isOpen, onClose, onAgree, roleType = 'user', init
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="bg-white w-full max-w-4xl h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden relative"
+            className="bg-white w-full max-w-4xl max-h-[90vh] md:h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden relative"
           >
             {/* Header */}
-            <div className="flex justify-between items-center p-6 border-b border-gray-100 shrink-0">
-              <h2 className="text-2xl font-bold text-gray-900">Agreements & Signature</h2>
+            <div className="flex justify-between items-center p-4 sm:p-6 border-b border-gray-100 shrink-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Agreements &amp; Signature</h2>
               <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                <FiX className="text-gray-500 w-6 h-6" />
+                <FiX className="text-gray-500 w-5 h-5 sm:w-6 sm:h-6" />
               </button>
             </div>
 
             {/* Content Area */}
-            <div className="flex-1 overflow-hidden flex flex-col md:flex-row bg-gray-50">
+            <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row bg-gray-50">
               
               {/* Document Reading Pane */}
-              <div className="flex-1 flex flex-col border-r border-gray-200">
-                <div className="flex bg-white border-b border-gray-200">
+              <div className="flex-1 min-h-0 flex flex-col border-b md:border-b-0 md:border-r border-gray-200 shrink-0 md:shrink">
+                <div className="flex bg-white border-b border-gray-200 shrink-0">
                   <button 
                     onClick={() => setActiveTab('terms')}
-                    className={`flex-1 py-4 text-sm font-semibold border-b-2 transition-colors ${activeTab === 'terms' ? 'border-[#c5a880] text-[#c5a880]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                    className={`flex-1 py-3 sm:py-4 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${activeTab === 'terms' ? 'border-[#c5a880] text-[#c5a880]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                   >
-                    Terms & Conditions
+                    Terms &amp; Conditions
                   </button>
                   <button 
                     onClick={() => setActiveTab('privacy')}
-                    className={`flex-1 py-4 text-sm font-semibold border-b-2 transition-colors ${activeTab === 'privacy' ? 'border-[#c5a880] text-[#c5a880]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                    className={`flex-1 py-3 sm:py-4 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${activeTab === 'privacy' ? 'border-[#c5a880] text-[#c5a880]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                   >
                     Privacy Policy
                   </button>
@@ -207,7 +207,7 @@ const TermsAgreementModal = ({ isOpen, onClose, onAgree, roleType = 'user', init
                 <div 
                   ref={contentRef}
                   onScroll={handleScroll}
-                  className="flex-1 overflow-y-auto p-6 bg-white"
+                  className="max-h-[38vh] md:max-h-none md:flex-1 overflow-y-auto p-4 sm:p-6 bg-white"
                 >
                   {loading ? (
                     <div className="flex h-full items-center justify-center">
@@ -227,8 +227,8 @@ const TermsAgreementModal = ({ isOpen, onClose, onAgree, roleType = 'user', init
               </div>
 
               {/* Signature Pane */}
-              <div className="w-full md:w-80 bg-white flex flex-col shrink-0">
-                <div className="p-6 flex-1 flex flex-col">
+              <div className="w-full md:w-80 bg-white flex flex-col shrink-0 md:overflow-y-auto">
+                <div className="p-4 sm:p-6 flex-1 flex flex-col">
                   <h3 className="text-lg font-semibold text-gray-900 mb-2">Signature Required</h3>
                   <p className="text-sm text-gray-500 mb-6">By signing below, you agree to both the Terms & Conditions and the Privacy Policy.</p>
 

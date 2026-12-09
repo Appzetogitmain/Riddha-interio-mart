@@ -18,13 +18,18 @@ import {
 import { FiAlertTriangle, FiLoader } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../../shared/utils/api';
-import { useUser } from '../../user/data/UserContext';
 import { connectSocket, getSocket } from '../../../shared/utils/socket';
 import { toast } from 'react-hot-toast';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const DispatchCenter = () => {
-  const { user, setUser } = useUser();
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('riddha_delivery') || 'null');
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -90,7 +95,11 @@ const DispatchCenter = () => {
       // Fetch latest profile state to see active payload details & shift state
       const { data: profile } = await api.get('/delivery/me');
       if (profile.success) {
-        setUser(prev => ({ ...prev, ...profile.data }));
+        setUser(prev => {
+          const updated = { ...prev, ...profile.data };
+          localStorage.setItem('riddha_delivery', JSON.stringify(updated));
+          return updated;
+        });
       }
 
       // Fetch outstanding unexpired dispatches (orders & returns)
@@ -151,7 +160,11 @@ const DispatchCenter = () => {
     try {
       const { data } = await api.put('/dispatch/clock-in');
       if (data.success) {
-        setUser(prev => ({ ...prev, ...data.data }));
+        setUser(prev => {
+          const updated = { ...prev, ...data.data };
+          localStorage.setItem('riddha_delivery', JSON.stringify(updated));
+          return updated;
+        });
         toast.success('Shift Clocked-In. Ready for live allocations!', {
           style: { background: '#0F172A', color: '#10B981', border: '1px solid #1E293B' }
         });
@@ -169,7 +182,11 @@ const DispatchCenter = () => {
     try {
       const { data } = await api.put('/dispatch/clock-out');
       if (data.success) {
-        setUser(prev => ({ ...prev, ...data.data }));
+        setUser(prev => {
+          const updated = { ...prev, ...data.data };
+          localStorage.setItem('riddha_delivery', JSON.stringify(updated));
+          return updated;
+        });
         setActiveOffer(null);
         if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
         toast.error('Shift Clocked-Out. Offline.', {
@@ -194,6 +211,7 @@ const DispatchCenter = () => {
           icon: '🚀',
           style: { background: '#0F172A', color: '#10B981', border: '1px solid #1E293B' }
         });
+        window.dispatchEvent(new Event('delivery:assigned'));
         setActiveOffer(null);
         fetchStatusAndOffers();
       }

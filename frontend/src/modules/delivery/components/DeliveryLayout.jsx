@@ -239,10 +239,19 @@ const DeliveryLayout = () => {
 
   const handleResponse = async (responseStatus) => {
     try {
-      await api.put(`/orders/${assignmentRequest.orderId}/delivery-response`, { status: responseStatus });
+      const { data } = await api.put(`/orders/${assignmentRequest.orderId}/delivery-response`, { status: responseStatus });
       setAssignmentRequest(null);
+      if (data?.success) {
+        if (responseStatus === 'Accepted') {
+          toast.success('Order accepted! Added to My Deliveries.');
+        } else {
+          toast('Order request declined.');
+        }
+        window.dispatchEvent(new Event('delivery:assigned'));
+      }
     } catch (err) {
       console.error('Response failed:', err);
+      toast.error(err.response?.data?.error || 'Failed to respond to order request');
     }
   };
 

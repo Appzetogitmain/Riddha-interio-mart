@@ -11,7 +11,6 @@ import {
   LuLayoutGrid,
   LuZap
 } from 'react-icons/lu';
-import { useUser } from '../../user/data/UserContext';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
@@ -44,7 +43,14 @@ const Orders = () => {
   const [proofTargetOrder, setProofTargetOrder] = React.useState(null);
   const [proofTargetStatus, setProofTargetStatus] = React.useState(null);
   const [isPickupProof, setIsPickupProof] = React.useState(false);
-  const { user } = useUser();
+  const [deliveryUser, setDeliveryUser] = React.useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('riddha_delivery') || 'null');
+    } catch {
+      return null;
+    }
+  });
+  const deliveryUserId = deliveryUser?._id || deliveryUser?.id;
 
   // Keep tab state synchronized with sidebar navigation changes
   React.useEffect(() => {
@@ -61,7 +67,7 @@ const Orders = () => {
     if (!isBackground) setLoading(true);
     try {
       const [ordersRes, returnsRes] = await Promise.all([
-        api.get('/orders'),
+        api.get('/orders?limit=100'),
         api.get('/returns/delivery')
       ]);
       
@@ -79,6 +85,20 @@ const Orders = () => {
       if (!isBackground) setLoading(false);
     }
   };
+
+  React.useEffect(() => {
+    if (!deliveryUserId) {
+      api.get('/delivery/me').then(({ data }) => {
+        if (data?.success && data.data) {
+          setDeliveryUser(prev => {
+            const updated = { ...prev, ...data.data };
+            localStorage.setItem('riddha_delivery', JSON.stringify(updated));
+            return updated;
+          });
+        }
+      }).catch(() => {});
+    }
+  }, [deliveryUserId]);
 
   React.useEffect(() => {
     fetchOrders();
@@ -185,7 +205,9 @@ const Orders = () => {
     o.status === 'Processing'
   );
 
-  const myOrders = orders.filter(o => o.deliveryBoy?._id === user?._id || o.deliveryBoy === user?._id);
+  const myOrders = deliveryUserId
+    ? orders.filter(o => o.deliveryBoy?._id === deliveryUserId || o.deliveryBoy === deliveryUserId)
+    : [];
   
   // Filter for pending pickups (assigned to courier but not yet picked up from merchant)
   const pendingPickups = myOrders.filter(o => o.deliveryStatus === 'Accepted');

@@ -116,7 +116,7 @@ const RouteManagement = () => {
   const fetchActiveDeliveries = async (isBackground = false) => {
     if (!isBackground) setLoading(true);
     try {
-      const { data } = await api.get('/orders');
+      const { data } = await api.get('/orders?limit=100');
       if (data.success) {
         // We only care about orders currently assigned to me that are NOT delivered yet
         // Meaning status matches Accepted, Picked, or Out for Delivery

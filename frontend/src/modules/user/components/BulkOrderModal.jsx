@@ -67,8 +67,8 @@ const BulkOrderModal = ({ isOpen, onClose, prefillItem }) => {
     if (newSelection.includes(catId) && !availableProducts[catId]) {
       try {
         setLoading(true);
-        const catName = categories.find(c => c._id === catId).name;
-        const res = await api.get(`/products?category=${catName}`);
+        const catName = categories.find(c => c._id === catId)?.name || '';
+        const res = await api.get(`/products?category=${encodeURIComponent(catName)}`);
         setAvailableProducts(prev => ({ ...prev, [catId]: res.data.data }));
       } catch (err) {
         console.error('Failed to fetch products:', err);

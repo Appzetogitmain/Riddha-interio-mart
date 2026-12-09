@@ -142,19 +142,19 @@ const BOQSourcingRequestsPage = () => {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-screen">
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#1E293B] via-[#163845] to-[#106b63] rounded-3xl p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center space-x-2 bg-amber-500/20 px-3 py-1 rounded-full text-xs font-semibold text-amber-300 mb-2">
-            <LuSparkles />
+          <div className="inline-flex items-center space-x-2 bg-[#189D91]/25 border border-[#189D91]/40 px-3 py-1 rounded-full text-xs font-semibold text-[#E6F6F5] mb-2">
+            <LuSparkles className="text-[#5eead4]" />
             <span>Procurement Control Center</span>
           </div>
           <h1 className="text-xl md:text-2xl font-bold">BOQ Unlisted Sourcing Requests</h1>
-          <p className="text-xs text-slate-300 mt-1">Review unlisted interior items requested by clients & designers, quote vendor prices, and link catalog products.</p>
+          <p className="text-xs text-slate-200 mt-1">Review unlisted interior items requested by clients & designers, quote vendor prices, and link catalog products.</p>
         </div>
 
         <button
           onClick={fetchSourcingRequests}
-          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-deep-espresso font-bold text-xs rounded-xl shadow-md shrink-0"
+          className="px-4 py-2 bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-xs rounded-xl shadow-md shrink-0 transition-colors"
         >
           Refresh Requests
         </button>
@@ -240,7 +240,7 @@ const BOQSourcingRequestsPage = () => {
                       <div className="text-[10px] text-slate-400">{req.client?.email}</div>
                     </td>
                     <td className="px-4 py-3.5 space-y-0.5">
-                      <div className="font-bold text-amber-900 text-xs">{req.item.itemName}</div>
+                      <div className="font-bold text-[#106b63] text-xs">{req.item.itemName}</div>
                       <div className="text-[10px] text-slate-500">BOQ: {req.boqName}</div>
                     </td>
                     <td className="px-4 py-3.5">
@@ -266,7 +266,7 @@ const BOQSourcingRequestsPage = () => {
                     <td className="px-4 py-3.5 text-center">
                       <button
                         onClick={() => handleOpenModal(req)}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-lg shadow-sm"
+                        className="px-3 py-1.5 bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-[11px] rounded-lg shadow-sm transition-colors"
                       >
                         Process Sourcing
                       </button>
@@ -346,7 +346,7 @@ const BOQSourcingRequestsPage = () => {
                     ))}
                   </div>
                   {selectedSellersForRoute.length > 0 && (
-                    <button onClick={handleRouteToSellers} className="w-full py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-bold">
+                    <button onClick={handleRouteToSellers} className="w-full py-1.5 bg-[#189D91] hover:bg-[#14847a] text-white rounded-lg text-[10px] font-bold transition-colors">
                       Route to {selectedSellersForRoute.length} Sellers
                     </button>
                   )}
@@ -396,7 +396,7 @@ const BOQSourcingRequestsPage = () => {
                     <button
                       type="submit"
                       disabled={updating}
-                      className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-deep-espresso font-bold rounded-lg shadow-sm text-xs"
+                      className="px-4 py-1.5 bg-[#189D91] hover:bg-[#14847a] text-white font-bold rounded-lg shadow-sm text-xs transition-colors"
                     >
                       {updating ? 'Saving...' : 'Save Manual Override'}
                     </button>

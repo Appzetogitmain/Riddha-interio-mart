@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
 import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
 import api from '../../../shared/utils/api';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 
 const FALLBACK_PLANS = [
   {
@@ -135,10 +136,13 @@ const SubscriptionPlansPage = () => {
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-white rounded-full translate-y-1/2 -translate-x-1/2" />
         </div>
 
-        <div className="relative z-10 px-4 pt-10 pb-12 md:px-8 max-w-5xl mx-auto">
+        <div className="relative z-10 px-4 pt-10 pb-14 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="mb-3">
+            <ProfileBreadcrumb currentLabel="Subscription Plans" variant="dark" />
+          </div>
           <button
             onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-white/80 hover:text-white text-xs font-bold mb-6 transition-colors"
+            className="flex items-center gap-2 text-white/80 hover:text-white text-xs font-bold mb-6 transition-colors cursor-pointer"
           >
             <FiArrowLeft className="w-4 h-4" /> Back
           </button>
@@ -183,13 +187,13 @@ const SubscriptionPlansPage = () => {
       </div>
 
       {/* Plans Grid */}
-      <div className="max-w-6xl mx-auto px-4 md:px-6 -mt-8 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#189D91]" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 items-stretch">
             {plans.map((plan, idx) => (
               <motion.div
                 key={plan.id}

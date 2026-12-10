@@ -40,6 +40,7 @@ import BulkOrderModal from "./BulkOrderModal";
 import SubscriptionModal from "./SubscriptionModal";
 import B2CSubscriptionModal from "./B2CSubscriptionModal";
 import NotificationDropdown from "../../../shared/components/NotificationDropdown";
+import ProfileDropdown from "./ProfileDropdown";
 import Logo from "../../../assets/WhatsApp Image 2026-05-06 at 3.50.08 PM.jpeg";
 import TransparentLogo from "../../../assets/transparent_logo.png";
 
@@ -450,9 +451,19 @@ const Navbar = () => {
 
             {/* User Actions */}
             <div className="flex items-center gap-3 lg:gap-4 shrink-0 pr-1">
-              <Link to="/profile" className="flex items-center group relative" title={user ? (user.fullName?.split(' ')[0] || 'Profile') : 'Login'}>
-                <FiUser className="w-5 h-5 text-gray-500 group-hover:text-[#189D91] transition-colors" />
-              </Link>
+              <ProfileDropdown
+                user={user}
+                logout={logout}
+                isB2CProActive={isB2CProActive}
+                isAIProActive={isAIProActive}
+                onOpenSubscription={() => {
+                  if (user?.userType === 'enterpriser' && !isB2CProActive) {
+                    setIsSubscriptionModalOpen(true);
+                  } else {
+                    setIsB2CSubscriptionModalOpen(true);
+                  }
+                }}
+              />
 
               <Link to="/wishlist" className="flex items-center group relative" title="Wishlist">
                 <FiHeart className="w-5 h-5 text-gray-500 group-hover:text-red-500 transition-colors" />
@@ -486,9 +497,20 @@ const Navbar = () => {
               <img src={TransparentLogo} alt="Riddha Interio" className="h-[60px] w-auto object-contain pl-2 scale-110 origin-left" />
             </Link>
             <div className="flex items-center gap-1.5">
-              <Link to="/profile" className="p-1.5 text-[#189D91]">
-                <FiUser className="h-[22px] w-[22px]" />
-              </Link>
+              <ProfileDropdown
+                user={user}
+                logout={logout}
+                isB2CProActive={isB2CProActive}
+                isAIProActive={isAIProActive}
+                isMobile={true}
+                onOpenSubscription={() => {
+                  if (user?.userType === 'enterpriser' && !isB2CProActive) {
+                    setIsSubscriptionModalOpen(true);
+                  } else {
+                    setIsB2CSubscriptionModalOpen(true);
+                  }
+                }}
+              />
               {user && (
                 <Link to="/wishlist" className="p-1.5 text-[#189D91] relative">
                   <FiHeart className="h-[22px] w-[22px]" />

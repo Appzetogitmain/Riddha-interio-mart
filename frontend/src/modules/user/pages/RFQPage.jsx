@@ -8,6 +8,7 @@ import RFQList from '../components/RFQ/RFQList';
 import RFQDetail from '../components/RFQ/RFQDetail';
 import { useUser } from '../data/UserContext';
 import api from '../../../shared/utils/api';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import { rfqService } from '../services/rfqService';
 
 /**
@@ -92,15 +93,18 @@ const RFQPage = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1700px] px-4 py-6 sm:px-6 md:py-10 lg:px-8 2xl:px-12">
-      {(isNew || rfqId) && (
-        <button
-          type="button"
-          onClick={() => navigate('/rfq')}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-dusty-cocoa hover:text-deep-espresso"
-        >
-          <FiArrowLeft className="h-4 w-4" /> All requests
-        </button>
-      )}
+      <div className="mb-4 space-y-2">
+        <ProfileBreadcrumb currentLabel={isNew ? 'New Bulk RFQ' : 'Bulk RFQ & Quotes'} />
+        <div>
+          <button
+            type="button"
+            onClick={() => (isNew || rfqId ? navigate('/rfq') : navigate(-1))}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-dusty-cocoa hover:text-deep-espresso cursor-pointer"
+          >
+            <FiArrowLeft className="h-4 w-4" /> {isNew || rfqId ? 'All requests' : 'Back'}
+          </button>
+        </div>
+      </div>
 
       {isNew && (
         <>

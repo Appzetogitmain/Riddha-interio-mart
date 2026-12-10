@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiArrowLeft, FiGrid, FiShoppingBag, FiCompass, FiInfo, FiHeart, FiMaximize } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import ProductImage from '../../../shared/components/ProductImage';
 
 const QuizResultsPage = () => {
@@ -104,11 +105,14 @@ const QuizResultsPage = () => {
       <div className="bg-gradient-to-r from-[#189D91] via-[#127F75] to-slate-900 text-white pt-12 pb-24 px-4 md:px-8">
         <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
+            <div className="mb-3">
+              <ProfileBreadcrumb currentLabel="Design Profile" variant="dark" />
+            </div>
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate(-1)}
               className="flex items-center gap-1 text-xs uppercase tracking-wider font-bold text-teal-100 hover:text-white transition-colors mb-4 cursor-pointer"
             >
-              <FiArrowLeft size={14} /> Back to Catalog
+              <FiArrowLeft size={14} /> Back
             </button>
             <span className="bg-white/15 backdrop-blur-md px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest text-teal-300">
               AI Design Engine

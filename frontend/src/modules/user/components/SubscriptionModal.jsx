@@ -214,12 +214,6 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
         setLoadingPlanId(null);
       };
 
-      // Handle sandbox mock order fallback
-      if (order.id && order.id.startsWith('order_mock_')) {
-        await verifyAndActivatePlan(order.id, `pay_mock_${Date.now()}`);
-        return;
-      }
-
       const cleanPlanName = (plan.name || '').replace(/[^\w\s-]/gi, '').trim() || 'PRO';
 
       const options = {
@@ -274,8 +268,10 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
         });
         razorpayInstance.open();
       } catch (rzpErr) {
-        console.warn('Razorpay popup prevented/failed. Activating test order directly:', rzpErr);
-        await verifyAndActivatePlan(order.id, `pay_dev_${Date.now()}`);
+        console.error('Razorpay popup failed to open:', rzpErr);
+        setErrorMsg('Unable to open Razorpay checkout. Please check your internet connection and try again.');
+        setLoading(false);
+        setLoadingPlanId(null);
       }
     } catch (err) {
       console.error('Subscription error:', err);
@@ -287,7 +283,7 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
 
   const modalContent = (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[999999] flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+      <div className="fixed inset-0 z-[999999] flex items-center justify-center p-2 md:p-4 overflow-y-auto">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -302,25 +298,25 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 my-auto z-[1000000] max-h-[92vh] flex flex-col"
+          className="relative w-full max-w-7xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 my-auto z-[1000000] max-h-[95vh] flex flex-col"
         >
           {/* Header Banner */}
-          <div className="bg-gradient-to-r from-[#003d33] via-[#189D91] to-[#28a399] p-6 text-white text-center relative shrink-0">
+          <div className="bg-gradient-to-r from-[#003d33] via-[#189D91] to-[#28a399] py-4 px-6 text-white text-center relative shrink-0">
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all"
+              className="absolute top-3.5 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer"
             >
               <FiX className="w-5 h-5" />
             </button>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-black uppercase tracking-wider mb-2 backdrop-blur-sm shadow-sm">
-              <LuCrown className="w-4 h-4 text-amber-300" />
+            <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-black uppercase tracking-wider mb-1.5 backdrop-blur-sm shadow-sm">
+              <LuCrown className="w-3.5 h-3.5 text-amber-300" />
               {user?.userType === 'enterpriser' ? 'Unlock All AI Features' : 'Unlock Express & Fastest Delivery'}
             </div>
-            <h2 className="text-2xl md:text-3xl font-black tracking-tight text-white drop-shadow-sm">
+            <h2 className="text-xl md:text-2xl font-black tracking-tight text-white drop-shadow-sm">
               Upgrade to Riddha Pro Subscription
             </h2>
-            <p className="text-sm text-white font-medium mt-1 max-w-xl mx-auto drop-shadow-sm opacity-95">
+            <p className="text-xs md:text-sm text-white font-medium mt-0.5 max-w-xl mx-auto drop-shadow-sm opacity-95">
               {user?.userType === 'enterpriser'
                 ? 'Get full access to AI Design Persona, Project Brief Generator, BOQ Quantities, Cost Estimator & Pro Tools.'
                 : 'Get priority order dispatch, express 24-48h fastest delivery, zero shipping fees & exclusive customer perks.'}
@@ -340,8 +336,8 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
           )}
 
           {/* Plan Selection Grid */}
-          <div className="p-4 md:p-6 overflow-y-auto custom-scrollbar flex-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 md:p-5 lg:px-7 lg:pt-6 lg:pb-5 overflow-y-auto custom-scrollbar flex-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
               {activePlansList.map((plan) => {
                 const isSelected = selectedPlanId === plan.id;
                 const isCurrentPlan = isProActive && (currentPlanId === plan.id || currentPlanId === plan.name.toLowerCase());
@@ -351,39 +347,41 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
                   <div
                     key={plan.id}
                     onClick={() => setSelectedPlanId(plan.id)}
-                    className={`relative rounded-2xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`relative rounded-2xl p-4 border-2 transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? `${plan.border} shadow-xl scale-[1.02] bg-gradient-to-b from-white to-gray-50/50`
+                        ? `${plan.border} shadow-xl bg-gradient-to-b from-white to-gray-50/50`
                         : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-md'
                     }`}
                   >
                     {/* Badges */}
                     {plan.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
                         Most Popular 🔥
                       </span>
                     )}
                     {plan.bestValue && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-purple-600 text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-sm">
                         Best Value 👑
                       </span>
                     )}
 
                     <div>
                       {/* Plan Header */}
-                      <div className="text-center pb-4 border-b border-gray-100">
-                        <span className="text-2xl mb-1 block">{plan.emoji}</span>
-                        <h3 className="text-lg font-black text-gray-900 tracking-tight">{plan.name}</h3>
+                      <div className="text-center pb-3 border-b border-gray-100">
+                        <span className="text-xl mb-0.5 block">{plan.emoji}</span>
+                        <h3 className="text-base font-black text-gray-900 tracking-tight">
+                          {(plan.name || '').replace(/[^\w\s-]/g, '').trim() || plan.name}
+                        </h3>
                         <p className="text-[11px] font-semibold text-gray-500">{plan.billingCycle}</p>
                         
-                        <div className="mt-3">
-                          <span className="text-2xl md:text-3xl font-black text-gray-900">{plan.displayPrice}</span>
-                          <span className="text-xs text-gray-400 block font-medium mt-0.5">{plan.subText}</span>
+                        <div className="mt-2">
+                          <span className="text-2xl font-black text-gray-900">{plan.displayPrice}</span>
+                          <span className="text-[11px] text-gray-400 block font-medium mt-0.5 leading-snug">{plan.subText}</span>
                         </div>
                       </div>
 
                       {/* Features List */}
-                      <ul className="py-4 space-y-2.5">
+                      <ul className="py-3 space-y-1.5">
                         {(user?.userType === 'enterpriser' ? plan.features : (
                           plan.id === 'silver' ? [
                             '⚡ Fastest Express Delivery',
@@ -422,7 +420,7 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
                         e.stopPropagation();
                         if (!isBtnDisabled) handleSubscribe(plan);
                       }}
-                      className={`w-full mt-3 py-2.5 px-4 rounded-xl font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 ${
+                      className={`w-full mt-2 py-2.5 px-4 rounded-xl font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 ${
                         isCurrentPlan || isDowngrade 
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200 shadow-none' 
                           : plan.btnColor
@@ -439,7 +437,7 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
                           ) : isDowngrade ? (
                             <>Downgrade Not Allowed</>
                           ) : (
-                            <><FiZap className="w-4 h-4" /> Subscribe {plan.name}</>
+                            <><FiZap className="w-4 h-4" /> Subscribe {(plan.name || '').replace(/[^\w\s-]/g, '').trim() || plan.name}</>
                           )}
                         </>
                       )}
@@ -450,7 +448,7 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
             </div>
 
             {/* Guarantee Note */}
-            <div className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs font-semibold">
+            <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs font-semibold">
               <span className="flex items-center gap-1.5"><FiShield className="text-[#189D91]" /> 100% Secure Razorpay Checkout</span>
               <span className="flex items-center gap-1.5"><FiStar className="text-amber-500" /> Instant AI Tools Access</span>
               <span className="flex items-center gap-1.5"><FiAward className="text-blue-500" /> Enterprise Support Included</span>

@@ -9,6 +9,7 @@ import { LuSparkles } from 'react-icons/lu';
 import { useUser } from '../data/UserContext';
 import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 
 import BriefForm from '../components/ClientBrief/BriefForm';
 import BriefLoading from '../components/ClientBrief/BriefLoading';
@@ -153,6 +154,19 @@ const ClientBriefPage = () => {
     <div className="w-full">
       <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-4 md:py-6 pb-16 space-y-6 md:space-y-8">
         {/* Top Navbar Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ProfileBreadcrumb currentLabel="Project Briefs" />
+          {viewState === 'list' && (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-[#189D91] shadow-xs cursor-pointer"
+            >
+              <FiArrowLeft size={14} /> Back
+            </button>
+          )}
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-[#189D91] uppercase tracking-wider">

@@ -143,6 +143,17 @@ const SystemSettingsSchema = new mongoose.Schema({
     competitiveQuotingEnabled: { type: Boolean, default: true }
   },
 
+  // Contact Us page details managed by Admin
+  contactSettings: {
+    badgeText: { type: String, default: 'Get in Touch' },
+    heading: { type: String, default: 'Contact Us' },
+    subheading: { type: String, default: 'Have a question or need design advice? Reach out through any of the channels below.' },
+    address: { type: String, default: '123 Interior Hub, Design Street, Mumbai, MH 400001' },
+    phone: { type: String, default: '+91 98765 43210' },
+    email: { type: String, default: 'info@riddhainterio.com' },
+    workingHours: { type: String, default: 'Mon – Sat: 10 AM – 8 PM' }
+  },
+
   // Admin-configurable role-based feature visibility (seller vs enterpriser vs customer)
   // Applied alongside existing subscription/role conditions on each portal.
   featureVisibility: {

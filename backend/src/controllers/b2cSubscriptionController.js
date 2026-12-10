@@ -310,10 +310,8 @@ exports.verifyB2CPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid B2C plan' });
     }
 
-    // Verify payment signature (mock signature accepted in dev)
-    const isValid = razorpay_order_id.startsWith('order_mock_')
-      ? true
-      : verifyRazorpayPayment(razorpay_order_id, razorpay_payment_id, razorpay_signature);
+    // Verify payment signature
+    const isValid = verifyRazorpayPayment(razorpay_order_id, razorpay_payment_id, razorpay_signature);
 
     if (!isValid) {
       return res.status(400).json({ success: false, message: 'Invalid payment signature. Verification failed.' });

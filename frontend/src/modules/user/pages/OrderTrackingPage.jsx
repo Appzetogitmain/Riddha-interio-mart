@@ -9,6 +9,7 @@ import {
 import { LuSparkles, LuBrain, LuNavigation, LuBoxes, LuCheckCheck } from 'react-icons/lu';
 import { trackingService } from '../services/trackingService';
 import api from '../../../shared/utils/api';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import toast from 'react-hot-toast';
 import ProductImage from '../../../shared/components/ProductImage';
 
@@ -314,7 +315,7 @@ const OrderTrackingPage = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9] py-5 pb-24 sm:py-6 md:pb-10 px-4 sm:px-6 lg:px-8">
       <div className="w-full space-y-4 sm:space-y-5">
-
+        <ProfileBreadcrumb currentLabel="Order Tracking" />
         {/* Back Navigation Bar */}
         <div className="flex items-center justify-between gap-3">
           <button

@@ -7,7 +7,7 @@ import {
   FiCreditCard, FiExternalLink, FiBriefcase, FiLayers, FiDollarSign, FiEdit3, FiPlusCircle,
   FiActivity, FiArrowUpRight, FiTool, FiCheckSquare, FiInfo, FiShoppingBag, FiArrowDownLeft, FiRefreshCw
 } from 'react-icons/fi';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
 import { useWishlist } from '../data/WishlistContext';
 import ProductCard from '../components/ProductCard';
@@ -20,6 +20,8 @@ import {
 } from 'react-icons/lu';
 import SubscriptionModal from '../components/SubscriptionModal';
 import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
+import ProfileDetailsCard from '../components/ProfileDetailsCard';
 import api from '../../../shared/utils/api';
 import {
   DEFAULT_FEATURE_VISIBILITY,
@@ -279,6 +281,7 @@ const WalletTransactionsLedger = ({ transactions = [], loading = false }) => {
    ══════════════════════════════════════════════════════════════════ */
 const Profile = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, setUser, logout, addresses } = useUser();
   const [copied, setCopied] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
@@ -287,8 +290,22 @@ const Profile = () => {
   const [walletTransactions, setWalletTransactions] = useState([]);
   const [walletLoading, setWalletLoading] = useState(false);
   
-  // Active Sidebar Tab for Enterprise Dashboard
-  const [activeTab, setActiveTab] = useState('overview');
+  // Active Sidebar Tab
+  const [activeTab, setActiveTabState] = useState(() => searchParams.get('tab') || 'overview');
+
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab') || 'overview';
+    setActiveTabState(tabFromUrl);
+  }, [searchParams]);
+
+  const setActiveTab = (tabId) => {
+    setActiveTabState(tabId);
+    if (tabId && tabId !== 'overview') {
+      setSearchParams({ tab: tabId }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
   
   // Business Edit Modal State
   const [isEditingBusiness, setIsEditingBusiness] = useState(false);
@@ -513,16 +530,18 @@ const Profile = () => {
         groupTitle: 'ENTERPRISE CORE',
         items: [
           { id: 'overview',   label: 'Dashboard Overview', icon: LuLayoutDashboard, badge: null },
+          { id: 'profile',    label: 'My Profile', icon: FiUser, badge: null },
           { id: 'business',   label: 'Business & GST Profile', icon: LuBuilding2, badge: user?.businessDetails?.isVerified ? 'VERIFIED' : null },
           { id: 'ai-tools',   label: 'AI Pro Design Studio', icon: LuSparkles, badge: `${visibleEnterpriseTools.length} TOOLS` },
         ]
       },
       {
-        groupTitle: 'PROCUREMENT & TRADING',
+        groupTitle: 'PROCUREMENT & ORDERS',
         items: [
-          { id: 'orders',     label: 'B2B Orders & Tracking', icon: FiPackage, badge: null },
+          { id: 'orders',     label: 'My Orders', icon: FiPackage, badge: recentOrders?.length ? `${recentOrders.length}` : null },
+          { id: 'wishlist',   label: 'Wishlist', icon: FiHeart, badge: null },
+          { id: 'addresses',  label: 'Addresses', icon: FiMapPin, badge: addresses?.length ? `${addresses.length}` : null },
           { id: 'rfq',        label: 'Bulk RFQ & Custom Quotes', icon: FiFileText, badge: 'B2B' },
-          { id: 'addresses',  label: 'Delivery Sites & Warehouses', icon: FiMapPin, badge: addresses?.length ? `${addresses.length}` : null },
         ]
       },
       {
@@ -530,7 +549,6 @@ const Profile = () => {
         items: [
           { id: 'wallet',     label: 'Riddha Enterprise Wallet', icon: FiCreditCard, badge: walletBalance !== null ? `₹${walletBalance}` : null },
           { id: 'referrals',  label: 'Partner Referral Programme', icon: FiGift, badge: '₹100' },
-          { id: 'wishlist',   label: 'Saved Materials & Specs', icon: FiHeart, badge: null },
         ]
       },
       {
@@ -617,7 +635,16 @@ const Profile = () => {
         </div>
 
         {/* ── Dashboard Main Layout: Left Sidebar + Right Selected Panel ── */}
-        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-4">
+          <ProfileBreadcrumb
+            currentLabel={
+              activeTab === 'overview'
+                ? 'Profile'
+                : (sidebarNavGroups.flatMap(g => g.items).find(i => i.id === activeTab)?.label || 'Profile')
+            }
+            defaultParent={activeTab === 'overview' ? null : { label: 'Profile', path: '/profile' }}
+            onItemClick={(item) => { if (item.path === '/profile') setActiveTab('overview'); }}
+          />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* ═══════════════════════════════════════
@@ -1281,6 +1308,19 @@ const Profile = () => {
                       </Link>
                     </div>
 
+                  </motion.div>
+                )}
+
+                {/* TAB: MY PROFILE */}
+                {activeTab === 'profile' && (
+                  <motion.div
+                    key="profile"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18 }}
+                  >
+                    <ProfileDetailsCard user={user} isEnterprise={isEnterprise} memberSince={memberSince} addresses={addresses} />
                   </motion.div>
                 )}
 
@@ -2045,6 +2085,7 @@ const Profile = () => {
         groupTitle: 'MY MEMBERSHIP',
         items: [
           { id: 'overview',   label: 'Dashboard Overview',    icon: LuLayoutDashboard, badge: null },
+          { id: 'profile',    label: 'My Profile',            icon: FiUser,            badge: null },
           { id: 'delivery',   label: 'Express Delivery Perks', icon: FiTruck,           badge: 'FASTEST' },
           { id: 'hire',       label: 'Hire Professionals',     icon: LuHammer,          badge: 'PRO' },
         ]
@@ -2151,7 +2192,16 @@ const Profile = () => {
         </div>
 
         {/* Dashboard Main Layout */}
-        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        <div className="w-full px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-4">
+          <ProfileBreadcrumb
+            currentLabel={
+              activeTab === 'overview'
+                ? 'Profile'
+                : (b2cSidebarGroups.flatMap(g => g.items).find(i => i.id === activeTab)?.label || 'Profile')
+            }
+            defaultParent={activeTab === 'overview' ? null : { label: 'Profile', path: '/profile' }}
+            onItemClick={(item) => { if (item.path === '/profile') setActiveTab('overview'); }}
+          />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* LEFT SIDEBAR */}
@@ -2420,6 +2470,17 @@ const Profile = () => {
                         </div>
                       </div>
                     )}
+                  </motion.div>
+                )}
+
+                {/* ── TAB: MY PROFILE ── */}
+                {activeTab === 'profile' && (
+                  <motion.div
+                    key="b2c-profile"
+                    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18 }}
+                  >
+                    <ProfileDetailsCard user={user} isEnterprise={isEnterprise} memberSince={memberSince} addresses={addresses} />
                   </motion.div>
                 )}
 
@@ -2867,7 +2928,16 @@ const Profile = () => {
       </div>
 
       {/* Full-Width Sidebar + Right Details Layout */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4">
+        <ProfileBreadcrumb
+          currentLabel={
+            activeTab === 'overview'
+              ? 'Profile'
+              : (standardNavItems.find(i => i.id === activeTab)?.label || 'Profile')
+          }
+          defaultParent={activeTab === 'overview' ? null : { label: 'Profile', path: '/profile' }}
+          onItemClick={(item) => { if (item.path === '/profile') setActiveTab('overview'); }}
+        />
         <div className="flex flex-col lg:flex-row gap-6 items-start">
 
           {/* Left Sidebar (Desktop) & Horizontal Pills (Mobile) */}
@@ -3062,45 +3132,7 @@ const Profile = () => {
             )}
 
             {activeTab === 'profile' && (
-              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-5">
-                <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
-                  <div>
-                    <h3 className="text-base sm:text-lg font-sans font-extrabold text-slate-900">Personal &amp; Account Details</h3>
-                    <p className="text-xs text-gray-500">Your registered profile information</p>
-                  </div>
-                  <Link to="/profile/edit" className="px-4 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold flex items-center gap-1.5">
-                    <FiEdit3 size={13} /> Edit Profile
-                  </Link>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Full Name</p>
-                    <p className="text-sm font-bold text-slate-800 mt-1">{user.fullName || user.name || '—'}</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Email</p>
-                    <p className="text-sm font-bold text-slate-800 mt-1 truncate">{user.email || '—'}</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Phone</p>
-                    <p className="text-sm font-bold text-slate-800 mt-1">{user.phone || 'Not added'}</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Account Type</p>
-                    <p className="text-sm font-bold text-slate-800 mt-1">{isEnterprise ? 'B2B Enterprise' : 'Normal Customer (B2C)'}</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Member Since</p>
-                    <p className="text-sm font-bold text-slate-800 mt-1">{memberSince}</p>
-                  </div>
-                  {isEnterprise && (
-                    <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">GST Number</p>
-                      <p className="text-sm font-mono font-bold text-slate-800 mt-1">{user.businessDetails?.gstNumber || 'Not Linked'}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <ProfileDetailsCard user={user} isEnterprise={isEnterprise} memberSince={memberSince} addresses={addresses} />
             )}
 
             {activeTab === 'design' && (

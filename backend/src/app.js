@@ -243,6 +243,9 @@ app.use('/api/subscription', subscriptionRoutes);
 const b2cSubscriptionRoutes = require('./routes/b2cSubscriptionRoutes');
 app.use('/api/b2c-subscription', b2cSubscriptionRoutes);
 
+const contactRoutes = require('./routes/contactRoutes');
+app.use('/api/contact', contactRoutes);
+
 
 
 

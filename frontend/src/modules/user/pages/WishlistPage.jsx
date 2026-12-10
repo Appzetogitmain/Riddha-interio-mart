@@ -1,13 +1,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { FiHeart, FiShoppingCart, FiTrash2 } from 'react-icons/fi';
+import { Link, useNavigate } from 'react-router-dom';
+import { FiHeart, FiShoppingCart, FiTrash2, FiArrowLeft } from 'react-icons/fi';
 import { useWishlist } from '../data/WishlistContext';
 import { useCart } from '../data/CartContext';
 import { useUser } from '../data/UserContext';
 import ProductCard from '../components/ProductCard';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 
 const WishlistPage = () => {
+  const navigate = useNavigate();
   const { wishlistItems, loading, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const { isLoggedIn } = useUser();
@@ -37,6 +39,16 @@ const WishlistPage = () => {
 
   return (
     <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 md:py-12">
+      <div className="mb-4 space-y-2">
+        <ProfileBreadcrumb currentLabel="My Wishlist" />
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-[#189D91] transition-colors shadow-xs text-xs font-bold cursor-pointer"
+        >
+          <FiArrowLeft size={15} /> Back
+        </button>
+      </div>
       <div className="flex items-center gap-4 mb-8">
         <div className="w-12 h-12 bg-[#E91E8B]/10 rounded-2xl flex items-center justify-center text-[#E91E8B]">
           <FiHeart size={24} className="fill-[#E91E8B]" />

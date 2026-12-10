@@ -65,8 +65,19 @@ const SettingsPage = () => {
     trustBarCards: [],
     trustBarHelp: { enabled: true, title: 'Need Help?', liveLabel: 'Live', subtitle: 'Interior experts available', buttonText: 'Contact Us', buttonLink: '/contact' },
     trustBarItems: [],
+    contactSettings: {
+      badgeText: 'Get in Touch',
+      heading: 'Contact Us',
+      subheading: 'Have a question or need design advice? Reach out through any of the channels below.',
+      address: '123 Interior Hub, Design Street, Mumbai, MH 400001',
+      phone: '+91 98765 43210',
+      email: 'info@riddhainterio.com',
+      workingHours: 'Mon – Sat: 10 AM – 8 PM',
+    },
     featureVisibility: DEFAULT_FEATURE_VISIBILITY
   });
+  const [contactMessages, setContactMessages] = useState([]);
+  const [contactMessagesLoading, setContactMessagesLoading] = useState(false);
 
   // Fetch Admin Profile and Settings on mount
   useEffect(() => {
@@ -111,6 +122,15 @@ const SettingsPage = () => {
             trustBarCards: settingsRes.data.data.trustBarCards || [],
             trustBarHelp: settingsRes.data.data.trustBarHelp || { enabled: true, title: 'Need Help?', liveLabel: 'Live', subtitle: 'Interior experts available', buttonText: 'Contact Us', buttonLink: '/contact' },
             trustBarItems: settingsRes.data.data.trustBarItems || [],
+            contactSettings: settingsRes.data.data.contactSettings || {
+              badgeText: 'Get in Touch',
+              heading: 'Contact Us',
+              subheading: 'Have a question or need design advice? Reach out through any of the channels below.',
+              address: '123 Interior Hub, Design Street, Mumbai, MH 400001',
+              phone: '+91 98765 43210',
+              email: 'info@riddhainterio.com',
+              workingHours: 'Mon – Sat: 10 AM – 8 PM',
+            },
             featureVisibility: mergeFeatureVisibility(settingsRes.data.data.featureVisibility)
           });
         }
@@ -221,11 +241,53 @@ const SettingsPage = () => {
     }
   };
 
+  const loadContactMessages = async () => {
+    setContactMessagesLoading(true);
+    try {
+      const { data } = await api.get("/contact");
+      if (data?.success) setContactMessages(data.data || []);
+    } catch (err) {
+      console.error("Failed to load contact messages", err);
+    } finally {
+      setContactMessagesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "Contact") {
+      loadContactMessages();
+    }
+  }, [activeTab]);
+
+  const handleContactStatusChange = async (id, status) => {
+    try {
+      const { data } = await api.patch(`/contact/${id}`, { status });
+      if (data?.success) {
+        setContactMessages((prev) => prev.map((m) => (m._id === id ? data.data : m)));
+        toast.success(`Marked as ${status}`);
+      }
+    } catch {
+      toast.error("Failed to update status");
+    }
+  };
+
+  const handleDeleteContactMessage = async (id) => {
+    try {
+      const { data } = await api.delete(`/contact/${id}`);
+      if (data?.success) {
+        setContactMessages((prev) => prev.filter((m) => m._id !== id));
+        toast.success("Message deleted");
+      }
+    } catch {
+      toast.error("Failed to delete message");
+    }
+  };
+
   const handleSave = () => {
     if (activeTab === "Profile") handleSaveProfile();
     else if (activeTab === "Security") handleSavePassword();
     else if (activeTab === "Notifications") handleSaveNotifications();
-    else if (activeTab === "System" || activeTab === "Invoice" || activeTab === "Homepage" || activeTab === "Feature Visibility") handleSaveSystemSettings();
+    else if (activeTab === "System" || activeTab === "Invoice" || activeTab === "Homepage" || activeTab === "Contact" || activeTab === "Feature Visibility") handleSaveSystemSettings();
   };
 
   if (isLoading) {
@@ -251,7 +313,7 @@ const SettingsPage = () => {
         <div className="bg-white rounded-2xl md:rounded-[32px] shadow-xl border border-soft-oatmeal overflow-hidden">
           {/* Tabs header */}
           <div className="flex border-b border-soft-oatmeal px-4 md:px-8 bg-soft-oatmeal/5 overflow-x-auto no-scrollbar">
-            {["Profile", "Notifications", "Security", "System", "Invoice", "Homepage", "Feature Visibility"].map((tab) => (
+            {["Profile", "Notifications", "Security", "System", "Invoice", "Homepage", "Contact", "Feature Visibility"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => {
@@ -813,6 +875,162 @@ const SettingsPage = () => {
                   {(!systemSettings.trustBarItems || systemSettings.trustBarItems.length === 0) && (
                     <div className="p-8 text-center text-warm-sand bg-soft-oatmeal/5 rounded-2xl border border-dashed border-soft-oatmeal">
                       No Trust Bar items defined. Click "Add Item" to create one.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "Contact" && (
+              <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-deep-espresso">Contact Us Page Details</h3>
+                    <p className="text-xs text-warm-sand mt-1">
+                      These details are displayed dynamically on the public Contact Us page. Click Save Changes below to publish.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-soft-oatmeal/5 rounded-2xl border border-soft-oatmeal/60">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Badge Text</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.badgeText || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, badgeText: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="Get in Touch"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Page Heading</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.heading || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, heading: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="Contact Us"
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Subheading</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.subheading || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, subheading: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="Have a question or need design advice? Reach out through any of the channels below."
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Visit Us (Address)</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.address || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, address: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="123 Interior Hub, Design Street, Mumbai, MH 400001"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Call Us (Phone)</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.phone || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, phone: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="+91 98765 43210"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Email Us</label>
+                      <input
+                        type="email"
+                        value={systemSettings.contactSettings?.email || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, email: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="info@riddhainterio.com"
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">Working Hours</label>
+                      <input
+                        type="text"
+                        value={systemSettings.contactSettings?.workingHours || ''}
+                        onChange={(e) => setSystemSettings({ ...systemSettings, contactSettings: { ...systemSettings.contactSettings, workingHours: e.target.value } })}
+                        className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        placeholder="Mon – Sat: 10 AM – 8 PM"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submitted Contact Messages */}
+                <div className="space-y-4 pt-4 border-t border-soft-oatmeal/50">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-bold text-deep-espresso">Customer Inquiries</h3>
+                      <p className="text-xs text-warm-sand mt-0.5">Messages submitted from the Contact Us form.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadContactMessages}
+                      className="px-3 py-1.5 rounded-xl border border-soft-oatmeal text-xs font-bold text-deep-espresso hover:bg-soft-oatmeal/10 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FiRefreshCw className={contactMessagesLoading ? "animate-spin" : ""} size={13} /> Refresh
+                    </button>
+                  </div>
+
+                  {contactMessagesLoading ? (
+                    <div className="py-8 flex justify-center">
+                      <FiRefreshCw className="animate-spin text-warm-sand" size={20} />
+                    </div>
+                  ) : contactMessages.length === 0 ? (
+                    <div className="p-8 text-center text-warm-sand bg-soft-oatmeal/5 rounded-2xl border border-dashed border-soft-oatmeal text-sm">
+                      No contact inquiries yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {contactMessages.map((msg) => (
+                        <div key={msg._id} className="p-4 rounded-2xl border border-soft-oatmeal/70 bg-white flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm text-deep-espresso">{msg.name}</span>
+                              <a href={`mailto:${msg.email}`} className="text-xs text-[#189D91] font-medium hover:underline">{msg.email}</a>
+                              <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                msg.status === 'Replied' ? 'bg-emerald-100 text-emerald-700' :
+                                msg.status === 'Read' ? 'bg-blue-100 text-blue-700' :
+                                'bg-amber-100 text-amber-700'
+                              }`}>
+                                {msg.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-700 whitespace-pre-wrap leading-relaxed">{msg.message}</p>
+                            <p className="text-[10px] text-gray-400">
+                              {new Date(msg.createdAt).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <select
+                              value={msg.status}
+                              onChange={(e) => handleContactStatusChange(msg._id, e.target.value)}
+                              className="text-xs font-bold border border-soft-oatmeal rounded-lg px-2.5 py-1.5 bg-white text-deep-espresso focus:outline-none"
+                            >
+                              <option value="New">New</option>
+                              <option value="Read">Read</option>
+                              <option value="Replied">Replied</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteContactMessage(msg._id)}
+                              className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                              title="Delete message"
+                            >
+                              <FiTrash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>

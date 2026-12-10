@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FiFileText } from 'react-icons/fi';
+import { FiFileText, FiArrowLeft } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
 import api from '../../../shared/utils/api';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 
 const Terms = () => {
+  const navigate = useNavigate();
   const [content, setContent] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -31,47 +34,57 @@ const Terms = () => {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="py-16 md:py-24 bg-soft-oatmeal/5 min-h-screen"
+      transition={{ duration: 0.4 }}
+      className="py-6 md:py-10 bg-[#F4F6F9] min-h-[calc(100vh-140px)]"
     >
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12">
+      <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <ProfileBreadcrumb currentLabel="Terms & Conditions" />
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-slate-700 hover:text-[#189D91] shadow-xs cursor-pointer"
+          >
+            <FiArrowLeft size={14} /> Back
+          </button>
+        </div>
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mb-12 space-y-4"
+          transition={{ delay: 0.05 }}
+          className="mb-6 space-y-1.5"
         >
-          <div className="flex items-center gap-3 text-warm-sand mb-2">
-            <FiFileText className="h-5 w-5" />
-            <span className="text-xs uppercase tracking-[0.2em] font-bold">Legal</span>
+          <div className="flex items-center gap-2 text-warm-sand">
+            <FiFileText className="h-4 w-4" />
+            <span className="text-[11px] uppercase tracking-[0.2em] font-bold">Legal</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight text-deep-espresso">
+          <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight text-deep-espresso">
             Terms & Conditions
           </h1>
-          <p className="text-deep-espresso/50 text-base font-light leading-relaxed">
+          <p className="text-deep-espresso/60 text-sm font-normal leading-relaxed max-w-2xl">
             Please review the Terms & Conditions governing our services.
           </p>
         </motion.div>
 
         {/* Content */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="bg-white border border-soft-oatmeal/30 rounded-[32px] p-8 md:p-12 shadow-xl shadow-soft-oatmeal/10"
+            transition={{ delay: 0.1 }}
+            className="bg-white border border-soft-oatmeal/30 rounded-2xl p-5 md:p-8 shadow-xs"
           >
             {isLoading ? (
-              <div className="flex justify-center items-center h-48">
+              <div className="flex justify-center items-center h-40">
                 <div className="w-8 h-8 border-4 border-dusty-cocoa border-t-transparent rounded-full animate-spin"></div>
               </div>
             ) : error ? (
-              <div className="bg-red-50 text-red-600 p-6 rounded-2xl text-center border border-red-100 text-sm font-medium">
+              <div className="bg-red-50 text-red-600 p-5 rounded-2xl text-center border border-red-100 text-sm font-medium">
                 {error}
               </div>
             ) : (
-              <div className="text-deep-espresso/80 text-sm md:text-base font-medium leading-relaxed whitespace-pre-wrap">
+              <div className="text-deep-espresso/80 text-xs sm:text-sm font-normal leading-relaxed whitespace-pre-wrap">
                 {content}
               </div>
             )}

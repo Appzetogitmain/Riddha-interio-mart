@@ -29,23 +29,23 @@ const About = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="py-16 md:py-24"
+      className="py-6 md:py-10 bg-[#F4F6F9] min-h-[calc(100vh-140px)]"
     >
-      <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12">
+      <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mb-16 space-y-4 max-w-3xl"
+          transition={{ delay: 0.05 }}
+          className="mb-8 space-y-2 max-w-3xl"
         >
-          <span className="text-xs uppercase tracking-[0.2em] font-bold text-warm-sand">
+          <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-warm-sand">
             Our Story
           </span>
-          <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight text-deep-espresso">
+          <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight text-deep-espresso">
             About Riddha Interior Mart
           </h1>
-          <p className="text-deep-espresso/50 text-lg font-light leading-relaxed">
+          <p className="text-deep-espresso/60 text-sm font-normal leading-relaxed">
             Riddha Interior Mart is your destination for transforming living
             spaces into luxurious sanctuaries. We bring together premium tiles,
             designer paints, handcrafted furniture, and elegant home décor under

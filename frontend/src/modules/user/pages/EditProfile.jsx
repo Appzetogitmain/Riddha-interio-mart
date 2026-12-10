@@ -6,11 +6,27 @@ import { useUser } from '../data/UserContext';
 import api from '../../../shared/utils/api';
 import { uploadImage } from '../../../shared/utils/upload';
 import { toast } from 'react-hot-toast';
+import ProfileSidebar from '../components/ProfileSidebar';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
+import SubscriptionModal from '../components/SubscriptionModal';
+import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
 
 const EditProfile = () => {
   const navigate = useNavigate();
-  const { user: currentUser, setUser } = useUser();
+  const { user: currentUser, setUser, logout, addresses } = useUser();
   const [isSaving, setIsSaving] = useState(false);
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [isB2CModalOpen, setIsB2CModalOpen] = useState(false);
+
+  const userTypeStr = String(currentUser?.userType || '').toLowerCase();
+  const isEnterprise = userTypeStr === 'enterpriser' || userTypeStr === 'enterprise';
+  const isProActive = isEnterprise && currentUser?.subscription?.status === 'active' && currentUser?.subscription?.endDate && new Date(currentUser.subscription.endDate) > new Date();
+  const isB2CActive = !isEnterprise && currentUser?.b2cSubscription?.status === 'active' && currentUser?.b2cSubscription?.endDate && new Date(currentUser.b2cSubscription.endDate) > new Date();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
   const [profile, setProfile] = useState({
     name: "",
     email: "",
@@ -48,7 +64,7 @@ const EditProfile = () => {
           avatar: data.data.avatar 
         });
         toast.success('Profile updated successfully!');
-        navigate('/profile');
+        navigate('/profile?tab=profile');
       }
     } catch (err) {
       console.error('Update failed:', err);
@@ -78,30 +94,54 @@ const EditProfile = () => {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-[#F8F9FB] py-6 md:py-10 px-4 md:px-8 pb-28 md:pb-16"
+      className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-16"
     >
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Header Breadcrumb Card */}
-        <div className="flex items-center justify-between bg-white p-4 md:p-5 rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/profile')}
-              className="p-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-slate-700 transition-colors"
-            >
-              <FiArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-lg md:text-xl font-black text-slate-800 tracking-tight">Edit Profile</h1>
-              <p className="text-xs text-gray-400 font-medium">Update your personal details & avatar</p>
-            </div>
-          </div>
-          <Link to="/profile" className="text-xs font-bold text-[#189D91] hover:underline">
-            Back to Profile
-          </Link>
-        </div>
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+        <ProfileBreadcrumb currentLabel="Edit Profile" />
 
-        {/* Main Form Card */}
-        <div className="bg-white rounded-3xl p-6 md:p-10 border border-gray-100 shadow-xl space-y-8">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          {/* Profile Sidebar */}
+          <aside className="w-full lg:w-72 shrink-0">
+            <ProfileSidebar
+              user={currentUser}
+              isEnterprise={isEnterprise}
+              isProActive={isProActive}
+              isB2CActive={isB2CActive}
+              activeTab="profile"
+              onSelectTab={(tabId) => navigate(`/profile?tab=${tabId}`)}
+              onOpenSubscription={() => {
+                if (isEnterprise) setIsSubscriptionModalOpen(true);
+                else setIsB2CModalOpen(true);
+              }}
+              onLogout={handleLogout}
+              addressesCount={addresses?.length || 0}
+            />
+          </aside>
+
+          {/* Right Panel: Edit Profile Form */}
+          <main className="flex-1 min-w-0 w-full space-y-6">
+            {/* Header Card */}
+            <div className="flex items-center justify-between bg-white p-4 md:p-5 rounded-2xl border border-gray-200/80 shadow-sm">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate('/profile?tab=profile')}
+                  className="p-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-slate-700 transition-colors cursor-pointer"
+                >
+                  <FiArrowLeft className="h-5 w-5" />
+                </button>
+                <div>
+                  <h1 className="text-lg md:text-xl font-black text-slate-800 tracking-tight">Edit Profile</h1>
+                  <p className="text-xs text-gray-400 font-medium">Update your personal details & avatar</p>
+                </div>
+              </div>
+              <Link to="/profile?tab=profile" className="text-xs font-bold text-[#189D91] hover:underline">
+                Back to Profile
+              </Link>
+            </div>
+
+            {/* Main Form Card */}
+            <div className="bg-white rounded-3xl p-6 md:p-10 border border-gray-200/80 shadow-sm space-y-8">
           {/* Avatar Section */}
           <div className="flex flex-col items-center gap-3">
             <div className="relative group">
@@ -194,32 +234,47 @@ const EditProfile = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-4 space-y-3">
+            <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-gray-100">
               <button
-                disabled={isSaving}
-                type="submit"
-                className="w-full py-4 px-6 rounded-2xl bg-[#189D91] hover:bg-[#14847a] text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-[#189D91]/20 flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+                type="button"
+                onClick={() => {
+                  if (currentUser) {
+                    setProfile({
+                      name: currentUser.fullName || currentUser.name || "",
+                      email: currentUser.email || "",
+                      phone: currentUser.phone || "",
+                      avatar: currentUser.avatar || ""
+                    });
+                  }
+                  toast('Changes discarded');
+                }}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
               >
-                {isSaving ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <FiCheck className="text-lg" /> Confirm Profile Updates
-                  </>
-                )}
+                Discard Changes
               </button>
 
               <button
-                type="button"
-                onClick={() => navigate('/profile')}
-                className="w-full py-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-slate-600 transition-colors cursor-pointer"
+                disabled={isSaving}
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
               >
-                Abandon Changes
+                {isSaving ? (
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <FiCheck className="w-4 h-4" /> Save Changes
+                  </>
+                )}
               </button>
             </div>
           </form>
+            </div>
+          </main>
         </div>
       </div>
+
+      <SubscriptionModal isOpen={isSubscriptionModalOpen} onClose={() => setIsSubscriptionModalOpen(false)} />
+      <B2CSubscriptionModal isOpen={isB2CModalOpen} onClose={() => setIsB2CModalOpen(false)} />
     </motion.div>
   );
 };

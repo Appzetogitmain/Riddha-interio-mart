@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi';
 import { LuSparkles, LuBrain, LuPalette, LuCalculator, LuLayers } from 'react-icons/lu';
 import { boqService } from '../services/boqService';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 // Requirement A — turn a finished BOQ straight into a priced RFQ
 import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
 import api from '../../../shared/utils/api';
@@ -311,6 +312,16 @@ const BOQGeneratorPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-3 sm:px-6 lg:px-8">
       <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ProfileBreadcrumb currentLabel="BOQ Generator" />
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-[#189D91] shadow-xs cursor-pointer"
+          >
+            <FiArrowLeft size={14} /> Back
+          </button>
+        </div>
 
         {/* Hero Header Banner */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-slate-700/50">

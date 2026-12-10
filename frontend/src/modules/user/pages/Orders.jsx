@@ -6,6 +6,7 @@ import api from '../../../shared/utils/api';
 import ReviewFeedbackModal from '../components/ReviewFeedbackModal';
 import ExistingReviewCard from '../components/ExistingReviewCard';
 import ReturnRequestModal from '../components/ReturnRequestModal';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import { FiMessageCircle, FiRefreshCw } from 'react-icons/fi';
 
 const PAGE_SIZE = 10;
@@ -129,6 +130,9 @@ const Orders = () => {
       className="min-h-screen bg-[#F4F6F9] py-6 md:py-8 font-sans"
     >
       <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="mb-3">
+          <ProfileBreadcrumb currentLabel="My Orders" />
+        </div>
         {/* Header */}
         <div className="mb-4">
           <button 

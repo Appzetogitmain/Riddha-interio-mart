@@ -48,14 +48,23 @@ class EmailService {
    * Directly sends mail with primary and fallback transporters
    */
   async sendMailDirect(to, subject, htmlContent, attachments = []) {
-    const from = process.env.FROM_EMAIL || 'noreply@riddhamart.com';
-    
+    const rawFrom = process.env.FROM_EMAIL || process.env.SMTP_USER || 'noreply@riddhamart.com';
+    const fromName = process.env.FROM_NAME || 'Riddha Interior Mart';
+    const from = rawFrom.includes('<') ? rawFrom : `"${fromName}" <${rawFrom}>`;
+    const plainText = String(htmlContent || '')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
     try {
       // Try primary
       await this.primaryTransporter.sendMail({
         from,
+        replyTo: rawFrom,
         to,
         subject,
+        text: plainText,
         html: htmlContent,
         attachments
       });
@@ -66,9 +75,10 @@ class EmailService {
       try {
         // Try fallback
         await this.fallbackTransporter.sendMail({
-          from: 'fallback@riddhamart.com',
+          from: `"${fromName}" <fallback@riddhamart.com>`,
           to,
           subject,
+          text: plainText,
           html: htmlContent,
           attachments
         });

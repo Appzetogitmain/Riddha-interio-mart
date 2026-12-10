@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi';
 import { LuSparkles, LuSofa, LuBed, LuUtensils, LuBath, LuCoffee, LuLaptop, LuPalette } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
 import ProductImage from '../../../shared/components/ProductImage';
@@ -228,7 +229,9 @@ const AiRoomVisualizerPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 pb-24 font-sans text-slate-800">
       {/* Top Header */}
-      <header className="sticky top-0 z-50 bg-[#127F75] text-white px-4 py-3.5 flex items-center justify-between shadow-md">
+      <header className="sticky top-0 z-50 bg-[#127F75] text-white px-4 py-3.5 shadow-md space-y-2">
+        <ProfileBreadcrumb currentLabel="AI Room Visualizer" variant="dark" />
+        <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/profile')}
@@ -263,6 +266,7 @@ const AiRoomVisualizerPage = () => {
               <span>History ({history.length})</span>
             </button>
           )}
+        </div>
         </div>
       </header>
 

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { FiArrowLeft } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 
 const HireProfessionalPage = () => {
   const { category } = useParams();
@@ -50,6 +52,16 @@ const HireProfessionalPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="mb-4 space-y-2">
+        <ProfileBreadcrumb currentLabel={`Hire ${category}`} />
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-[#189D91] transition-colors shadow-xs text-xs font-bold cursor-pointer"
+        >
+          <FiArrowLeft size={15} /> Back
+        </button>
+      </div>
       <h1 className="text-3xl font-black text-gray-900 mb-2">Hire a {category}</h1>
       <p className="text-gray-500 mb-8">
         We have {professionals.length} verified {category}(s) available right now. 

@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi';
 import { LuSparkles, LuPalette } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
 import { useCart } from '../data/CartContext';
@@ -193,7 +194,9 @@ const MoodBoardGeneratorPage = () => {
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 font-sans">
 
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-100 px-4 py-3 shadow-sm flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-100 px-4 py-3 shadow-sm space-y-2">
+        <ProfileBreadcrumb currentLabel="AI Mood Board" />
+        <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -226,6 +229,7 @@ const MoodBoardGeneratorPage = () => {
               }`}
             />
           ))}
+        </div>
         </div>
       </header>
 

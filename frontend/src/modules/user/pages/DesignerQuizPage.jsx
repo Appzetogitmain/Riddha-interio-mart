@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
@@ -342,6 +343,9 @@ const DesignerQuizPage = () => {
 
   return (
     <div className="w-full min-h-[calc(100vh-160px)] bg-slate-50 flex flex-col items-center justify-between font-sans px-4 sm:px-6 lg:px-8 2xl:px-12 py-4 md:py-6">
+      <div className="w-full mb-2">
+        <ProfileBreadcrumb currentLabel="Design Quiz" />
+      </div>
       {/* Header bar */}
       <div className="w-full flex items-center justify-between mb-4 md:mb-6">
         <button

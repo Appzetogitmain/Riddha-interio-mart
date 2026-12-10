@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import PageWrapper from "../components/PageWrapper";
+import { showConfirmModal } from "../../../shared/components/GlobalDialogProvider";
 import {
   LuUsers,
   LuSearch,
@@ -58,7 +59,12 @@ const ManageDeliveryBoyPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to remove this delivery partner?')) return;
+    const ok = await showConfirmModal('Are you sure you want to remove this delivery partner?', {
+      title: 'Remove Delivery Partner',
+      confirmText: 'Remove',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       // Assuming there's a delete endpoint or we just reject them
       // If there's no delete endpoint, we might just hide them or set status to Rejected

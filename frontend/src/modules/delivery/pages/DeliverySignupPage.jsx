@@ -89,8 +89,8 @@ const DeliverySignupPage = () => {
     try {
       const { data } = await api.post('/auth/delivery/login', { email: dlId, password: dlPwd });
       if (data.success) {
-        const { token, user } = data.data || data;
-        login({ ...user, token });
+        const { token, refreshToken, user } = data.data || data;
+        login({ ...user, token, refreshToken });
         navigate('/delivery/dashboard');
       }
     } catch (err) {

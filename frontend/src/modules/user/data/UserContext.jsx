@@ -207,7 +207,8 @@ export const UserProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      const saved = JSON.parse(localStorage.getItem('riddha_user') || 'null');
+      await api.post('/auth/logout', { role: 'user', refreshToken: saved?.refreshToken });
     } catch (err) {
       console.error('[UserContext] Failed to call API logout:', err.message);
     } finally {

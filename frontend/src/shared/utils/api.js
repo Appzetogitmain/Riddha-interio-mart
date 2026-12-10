@@ -207,9 +207,16 @@ api.interceptors.response.use(
         return new Promise((resolve, reject) => {
           console.log('[API Interceptor] Access token expired. Attempting silent token refresh for:', targetStorageKey);
           const currentAuth = safeJsonParse(localStorage.getItem(targetStorageKey)) || {};
+          const targetRole = targetStorageKey === 'riddha_admin'
+            ? 'admin'
+            : targetStorageKey === 'riddha_seller'
+              ? 'seller'
+              : targetStorageKey === 'riddha_delivery'
+                ? 'delivery'
+                : 'user';
           axios.post(
             `${api.defaults.baseURL}/auth/refresh`,
-            { refreshToken: currentAuth.refreshToken },
+            { refreshToken: currentAuth.refreshToken, role: targetRole },
             { withCredentials: true }
           )
             .then((refreshRes) => {

@@ -11,6 +11,7 @@ const AdminRoutes = React.lazy(() => import('./modules/admin/routes'));
 const SellerRoutes = React.lazy(() => import('./modules/seller/routes'));
 const DeliveryRoutes = React.lazy(() => import('./modules/delivery/routes'));
 import { Toaster } from 'react-hot-toast';
+import GlobalDialogProvider from './shared/components/GlobalDialogProvider';
 import PincodeModal from './modules/user/components/PincodeModal';
 import DeliveryBar from './modules/user/components/DeliveryBar';
 import AiAssistantWidget from './modules/user/components/AiAssistantWidget';
@@ -76,7 +77,22 @@ function App() {
 
   return (
     <div className={`min-h-screen flex flex-col user-theme ${(isAdminPath || isSellerPath || isDeliveryPath) ? 'portal-layout' : ''} bg-[#F5F7F8] border-deep-espresso/5 ${(!shouldHideHeader && !isProductPage) ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}>
-      <Toaster position="top-center" reverseOrder={false} />
+      <Toaster
+        position="top-center"
+        reverseOrder={false}
+        toastOptions={{
+          style: {
+            background: '#ffffff',
+            color: '#0f172a',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12)',
+            fontSize: '13px',
+            fontWeight: 600
+          }
+        }}
+      />
+      <GlobalDialogProvider />
       <OfflineDetector />
       {showPincodeModal && <PincodeModal onComplete={handlePincodeComplete} />}
 

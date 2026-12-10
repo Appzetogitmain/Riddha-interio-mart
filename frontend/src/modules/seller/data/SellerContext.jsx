@@ -130,7 +130,8 @@ export const SellerProvider = ({ children }) => {
 
   const sellerLogout = useCallback(async () => {
     try {
-      await api.post('/auth/logout');
+      const saved = JSON.parse(localStorage.getItem('riddha_seller') || 'null');
+      await api.post('/auth/logout', { role: 'seller', refreshToken: saved?.refreshToken });
     } catch (err) {
       console.warn('[SellerContext] Logout request error:', err.message);
     } finally {

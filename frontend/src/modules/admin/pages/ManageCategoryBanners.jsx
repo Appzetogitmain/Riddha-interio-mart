@@ -3,6 +3,7 @@ import { LuPlus, LuPen, LuCheck, LuX, LuEye, LuMousePointerClick } from 'react-i
 import toast from 'react-hot-toast';
 import api from '../../../shared/utils/api';
 import PageWrapper from '../components/PageWrapper';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 
 const EMPTY_PLAN = { _id: null, name: '', description: '', price: '', durationDays: 30, maxCategories: 1, slotsPerCategory: 5, allowVideo: false, isActive: true };
 const STATUSES = [['PendingReview', 'Awaiting review'], ['Active', 'Live'], ['Rejected', 'Rejected'], ['Expired', 'Ended'], ['all', 'All']];
@@ -48,7 +49,12 @@ const ManageCategoryBanners = () => {
   };
 
   const endAd = async (id) => {
-    if (!window.confirm('Take this banner down now? No refund is issued.')) return;
+    const ok = await showConfirmModal('Take this banner down now? No refund is issued.', {
+      title: 'End Banner Campaign',
+      confirmText: 'End Now',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try { await api.put(`/category-banners/admin/ads/${id}/end`); toast.success('Banner ended'); loadAds(); }
     catch (err) { toast.error(err.response?.data?.error || 'Action failed'); }
   };

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LuPlus, LuPencil, LuTrash2, LuCheck, LuX, LuZap, LuCrown, LuShieldAlert, LuStar, LuSparkles } from 'react-icons/lu';
 import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import PageWrapper from '../components/PageWrapper';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
@@ -143,7 +144,12 @@ const ManageProPlans = () => {
   };
 
   const handleDelete = async (plan) => {
-    if (!window.confirm(`Are you sure you want to delete the plan "${plan.name}"?`)) return;
+    const ok = await showConfirmModal(`Are you sure you want to delete the plan "${plan.name}"?`, {
+      title: 'Delete Plan',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       const res = await api.delete(`/subscription/admin/plans/${plan._id}`);
       if (res.data.success) {

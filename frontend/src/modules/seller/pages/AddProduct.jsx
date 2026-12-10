@@ -778,7 +778,7 @@ const AddProduct = () => {
         <div className="py-24 text-center space-y-4">
           <div className="w-12 h-12 border-4 border-seller-light border-t-seller-primary rounded-full animate-spin mx-auto"></div>
           <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
-            Hydrating Product Data...
+            Loading product details...
           </p>
         </div>
       </PageWrapper>

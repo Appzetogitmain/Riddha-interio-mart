@@ -63,7 +63,7 @@ const AnalyticsPage = () => {
       <div className="min-h-screen bg-[#F8FAFC] p-4 md:p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-12 h-12 border-4 border-[#189D91] border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Syncing platform telemetry...</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Loading analytics...</p>
         </div>
       </div>
     );
@@ -78,7 +78,7 @@ const AnalyticsPage = () => {
           <div className="absolute top-0 right-0 w-[30%] h-[100%] bg-gradient-to-l from-teal-50/10 to-transparent pointer-events-none" />
           <div className="space-y-1 relative z-10">
             <span className="bg-[#189D91]/10 text-[#189D91] text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit">
-              <FiActivity size={11} className="animate-pulse" /> Telemetry & Intelligence
+              <FiActivity size={11} className="animate-pulse" /> Analytics & Insights
             </span>
             <h1 className="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">
               Performance Insights

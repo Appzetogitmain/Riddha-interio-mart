@@ -140,8 +140,8 @@ const SignupPage = () => {
     try {
       const resp = await api.post('/auth/delivery/login', { email: dlId, password: dlPwd });
       if (resp.data.success) {
-        const { token, user } = resp.data.data || resp.data;
-        login({ ...user, token });
+        const { token, refreshToken, user } = resp.data.data || resp.data;
+        login({ ...user, token, refreshToken });
         navigate('/delivery/dashboard');
       }
     } catch (err) {

@@ -3,8 +3,16 @@ const crypto = require('crypto');
 
 const ACCESS_SECRET = process.env.ACCESS_TOKEN_SECRET || 'your_fallback_access_token_secret_value_here';
 const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'your_fallback_refresh_token_secret_value_here';
-const ACCESS_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || '7d';
-const REFRESH_EXPIRY = process.env.REFRESH_TOKEN_EXPIRY || '30d';
+const ACCESS_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || '90d';
+const REFRESH_EXPIRY = process.env.REFRESH_TOKEN_EXPIRY || '365d';
+
+const getCookieRoleKey = (role) => {
+  const normalized = String(role || 'user').toLowerCase();
+  if (normalized === 'admin' || normalized === 'superadmin') return 'admin';
+  if (normalized === 'seller') return 'seller';
+  if (normalized === 'delivery') return 'delivery';
+  return 'user';
+};
 
 /**
  * Generates a SHA-256 hash of a token for secure DB storage.
@@ -53,7 +61,8 @@ const verifyRefreshToken = (token) => {
 /**
  * Configures and sets httpOnly cookies in the response
  */
-const setAuthCookies = (res, accessToken, refreshToken) => {
+const setAuthCookies = (res, accessToken, refreshToken, role = 'user') => {
+  const roleKey = getCookieRoleKey(role);
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -61,23 +70,23 @@ const setAuthCookies = (res, accessToken, refreshToken) => {
     path: '/'
   };
 
-  // Access Token Cookie: 7 days
-  res.cookie('access_token', accessToken, {
+  // Role-isolated Access Token Cookie: 90 days
+  res.cookie(`access_token_${roleKey}`, accessToken, {
     ...cookieOptions,
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    maxAge: 90 * 24 * 60 * 60 * 1000
   });
 
-  // Refresh Token Cookie: 30 days
-  res.cookie('refresh_token', refreshToken, {
+  // Role-isolated Refresh Token Cookie: 365 days
+  res.cookie(`refresh_token_${roleKey}`, refreshToken, {
     ...cookieOptions,
-    maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    maxAge: 365 * 24 * 60 * 60 * 1000
   });
 };
 
 /**
- * Clears httpOnly authentication cookies
+ * Clears httpOnly authentication cookies for a specific role (or legacy cookies if no role specified)
  */
-const clearAuthCookies = (res) => {
+const clearAuthCookies = (res, role = null) => {
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -85,12 +94,23 @@ const clearAuthCookies = (res) => {
     path: '/'
   };
 
-  res.clearCookie('access_token', cookieOptions);
-  res.clearCookie('refresh_token', cookieOptions);
+  if (role) {
+    const roleKey = getCookieRoleKey(role);
+    res.clearCookie(`access_token_${roleKey}`, cookieOptions);
+    res.clearCookie(`refresh_token_${roleKey}`, cookieOptions);
+  } else {
+    res.clearCookie('access_token', cookieOptions);
+    res.clearCookie('refresh_token', cookieOptions);
+    ['user', 'seller', 'delivery', 'admin'].forEach((r) => {
+      res.clearCookie(`access_token_${r}`, cookieOptions);
+      res.clearCookie(`refresh_token_${r}`, cookieOptions);
+    });
+  }
 };
 
 module.exports = {
   hashToken,
+  getCookieRoleKey,
   generateAccessToken,
   generateRefreshToken,
   verifyAccessToken,

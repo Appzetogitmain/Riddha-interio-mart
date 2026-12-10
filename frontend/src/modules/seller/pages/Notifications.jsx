@@ -61,7 +61,7 @@ const Notifications = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-4 md:px-0">
           <div className="space-y-1">
             <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Notification Center</h1>
-            <p className="text-sm font-medium text-slate-500">Stay synchronized with your store's latest events</p>
+            <p className="text-sm font-medium text-slate-500">Stay updated with your store's latest notifications</p>
           </div>
           
           <div className="flex items-center gap-3">

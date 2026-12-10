@@ -631,10 +631,16 @@ const Sidebar = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("riddha_admin");
-    logout();
-    navigate("/admin/login");
+  const handleLogout = async () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("riddha_admin") || "null");
+      await api.post("/auth/logout", { role: "admin", refreshToken: saved?.refreshToken });
+    } catch (err) {
+      console.warn("[Sidebar] Admin logout error:", err.message);
+    } finally {
+      localStorage.removeItem("riddha_admin");
+      navigate("/admin/login");
+    }
   };
 
   return (

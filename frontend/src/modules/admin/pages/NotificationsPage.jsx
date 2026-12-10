@@ -49,7 +49,7 @@ const NotificationsPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-4 md:px-0">
           <div className="space-y-1">
             <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">Notification Center</h1>
-            <p className="text-warm-sand text-sm md:text-base font-medium">Stay synchronized with your administration events</p>
+            <p className="text-warm-sand text-sm md:text-base font-medium">Stay updated with your latest admin notifications</p>
           </div>
           
           <div className="flex items-center gap-3">

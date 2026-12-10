@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PageWrapper from '../components/PageWrapper';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import { 
   Megaphone, 
   Tag, 
@@ -104,7 +105,12 @@ const Marketing = () => {
   const todayDateString = getTodayDateString();
 
   const handleDeleteCoupon = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this coupon?')) return;
+    const ok = await showConfirmModal('Are you sure you want to delete this coupon?', {
+      title: 'Delete Coupon',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       const res = await api.delete(`/marketing/coupons/${id}`);
       if (res.data.success) {

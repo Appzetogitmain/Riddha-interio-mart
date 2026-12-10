@@ -4,16 +4,31 @@ const Admin = require('../models/Admin');
 const Seller = require('../models/Seller');
 const Delivery = require('../models/Delivery');
 
+const extractTokenFromRequest = (req) => {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    return req.headers.authorization.split(' ')[1];
+  }
+  const url = String(req.originalUrl || '');
+  const cookieName = url.includes('/admin')
+    ? 'access_token_admin'
+    : url.includes('/seller')
+      ? 'access_token_seller'
+      : url.includes('/delivery')
+        ? 'access_token_delivery'
+        : 'access_token_user';
+
+  return (
+    req.cookies?.[cookieName] ||
+    req.signedCookies?.[cookieName] ||
+    req.cookies?.access_token ||
+    req.signedCookies?.access_token ||
+    null
+  );
+};
+
 // Protect routes
 exports.protect = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.cookies?.access_token) {
-    token = req.cookies.access_token;
-  } else if (req.signedCookies?.access_token) {
-    token = req.signedCookies.access_token;
-  }
+  const token = extractTokenFromRequest(req);
 
   // Make sure token exists
   if (!token) {
@@ -125,14 +140,7 @@ exports.authorize = (...roles) => {
 };
 // Optional protect: tries to find user but proceeds if not found
 exports.tryProtect = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.cookies?.access_token) {
-    token = req.cookies.access_token;
-  } else if (req.signedCookies?.access_token) {
-    token = req.signedCookies.access_token;
-  }
+  const token = extractTokenFromRequest(req);
 
   if (!token) {
     return next();

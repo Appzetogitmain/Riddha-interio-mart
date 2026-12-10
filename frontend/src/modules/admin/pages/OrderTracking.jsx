@@ -117,7 +117,7 @@ const OrderTracking = () => {
               <LuNavigation className="text-[var(--color-primary)]" size={20} /> Live Order Tracking
             </h1>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-              Active shipment telemetry · Auto-refreshes every 15s
+              Live delivery updates · Auto-refreshes every 15s
             </p>
           </div>
           

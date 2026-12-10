@@ -277,7 +277,7 @@ const AssignDeliveryPage = () => {
                  </div>
 
                  <div className="pt-4 text-center">
-                    <p className="text-[9px] font-bold text-dusty-cocoa uppercase tracking-[0.2em]">Riddha Interio Logistics Protocol v2.1</p>
+                    <p className="text-[9px] font-bold text-dusty-cocoa uppercase tracking-[0.2em]">Riddha Interio Delivery Dispatch</p>
                  </div>
               </div>
             )}

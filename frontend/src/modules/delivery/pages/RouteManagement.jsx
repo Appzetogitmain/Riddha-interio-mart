@@ -312,7 +312,7 @@ const RouteManagement = () => {
         watchIdRef.current = null;
       }
       setGpsActive(false);
-      toast.success('Live GPS Synchronization Suspended');
+      toast.success('Live GPS tracking paused');
     } else {
       // Enabling GPS
       if (!navigator.geolocation) {

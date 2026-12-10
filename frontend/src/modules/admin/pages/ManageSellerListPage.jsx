@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import PageWrapper from "../components/PageWrapper";
+import { showConfirmModal } from "../../../shared/components/GlobalDialogProvider";
 import {
   LuSearch,
   LuFilter,
@@ -163,14 +164,24 @@ const ManageSellerListPage = () => {
         await api.put(`/auth/admin/sellers/${id}/approve`);
         toast.success('Seller approved successfully');
       } else if (action === 'suspend') {
-        if (!window.confirm('Are you sure you want to suspend this seller account?')) return;
+        const ok = await showConfirmModal('Are you sure you want to suspend this seller account?', {
+          title: 'Suspend Seller Account',
+          confirmText: 'Suspend',
+          variant: 'danger'
+        });
+        if (!ok) return;
         await api.put(`/auth/admin/sellers/${id}/suspend`);
         toast.success('Seller account suspended successfully');
       } else if (action === 'unsuspend') {
         await api.put(`/auth/admin/sellers/${id}/unsuspend`);
         toast.success('Seller account unsuspended successfully');
       } else if (action === 'delete') {
-        if (!window.confirm('Are you sure you want to delete this seller?')) return;
+        const ok = await showConfirmModal('Are you sure you want to delete this seller?', {
+          title: 'Delete Seller',
+          confirmText: 'Delete',
+          variant: 'danger'
+        });
+        if (!ok) return;
         await api.delete(`/auth/admin/sellers/${id}`);
         toast.success('Seller record removed');
       }

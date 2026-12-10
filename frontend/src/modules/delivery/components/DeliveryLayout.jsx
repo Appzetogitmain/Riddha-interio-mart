@@ -83,11 +83,16 @@ const DeliveryLayout = () => {
     }
   }, [hasValidDeliverySession, navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('riddha_delivery');
-    setDeliveryUser(null);
-    logout();
-    navigate('/delivery/login');
+  const handleLogout = async () => {
+    try {
+      await api.post('/auth/logout', { role: 'delivery', refreshToken: activeUser?.refreshToken });
+    } catch (err) {
+      console.warn('[DeliveryLayout] Logout request error:', err.message);
+    } finally {
+      localStorage.removeItem('riddha_delivery');
+      setDeliveryUser(null);
+      navigate('/delivery/login');
+    }
   };
 
   const fetchNotifications = React.useCallback(async () => {

@@ -136,7 +136,7 @@ const UserRoutes = () => {
       <Route path="/referral-rewards" element={<ReferralRewardsPage />} />
       <Route path="/shop" element={<Shop />} />
       <Route path="/orders" element={<Orders />} />
-      <Route path="/orders/:id" element={<OrderDetailPage />} />
+      <Route path="/orders/:id" element={<OrderTrackingPage />} />
       <Route path="/stores" element={<Stores />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />

@@ -49,8 +49,8 @@ const SellerLoginForm = () => {
       });
 
       if (response.data.success) {
-        const { token, user } = response.data.data;
-        const sessionData = { ...user, token, role: 'seller' };
+        const { token, refreshToken, user } = response.data.data;
+        const sessionData = { ...user, token, refreshToken, role: 'seller' };
         localStorage.setItem('riddha_seller', JSON.stringify(sessionData));
         sellerLogin(sessionData);
         toast.success('Welcome back!');

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, Edit, Trash2, Eye, CheckCircle, Clock, XCircle } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import { OFFER_TYPES, slugToLabel } from '../../../shared/constants/offerTypes';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
@@ -74,7 +75,12 @@ const OffersListPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this offer?')) return;
+    const ok = await showConfirmModal('Are you sure you want to delete this offer?', {
+      title: 'Delete Offer',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/offers/${id}`);
       toast.success('Offer deleted successfully');

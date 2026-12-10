@@ -3,6 +3,8 @@ import PageWrapper from '../components/PageWrapper';
 import { motion } from 'framer-motion';
 import { LuSearch, LuMail, LuPhone, LuTrendingUp, LuPackage, LuShieldCheck, LuBan, LuMapPin } from 'react-icons/lu';
 import api from '../../../shared/utils/api';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
+import toast from 'react-hot-toast';
 
 const ActiveSellers = () => {
   const [sellers, setSellers] = useState([]);
@@ -25,14 +27,19 @@ const ActiveSellers = () => {
   };
 
   const handleSuspend = async (sellerId) => {
-    const confirmSuspend = window.confirm("Are you sure you want to suspend this seller account? They will lose access immediately.");
+    const confirmSuspend = await showConfirmModal("Are you sure you want to suspend this seller account? They will lose access immediately.", {
+      title: "Suspend Seller Account",
+      confirmText: "Suspend",
+      variant: "danger"
+    });
     if (!confirmSuspend) return;
     try {
       await api.put(`/auth/admin/sellers/${sellerId}/suspend`);
+      toast.success('Seller account suspended successfully');
       fetchActiveSellers();
     } catch (err) {
       console.error('Failed to suspend seller:', err);
-      alert(err.response?.data?.error || 'Failed to suspend seller.');
+      toast.error(err.response?.data?.error || 'Failed to suspend seller.');
     }
   };
 

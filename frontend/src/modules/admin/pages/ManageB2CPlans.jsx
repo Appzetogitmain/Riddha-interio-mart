@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import {
   LuPlus, LuPencil, LuTrash2, LuCheck, LuX, LuZap, LuCrown,
   LuTruck, LuCreditCard, LuPalette, LuHammer, LuUser, LuBuilding2
@@ -136,7 +137,12 @@ const ManageB2CPlans = () => {
   };
 
   const handleDelete = async (plan) => {
-    if (!window.confirm(`Delete plan "${plan.name}"?`)) return;
+    const ok = await showConfirmModal(`Delete plan "${plan.name}"?`, {
+      title: 'Delete Plan',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       const res = await api.delete(`/b2c-subscription/admin/plans/${plan._id}`);
       if (res.data.success) { toast.success('Plan deleted'); fetchPlans(); }

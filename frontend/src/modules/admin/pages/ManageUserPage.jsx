@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PageWrapper from '../components/PageWrapper';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import { useNavigate } from 'react-router-dom';
 import { 
   LuSearch, 
@@ -100,7 +101,12 @@ const ManageUserPage = ({ type }) => {
   }, [selectedUserDetail]);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to permanently delete this user account?')) return;
+    const ok = await showConfirmModal('Are you sure you want to permanently delete this user account?', {
+      title: 'Delete User Account',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/auth/admin/users/${id}`);
       setUsers(users.filter(u => u._id !== id));

@@ -560,7 +560,7 @@ const ManageCategories = () => {
             Currently maintaining <span className="font-bold text-deep-espresso">{filteredCategories.length}</span> active categories.
           </p>
           <span className="text-[10px] bg-emerald-50 text-emerald-600 px-4 py-1.5 rounded-full font-black uppercase tracking-widest border border-emerald-100">
-            System Synchronized
+            All Changes Saved
           </span>
         </div>
       </div>

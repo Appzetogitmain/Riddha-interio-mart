@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import { 
   LuMapPin, 
   LuPhone, 
@@ -309,11 +310,15 @@ const OrderCard = ({ order, onAccept, onReject, onUpdateStatus, onVerifyOtp, onR
                 </div>
 
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (!otp || otp.length !== 4) return alert('Please enter 4-digit OTP');
                     if (deliveryProofImages.length === 0) return alert('Please upload at least one delivery photo');
                     if (order.paymentMode === 'COD') {
-                      const confirmCollect = window.confirm(`Please collect cash of ₹${order.totalBill.toLocaleString()} before completing the delivery. Proceed?`);
+                      const confirmCollect = await showConfirmModal(`Please collect cash of ₹${order.totalBill.toLocaleString()} before completing the delivery. Proceed?`, {
+                        title: 'Collect Cash on Delivery',
+                        confirmText: 'Yes, Cash Collected',
+                        variant: 'info'
+                      });
                       if (!confirmCollect) return;
                     }
                     if (onVerifyOtp) onVerifyOtp(order.id, otp, deliveryProofImages);

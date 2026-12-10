@@ -12,7 +12,15 @@ const tokenService = require('../utils/tokenService');
  */
 exports.refreshToken = async (req, res, next) => {
   try {
-    const token = req.body?.refreshToken || req.cookies?.refresh_token;
+    const requestedRole = req.body?.role ? tokenService.getCookieRoleKey(req.body.role) : null;
+    const token =
+      req.body?.refreshToken ||
+      (requestedRole ? req.cookies?.[`refresh_token_${requestedRole}`] : null) ||
+      req.cookies?.refresh_token_user ||
+      req.cookies?.refresh_token_seller ||
+      req.cookies?.refresh_token_delivery ||
+      req.cookies?.refresh_token_admin ||
+      req.cookies?.refresh_token;
     if (!token) {
       return res.status(401).json({ success: false, error: 'Session expired. Please log in again.' });
     }
@@ -24,23 +32,24 @@ exports.refreshToken = async (req, res, next) => {
       return res.status(401).json({ success: false, error: 'Invalid session. Please log in again.' });
     }
 
-    // 1. REUSE DETECTION (Token Family Invalidation)
+    // 1. REUSE DETECTION (with 60s grace window for concurrent tab/request races)
     if (storedToken.isRevoked) {
-      console.warn(`[SECURITY WARNING] Revoked refresh token reuse attempted! UserId: ${storedToken.userId}. Revoking all tokens!`);
-      
-      // Revoke all tokens in this user's family as a proactive defense
-      await RefreshToken.deleteMany({ userId: storedToken.userId });
-      
-      // Clear cookies
-      tokenService.clearAuthCookies(res);
-      return res.status(401).json({ success: false, error: 'Compromised session detected. All active sessions revoked.' });
+      const rotatedAt = storedToken.updatedAt ? new Date(storedToken.updatedAt).getTime() : 0;
+      const withinGraceWindow = Boolean(storedToken.replacedBy) && (Date.now() - rotatedAt < 60 * 1000);
+      if (withinGraceWindow) {
+        return res.status(401).json({ success: false, error: 'Token was just rotated. Please retry.' });
+      }
+      console.warn(`[SECURITY WARNING] Revoked refresh token reuse attempted! UserId: ${storedToken.userId}. Revoking role tokens!`);
+      await RefreshToken.deleteMany({ userId: storedToken.userId, userRole: storedToken.userRole });
+      tokenService.clearAuthCookies(res, storedToken.userRole);
+      return res.status(401).json({ success: false, error: 'Compromised session detected. Active sessions revoked.' });
     }
 
     // 2. VERIFY JWT SIGNATURE & EXPIRY
     const decoded = tokenService.verifyRefreshToken(token);
     if (!decoded || String(decoded.id) !== String(storedToken.userId)) {
       await RefreshToken.deleteOne({ _id: storedToken._id });
-      tokenService.clearAuthCookies(res);
+      tokenService.clearAuthCookies(res, storedToken.userRole);
       return res.status(401).json({ success: false, error: 'Session signature invalid or expired.' });
     }
 
@@ -87,7 +96,7 @@ exports.refreshToken = async (req, res, next) => {
     storedToken.replacedBy = newHash;
     await storedToken.save();
 
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days matching token
+    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000); // 365 days matching token
     await RefreshToken.create({
       tokenHash: newHash,
       userId: user._id,
@@ -97,8 +106,8 @@ exports.refreshToken = async (req, res, next) => {
       ipAddress: req.ip || req.connection?.remoteAddress || ''
     });
 
-    // 6. DISPATCH NEW COOKIES & RETURN USER DATA
-    tokenService.setAuthCookies(res, newAccessToken, newRefreshToken);
+    // 6. DISPATCH ROLE-ISOLATED COOKIES & RETURN USER DATA
+    tokenService.setAuthCookies(res, newAccessToken, newRefreshToken, storedToken.userRole);
 
     res.status(200).json({
       success: true,
@@ -139,13 +148,14 @@ exports.refreshToken = async (req, res, next) => {
  */
 exports.logout = async (req, res, next) => {
   try {
-    const token = req.cookies?.refresh_token;
-    if (token) {
-      const tokenHash = tokenService.hashToken(token);
-      await RefreshToken.deleteOne({ tokenHash });
-    }
+    let targetRole = req.body?.role ? tokenService.getCookieRoleKey(req.body.role) : null;
+    const accessToken =
+      (req.headers.authorization && req.headers.authorization.startsWith('Bearer') ? req.headers.authorization.split(' ')[1] : null) ||
+      (targetRole ? req.cookies?.[`access_token_${targetRole}`] : null) ||
+      req.cookies?.access_token_user ||
+      req.cookies?.access_token ||
+      req.signedCookies?.access_token;
 
-    const accessToken = req.cookies?.access_token || req.signedCookies?.access_token || (req.headers.authorization && req.headers.authorization.startsWith('Bearer') ? req.headers.authorization.split(' ')[1] : null);
     if (accessToken) {
       try {
         const jwt = require('jsonwebtoken');
@@ -154,6 +164,9 @@ exports.logout = async (req, res, next) => {
         const cacheService = require('../services/cacheService');
 
         const decoded = jwt.decode(accessToken);
+        if (decoded?.role && !targetRole) {
+          targetRole = tokenService.getCookieRoleKey(decoded.role);
+        }
         if (decoded && decoded.exp) {
           const remainingTTL = decoded.exp - Math.floor(Date.now() / 1000);
           if (remainingTTL > 0) {
@@ -179,8 +192,17 @@ exports.logout = async (req, res, next) => {
       }
     }
 
-    // Clear cookies on client browser
-    tokenService.clearAuthCookies(res);
+    const refreshToken =
+      req.body?.refreshToken ||
+      (targetRole ? req.cookies?.[`refresh_token_${targetRole}`] : null) ||
+      req.cookies?.refresh_token;
+    if (refreshToken) {
+      const tokenHash = tokenService.hashToken(refreshToken);
+      await RefreshToken.deleteOne({ tokenHash });
+    }
+
+    // Clear only the logging-out role's cookies so other portals remain logged in
+    tokenService.clearAuthCookies(res, targetRole);
 
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (err) {

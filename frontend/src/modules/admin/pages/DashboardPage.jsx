@@ -271,7 +271,7 @@ const DashboardPage = () => {
               Riddha Admin Center
             </h1>
             <p className="text-slate-500 text-sm max-w-xl font-normal leading-relaxed">
-              Real-time multi-vendor marketplace tracking, autonomous dispatcher scheduling, and system-wide financial telemetry.
+              Real-time store tracking, delivery scheduling, and sales overview.
             </p>
           </div>
           
@@ -447,7 +447,7 @@ const DashboardPage = () => {
           <div className="bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm flex flex-col gap-6">
             <div>
               <h4 className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-accent-pink)]">Operational Center</h4>
-              <h3 className="text-base font-bold text-slate-800 mt-1">Autonomous Control Matrix</h3>
+              <h3 className="text-base font-bold text-slate-800 mt-1">Quick Controls</h3>
             </div>
             
             <div className="space-y-3.5 flex-1 justify-center flex flex-col">
@@ -485,7 +485,7 @@ const DashboardPage = () => {
                   <LuIndianRupee size={18} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-800 leading-none">Financial Telemetry</p>
+                  <p className="text-xs font-bold text-slate-800 leading-none">Financial Summary</p>
                   <p className="text-[10px] text-slate-400 mt-1 font-medium">Audits & Settlements</p>
                 </div>
               </button>
@@ -508,7 +508,7 @@ const DashboardPage = () => {
           {/* Order Status mix */}
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 md:p-8 flex flex-col justify-between">
             <div>
-              <h3 className="text-base font-bold text-slate-800">Status Mix Matrix</h3>
+              <h3 className="text-base font-bold text-slate-800">Order Status Breakdown</h3>
               <p className="text-xs text-slate-400 font-medium mt-0.5">Real-time order stage ratios</p>
             </div>
             
@@ -763,7 +763,7 @@ const DashboardPage = () => {
           {/* Uptime and API Status */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm flex flex-col justify-between">
             <div>
-              <h3 className="text-base font-bold text-slate-800">System Telemetry & Health</h3>
+              <h3 className="text-base font-bold text-slate-800">System Status & Health</h3>
               <p className="text-xs text-slate-400 font-medium mt-0.5">Uptime logs & load performance</p>
             </div>
             
@@ -956,7 +956,7 @@ const DashboardPage = () => {
 
         {/* Horizontally Scrollable KPI Carousel */}
         <div className="space-y-1.5">
-          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Marketplace Telemetry</span>
+          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Marketplace Overview</span>
           <div className="flex overflow-x-auto gap-3 pb-2.5 pt-0.5 scrollbar-none snap-x snap-mandatory">
             {kpis.map((kpi, idx) => (
               <div 
@@ -984,7 +984,7 @@ const DashboardPage = () => {
 
         {/* Quick Operations Strip */}
         <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm space-y-2.5">
-          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Autonomous Hub</span>
+          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Operations Hub</span>
           <div className="grid grid-cols-3 gap-2">
             <button 
               onClick={() => navigate('/admin/catalog/add')}
@@ -1120,7 +1120,7 @@ const DashboardPage = () => {
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm min-w-0">
           <div className="pb-1">
             <span className="text-[9px] font-bold text-[var(--color-accent-pink)] uppercase tracking-wider">Order Metrics</span>
-            <h3 className="text-xs font-bold text-slate-800 mt-0.5">Status Mix Matrix</h3>
+            <h3 className="text-xs font-bold text-slate-800 mt-0.5">Order Status Breakdown</h3>
             <p className="text-[10px] text-slate-400 font-medium mt-0.5">Real-time order stage ratios</p>
           </div>
           
@@ -1162,7 +1162,7 @@ const DashboardPage = () => {
         {/* Mobile Preferred Channels */}
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm min-w-0">
           <div className="pb-1">
-            <span className="text-[9px] font-bold text-[var(--color-primary)] uppercase tracking-wider">Gateway Telemetry</span>
+            <span className="text-[9px] font-bold text-[var(--color-primary)] uppercase tracking-wider">Payment Overview</span>
             <h3 className="text-xs font-bold text-slate-800 mt-0.5">Preferred Channels</h3>
             <p className="text-[10px] text-slate-400 font-medium mt-0.5">Client checkout statistics</p>
           </div>

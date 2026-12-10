@@ -22,6 +22,7 @@ import SubscriptionModal from '../components/SubscriptionModal';
 import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
 import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import ProfileDetailsCard from '../components/ProfileDetailsCard';
+import ProductImage from '../../../shared/components/ProductImage';
 import api from '../../../shared/utils/api';
 import {
   DEFAULT_FEATURE_VISIBILITY,
@@ -1654,58 +1655,93 @@ const Profile = () => {
                         {ordersLoading ? (
                           <div className="py-6 text-center text-xs font-medium text-gray-400">Loading your orders...</div>
                         ) : recentOrders.length > 0 ? (
-                          <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden">
-                            {recentOrders.map((order) => {
-                              const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric'
-                              });
-                              const itemCount = order.orderItems?.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
-                              const statusColors = {
-                                Delivered: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                Processing: 'bg-blue-100 text-blue-800 border-blue-200',
-                                Pending: 'bg-amber-100 text-amber-800 border-amber-200',
-                                Shipped: 'bg-purple-100 text-purple-800 border-purple-200',
-                                Cancelled: 'bg-red-100 text-red-800 border-red-200'
-                              };
-                              const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
+                          <div className="border border-gray-200/80 rounded-xl overflow-hidden bg-white">
+                            {/* Desktop Column Headers */}
+                            <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200/80 text-[10px] font-black uppercase tracking-wider text-gray-500">
+                              <div className="col-span-5">Order / Product</div>
+                              <div className="col-span-2">Date</div>
+                              <div className="col-span-2">Status</div>
+                              <div className="col-span-1 text-right">Amount</div>
+                              <div className="col-span-2 text-right">Action</div>
+                            </div>
+                            <div className="divide-y divide-gray-100">
+                              {recentOrders.map((order) => {
+                                const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric'
+                                });
+                                const items = order.orderItems || [];
+                                const firstItem = items[0];
+                                const extraCount = items.length > 1 ? items.length - 1 : 0;
+                                const itemCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
+                                const orderName = firstItem?.name || `Order #${order._id.slice(-6).toUpperCase()}`;
+                                const orderImage = firstItem?.image || firstItem?.product?.images?.[0];
+                                const statusColors = {
+                                  Delivered: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                  Processing: 'bg-blue-100 text-blue-800 border-blue-200',
+                                  Pending: 'bg-amber-100 text-amber-800 border-amber-200',
+                                  Shipped: 'bg-purple-100 text-purple-800 border-purple-200',
+                                  Cancelled: 'bg-red-100 text-red-800 border-red-200'
+                                };
+                                const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
 
-                              return (
-                                <div key={order._id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-gray-50/70 transition-colors">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#189D91] flex items-center justify-center shrink-0">
-                                      <FiPackage size={16} />
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2">
-                                        <p className="text-xs font-black text-slate-800">
-                                          Order #{order._id.slice(-6).toUpperCase()}
-                                        </p>
-                                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${statusClass}`}>
-                                          {order.status || 'Pending'}
-                                        </span>
+                                return (
+                                  <div key={order._id} className="p-3.5 md:px-4 md:py-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-white hover:bg-gray-50/70 transition-colors">
+                                    {/* Order Picture & Product Name */}
+                                    <div className="md:col-span-5 flex items-center gap-3 min-w-0">
+                                      <div className="w-12 h-12 rounded-xl border border-gray-200/80 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
+                                        {orderImage ? (
+                                          <ProductImage src={orderImage} alt={orderName} className="w-full h-full object-contain" />
+                                        ) : (
+                                          <FiPackage size={18} className="text-[#189D91]" />
+                                        )}
                                       </div>
-                                      <p className="text-[10px] text-gray-400 font-medium mt-0.5">
-                                        Placed {orderDate} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-bold text-slate-900 truncate">
+                                          {orderName}{extraCount > 0 ? ` (+${extraCount} more)` : ''}
+                                        </p>
+                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                                          #{order.orderNumber || order._id.slice(-6).toUpperCase()} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    {/* Date Column */}
+                                    <div className="md:col-span-2 flex items-center justify-between md:block">
+                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Date</span>
+                                      <span className="text-xs font-semibold text-slate-700">{orderDate}</span>
+                                    </div>
+
+                                    {/* Status Column */}
+                                    <div className="md:col-span-2 flex items-center justify-between md:block">
+                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Status</span>
+                                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${statusClass}`}>
+                                        {order.status || 'Pending'}
+                                      </span>
+                                    </div>
+
+                                    {/* Amount Column */}
+                                    <div className="md:col-span-1 flex items-center justify-between md:justify-end">
+                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Amount</span>
+                                      <p className="text-xs font-black text-slate-900">
+                                        ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
                                       </p>
                                     </div>
-                                  </div>
 
-                                  <div className="flex items-center justify-between sm:justify-end gap-3">
-                                    <p className="text-xs font-black text-slate-900">
-                                      ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
-                                    </p>
-                                    <Link
-                                      to="/orders"
-                                      className="px-3 py-1.5 rounded-lg bg-[#189D91] hover:bg-[#14847a] text-white text-[11px] font-black transition-colors flex items-center gap-1 shadow-sm"
-                                    >
-                                      Order Details <LuArrowRight size={10} />
-                                    </Link>
+                                    {/* Action Column */}
+                                    <div className="md:col-span-2 flex items-center justify-end">
+                                      <Link
+                                        to={`/orders/${order._id}`}
+                                        className="px-3 py-1.5 rounded-lg bg-[#189D91] hover:bg-[#14847a] text-white text-[11px] font-black transition-colors inline-flex items-center gap-1 shadow-sm"
+                                      >
+                                        Order Details <LuArrowRight size={10} />
+                                      </Link>
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
                         ) : (
                           <div className="py-6 text-center space-y-2">
@@ -1817,15 +1853,25 @@ const Profile = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {addresses.map((addr, idx) => (
                             <div key={addr._id || idx} className="p-4 rounded-2xl border border-gray-200/80 space-y-2 relative bg-gray-50/50">
-                              <div className="flex items-center justify-between">
+                              <div className="flex items-center justify-between gap-2">
                                 <span className="px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-[#189D91] text-[10px] font-black uppercase">
                                   {addr.addressType || 'Site Location'}
                                 </span>
-                                {addr.isDefault && (
-                                  <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                    PRIMARY SITE
-                                  </span>
-                                )}
+                                <div className="flex items-center gap-2">
+                                  {addr.isDefault && (
+                                    <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                      PRIMARY SITE
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate('/addresses', { state: { editId: addr._id } })}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#189D91] text-slate-700 hover:text-[#189D91] text-[11px] font-bold transition-colors cursor-pointer"
+                                  >
+                                    <FiEdit3 size={11} />
+                                    <span>Edit</span>
+                                  </button>
+                                </div>
                               </div>
                               <h4 className="text-sm font-bold text-slate-800">{addr.fullName}</h4>
                               <p className="text-xs text-gray-600 leading-relaxed">{addr.fullAddress}</p>

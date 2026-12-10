@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
 import {
   FiArrowLeft, FiHome, FiMapPin, FiCheck, FiPlus,
@@ -169,11 +169,18 @@ const AddressForm = ({ initial = {}, onSave, onCancel, saving }) => {
 /* ── Main Page ── */
 const SavedAddressesPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addresses, fetchAddresses, saveAddress, updateAddress, deleteAddress, loading } = useUser();
   const [showAddForm, setShowAddForm]   = useState(false);
-  const [editingId, setEditingId]       = useState(null);
+  const [editingId, setEditingId]       = useState(() => location.state?.editId || null);
   const [deletingId, setDeletingId]     = useState(null);
   const [saving, setSaving]             = useState(false);
+
+  useEffect(() => {
+    if (location.state?.editId) {
+      setEditingId(location.state.editId);
+    }
+  }, [location.state?.editId]);
 
   useEffect(() => { fetchAddresses(); }, []);
 

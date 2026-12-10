@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FiMessageSquare, FiThumbsUp, FiCheckCircle, FiEdit2, FiTrash2, FiMoreVertical } from 'react-icons/fi';
 import StarRating from './StarRating';
 import ReviewForm from './ReviewForm';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import api from '../../../shared/utils/api';
 import { useUser } from '../data/UserContext';
 import Button from '../../../shared/components/Button';
@@ -48,7 +49,12 @@ const ReviewSection = ({ productId, averageRating = 0, totalReviews = 0 }) => {
   };
 
   const handleDelete = async (reviewId) => {
-    if (!window.confirm('Are you sure you want to delete this review?')) return;
+    const ok = await showConfirmModal('Are you sure you want to delete this review?', {
+      title: 'Delete Review',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     
     try {
       await api.delete(`/reviews/${reviewId}`);

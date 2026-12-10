@@ -12,6 +12,7 @@ import { useRBAC } from "../data/RBACContext";
 import { useUser } from "../../user/data/UserContext";
 import useAdminRequestFeed from "../hooks/useAdminRequestFeed";
 import AiAssistantWidget from "../../user/components/AiAssistantWidget";
+import api from "../../../shared/utils/api";
 
 const AdminLayoutContent = () => {
   const { user: adminUser } = useUser();
@@ -39,9 +40,15 @@ const AdminLayoutContent = () => {
     }
   }, [hasValidAdminSession, navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("riddha_admin");
-    navigate("/admin/login");
+  const handleLogout = async () => {
+    try {
+      await api.post("/auth/logout", { role: "admin", refreshToken: storedAdmin?.refreshToken });
+    } catch (err) {
+      console.warn("[AdminLayout] Logout request error:", err.message);
+    } finally {
+      localStorage.removeItem("riddha_admin");
+      navigate("/admin/login");
+    }
   };
 
   if (!hasValidAdminSession) {

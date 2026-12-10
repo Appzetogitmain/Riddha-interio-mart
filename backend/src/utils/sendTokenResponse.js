@@ -16,7 +16,7 @@ const sendTokenResponse = async (user, statusCode, res) => {
     const req = res.req;
     const userAgent = req ? (req.headers['user-agent'] || '') : '';
     const ipAddress = req ? (req.ip || req.connection?.remoteAddress || '') : '';
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000); // 365 days
 
     await RefreshToken.create({
       tokenHash,
@@ -27,8 +27,8 @@ const sendTokenResponse = async (user, statusCode, res) => {
       ipAddress
     });
 
-    // Set access_token and refresh_token in httpOnly cookies
-    tokenService.setAuthCookies(res, accessToken, refreshToken);
+    // Set role-isolated access_token and refresh_token in httpOnly cookies
+    tokenService.setAuthCookies(res, accessToken, refreshToken, role);
 
     // Process FCM Token if provided in request body
     const { token: fcmToken, platform = 'web' } = req ? (req.body || {}) : {};

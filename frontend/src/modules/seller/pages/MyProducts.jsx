@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import PageWrapper from '../components/PageWrapper';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Filter, 
@@ -75,7 +76,12 @@ const MyProducts = () => {
   const currentProducts = filteredProducts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
+    const ok = await showConfirmModal('Are you sure you want to delete this product?', {
+      title: 'Delete Product',
+      confirmText: 'Delete',
+      variant: 'danger'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/products/${id}`);
       setProducts(products.filter(p => (p._id || p.id) !== id));

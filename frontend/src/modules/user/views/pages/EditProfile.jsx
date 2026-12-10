@@ -214,7 +214,7 @@ const EditProfile = () => {
                 onClick={() => navigate('/profile')}
                 className="w-full py-2.5 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-slate-600 transition-colors cursor-pointer"
               >
-                Abandon Changes
+                Cancel
               </button>
             </div>
           </form>

@@ -131,7 +131,7 @@ const Profile = () => {
     if (e) e.preventDefault();
     if (!validateForm()) return;
     setIsSaving(true);
-    const loadingToast = toast.loading('Synchronizing Profile Matrix...');
+    const loadingToast = toast.loading('Updating your profile...');
     try {
       const { data } = await api.put('/auth/delivery/profile', {
         fullName: profile.name,
@@ -144,7 +144,7 @@ const Profile = () => {
       if (data.success && data.data) {
         setIsEditing(false);
         setUser({ ...currentUser, fullName: data.data.fullName, avatar: data.data.avatar });
-        toast.success('Matrix Synchronized', { id: loadingToast });
+        toast.success('Profile updated', { id: loadingToast });
       }
     } catch (err) {
       toast.error(err.response?.data?.error || 'Sync Failure', { id: loadingToast });
@@ -204,7 +204,7 @@ const Profile = () => {
       <PageWrapper>
         <div className="flex flex-col items-center justify-center py-40">
            <LuActivity className="text-[#D63384] animate-pulse mb-4" size={48} />
-           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Synchronizing Identity Protocol...</p>
+           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Loading your profile...</p>
         </div>
       </PageWrapper>
     );

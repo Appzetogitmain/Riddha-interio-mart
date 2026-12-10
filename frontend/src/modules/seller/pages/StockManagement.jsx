@@ -29,6 +29,7 @@ const StockManagement = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('all'); // all, low, out
+  const [sortBy, setSortBy] = useState('default'); // default | most_ordered | best_selling | low_stock
   const [stockEdit, setStockEdit] = useState({ id: null, value: '' }); // inline stock edit
 
   useEffect(() => {
@@ -66,14 +67,21 @@ const StockManagement = () => {
     }
   };
 
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (filter === 'low') return matchesSearch && p.countInStock > 0 && p.countInStock <= 10;
-    if (filter === 'out') return matchesSearch && p.countInStock === 0;
-    return matchesSearch;
-  });
+  const filteredProducts = products
+    .filter(p => {
+      const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      if (filter === 'low') return matchesSearch && p.countInStock > 0 && p.countInStock <= 10;
+      if (filter === 'out') return matchesSearch && p.countInStock === 0;
+      return matchesSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'most_ordered') return (b.orderCount || 0) - (a.orderCount || 0);
+      if (sortBy === 'best_selling') return (b.unitsSold || 0) - (a.unitsSold || 0) || (b.salesRevenue || 0) - (a.salesRevenue || 0);
+      if (sortBy === 'low_stock') return (a.countInStock || 0) - (b.countInStock || 0);
+      return 0;
+    });
 
   const stats = {
     totalItems: products.length,
@@ -163,6 +171,18 @@ const StockManagement = () => {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="default">Sort: Latest</option>
+              <option value="most_ordered">Most Ordered</option>
+              <option value="best_selling">Best Selling (Units)</option>
+              <option value="low_stock">Lowest Stock First</option>
+            </select>
+
           <div className="flex items-center gap-1 bg-slate-100 p-1.5 rounded-2xl w-full md:w-auto overflow-x-auto no-scrollbar">
             {[
               { id: 'all', label: 'All Items', icon: Package },
@@ -178,6 +198,7 @@ const StockManagement = () => {
                 {f.label}
               </button>
             ))}
+          </div>
           </div>
         </div>
 
@@ -204,11 +225,12 @@ const StockManagement = () => {
               <table className="w-full text-left">
                 <thead className="bg-slate-50/50 border-b border-slate-100">
                   <tr>
-                    <th className="px-8 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Product Details</th>
-                    <th className="px-8 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Category</th>
-                    <th className="px-8 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Health Status</th>
-                    <th className="px-8 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Available Stock</th>
-                    <th className="px-8 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Product Details</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Category</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Orders / Sold</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Health Status</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Available Stock</th>
+                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -240,8 +262,16 @@ const StockManagement = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-8 py-6">
+                        <td className="px-6 py-6">
                           <span className="text-xs font-semibold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg">{product.category}</span>
+                        </td>
+                        <td className="px-6 py-6 text-center">
+                          <div className="text-xs font-bold text-slate-900">
+                            {product.orderCount || 0} orders · {product.unitsSold || 0} sold
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#189D91]">
+                            ₹{Number(product.salesRevenue || 0).toLocaleString('en-IN')}
+                          </div>
                         </td>
                         <td className="px-8 py-6 text-center">
                           <div className="flex justify-center">

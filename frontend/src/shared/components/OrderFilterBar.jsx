@@ -8,7 +8,7 @@ import {
  * variant: 'admin' shows Seller Type + Delivery Assignment; 'seller' shows Delivery Type.
  * hideStatus: for pages whose status is fixed by the route.
  */
-const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = false, accent = '#189D91', orders = [] }) => {
+const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = false, accent = '#189D91', orders = [], sellers = [], selectedSeller = 'all', onSellerChange }) => {
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
 
@@ -28,7 +28,10 @@ const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = fals
   }, [orders, draft.status]);
   const apply = () => onApply(draft);
   const onKey = (e) => e.key === 'Enter' && apply();
-  const clearAll = () => onApply({ ...EMPTY_ORDER_FILTERS });
+  const clearAll = () => {
+    onApply({ ...EMPTY_ORDER_FILTERS });
+    if (onSellerChange) onSellerChange('all');
+  };
   const chips = orderFilterChips(filters).filter((c) => !(hideStatus && c.key === 'status'));
 
   const sel = 'w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none cursor-pointer disabled:opacity-50';
@@ -76,6 +79,17 @@ const OrderFilterBar = ({ filters, onApply, variant = 'admin', hideStatus = fals
                   <option value="marketplace">Marketplace Sellers</option>
                 </select>
               </div>
+              {onSellerChange && (
+                <div>
+                  <label className={lbl}>Seller</label>
+                  <select className={sel} value={selectedSeller} onChange={(e) => onSellerChange(e.target.value)}>
+                    <option value="all">All Sellers</option>
+                    {sellers.map((s) => (
+                      <option key={s.value} value={s.value}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className={lbl}>Delivery Assignment</label>
                 <select className={sel} value={draft.assignment} onChange={(e) => setNow('assignment', e.target.value)}>

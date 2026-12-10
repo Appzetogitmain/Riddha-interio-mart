@@ -104,6 +104,7 @@ const OrderListPage = ({ specificStatus }) => {
   const { status: urlStatus } = useParams();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSeller, setSelectedSeller] = useState("all");
   const [activeTab, setActiveTab] = useState("all");
   const [filters, setFilters] = useState({ ...EMPTY_ORDER_FILTERS });
   const [orders, setOrders] = useState([]);
@@ -117,7 +118,7 @@ const OrderListPage = ({ specificStatus }) => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filters, activeTab, urlStatus, specificStatus]);
+  }, [searchTerm, selectedSeller, filters, activeTab, urlStatus, specificStatus]);
 
   const fetchOrders = async () => {
     try {
@@ -235,13 +236,36 @@ const OrderListPage = ({ specificStatus }) => {
 
   const hasFixedStatus = Boolean(currentStatus) && !currentStatus.toLowerCase().includes('all');
 
+  const sellerOptions = useMemo(() => {
+    const map = new Map();
+    orders.forEach((o) => {
+      if (o.sellerType === 'Admin' || !o.seller) {
+        map.set('__direct__', 'Riddha Mart (Direct)');
+      } else {
+        const key = o.seller?._id || (o.seller?.shopName || o.seller?.fullName);
+        const label = o.seller?.shopName || o.seller?.fullName;
+        if (key && label) map.set(String(key), label);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [orders]);
+
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       const customerName = order.user?.fullName || "Guest";
       const orderId = order._id || "";
       const sellerName = order.seller?.shopName || order.seller?.fullName || "";
+      const sellerKey = String(order.seller?._id || sellerName);
       const displayId = (order.orderId || '').toLowerCase();
       const q = searchTerm.toLowerCase();
+
+      const matchesSeller =
+        selectedSeller === 'all' ||
+        (selectedSeller === '__direct__'
+          ? (order.sellerType === 'Admin' || !order.seller)
+          : sellerKey === selectedSeller);
 
       const matchesSearch =
         customerName.toLowerCase().includes(q) ||
@@ -256,7 +280,7 @@ const OrderListPage = ({ specificStatus }) => {
 
       // Status filter is ignored when the route already fixes the status.
       const f = hasFixedStatus ? { ...filters, status: '' } : filters;
-      if (!matchesTab || !matchesOrderFilters(order, f)) return false;
+      if (!matchesSeller || !matchesTab || !matchesOrderFilters(order, f)) return false;
 
       // If viewing "All Orders" page or no specific status required
       if (currentStatus?.toLowerCase().includes('all') || !currentStatus) {
@@ -265,7 +289,7 @@ const OrderListPage = ({ specificStatus }) => {
 
       return matchesSearch && order.status?.toLowerCase() === currentStatus?.toLowerCase();
     });
-  }, [searchTerm, currentStatus, activeTab, orders, filters, hasFixedStatus]);
+  }, [searchTerm, selectedSeller, currentStatus, activeTab, orders, filters, hasFixedStatus]);
 
   const paginatedOrders = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -275,10 +299,13 @@ const OrderListPage = ({ specificStatus }) => {
   const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
 
   const hasActiveFilters =
-    JSON.stringify(filters) !== JSON.stringify(EMPTY_ORDER_FILTERS) || searchTerm.trim().length > 0;
+    JSON.stringify(filters) !== JSON.stringify(EMPTY_ORDER_FILTERS) ||
+    searchTerm.trim().length > 0 ||
+    selectedSeller !== 'all';
 
   const resetFilters = () => {
     setSearchTerm('');
+    setSelectedSeller('all');
     setFilters({ ...EMPTY_ORDER_FILTERS });
   };
 
@@ -348,7 +375,16 @@ const OrderListPage = ({ specificStatus }) => {
           </button>
         </div>
 
-        <OrderFilterBar filters={filters} onApply={setFilters} orders={orders} variant="admin" hideStatus={hasFixedStatus} />
+        <OrderFilterBar
+          filters={filters}
+          onApply={setFilters}
+          orders={orders}
+          sellers={sellerOptions}
+          selectedSeller={selectedSeller}
+          onSellerChange={setSelectedSeller}
+          variant="admin"
+          hideStatus={hasFixedStatus}
+        />
 
         <div className="bg-white rounded-2xl border border-soft-oatmeal shadow-md overflow-hidden">
           <div className="overflow-x-auto">

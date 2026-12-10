@@ -2,14 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { EMPTY_PRODUCT_FILTERS, productFilterChips, removeProductChip } from '../utils/productListFilters';
 
 /** Shared filter panel for Product List (admin + seller). */
-const ProductFilterBar = ({ filters, onApply, categories = [], brands = [], accent = '#189D91' }) => {
+const ProductFilterBar = ({ filters, onApply, categories = [], brands = [], sellers = [], selectedSeller = 'all', onSellerChange, accent = '#189D91' }) => {
   const [draft, setDraft] = useState(filters);
   useEffect(() => setDraft(filters), [filters]);
 
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
   const apply = () => onApply(draft);
   const onKey = (e) => e.key === 'Enter' && apply();
-  const clearAll = () => onApply({ ...EMPTY_PRODUCT_FILTERS });
+  const clearAll = () => {
+    onApply({ ...EMPTY_PRODUCT_FILTERS });
+    if (onSellerChange) onSellerChange('all');
+  };
 
   const subOptions = categories.find((c) => String(c._id) === draft.category)?.subcategories || [];
   const chips = productFilterChips(filters, categories);
@@ -20,7 +23,16 @@ const ProductFilterBar = ({ filters, onApply, categories = [], brands = [], acce
   return (
     <div className="space-y-3">
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${onSellerChange ? 'xl:grid-cols-8' : 'xl:grid-cols-7'} gap-3`}>
+          {onSellerChange && (
+            <div>
+              <label className={lbl}>Seller</label>
+              <select className={sel} value={selectedSeller} onChange={(e) => onSellerChange(e.target.value)}>
+                <option value="all">All Sellers</option>
+                {sellers.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label className={lbl}>Category</label>
             <select className={sel} value={draft.category} onChange={(e) => setDraft((d) => ({ ...d, category: e.target.value, subcategory: '' }))}>

@@ -8,7 +8,6 @@ const CategoryDetailPage = React.lazy(() => import('./pages/CategoryDetailPage')
 const CategoriesPage = React.lazy(() => import('./pages/CategoriesPage'));;
 const CartPage = React.lazy(() => import('./pages/CartPage'));;
 const Profile = React.lazy(() => import('./pages/Profile'));;
-const Shop = React.lazy(() => import('./pages/Shop'));;
 const Orders = React.lazy(() => import('./pages/Orders'));;
 const OrderDetailPage = React.lazy(() => import('./pages/OrderDetailPage'));;
 const Stores = React.lazy(() => import('./pages/Stores'));;
@@ -134,7 +133,7 @@ const UserRoutes = () => {
       <Route path="/wishlist" element={<WishlistPage />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/referral-rewards" element={<ReferralRewardsPage />} />
-      <Route path="/shop" element={<Shop />} />
+      <Route path="/shop" element={<Navigate to="/categories" replace />} />
       <Route path="/orders" element={<Orders />} />
       <Route path="/orders/:id" element={<OrderTrackingPage />} />
       <Route path="/stores" element={<Stores />} />

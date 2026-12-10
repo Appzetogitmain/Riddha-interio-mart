@@ -12,6 +12,7 @@ const {
   downloadSellerAgreementPDF,
   suspendSeller,
   unsuspendSeller,
+  getSellerAccountSummary,
   getDashboardStats,
   getStockStatus,
   getAssistants,
@@ -58,6 +59,7 @@ router.put('/sellers/:id/approve', protect, authorize('admin'), checkPermission(
 router.delete('/sellers/:id', protect, authorize('admin'), checkPermission('sellers'), deleteSeller);
 router.put('/sellers/:id/suspend', protect, authorize('admin'), checkPermission('sellers'), suspendSeller);
 router.put('/sellers/:id/unsuspend', protect, authorize('admin'), checkPermission('sellers'), unsuspendSeller);
+router.get('/sellers/:id/account', protect, authorize('admin'), checkPermission('sellers'), getSellerAccountSummary);
 router.get('/dashboard-stats', protect, authorize('admin'), checkPermission('dashboard'), getDashboardStats);
 router.get('/stock-status', protect, authorize('admin'), checkPermission('products'), getStockStatus);
 

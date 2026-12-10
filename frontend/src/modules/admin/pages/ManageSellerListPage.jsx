@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import PageWrapper from "../components/PageWrapper";
 import { showConfirmModal } from "../../../shared/components/GlobalDialogProvider";
 import {
@@ -48,6 +49,7 @@ const VERIFICATION_OPTIONS = [
 const SELLERS_PER_PAGE = 10;
 
 const ManageSellerListPage = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [sellers, setSellers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -995,8 +997,12 @@ const ManageSellerListPage = () => {
                             <div className="w-7 h-7 rounded-lg bg-deep-espresso/5 flex items-center justify-center text-deep-espresso border border-soft-oatmeal shrink-0">
                               <LuUser size={13} />
                             </div>
-                            <div className="min-w-0">
-                              <p className="font-bold text-xs text-deep-espresso leading-snug whitespace-nowrap truncate max-w-[130px]" title={seller.fullName}>
+                            <div
+                              onClick={() => navigate(`/admin/sellers/${seller._id}/account`)}
+                              className="min-w-0 cursor-pointer group/name"
+                              title="Open Seller Account"
+                            >
+                              <p className="font-bold text-xs text-deep-espresso group-hover/name:text-[#189D91] group-hover/name:underline leading-snug whitespace-nowrap truncate max-w-[130px]" title={seller.fullName}>
                                 {seller.fullName}
                               </p>
                               <div className="flex items-center gap-1 text-[9px] font-semibold text-warm-sand uppercase tracking-wider whitespace-nowrap truncate max-w-[130px]" title={seller.shopName}>
@@ -1057,10 +1063,10 @@ const ManageSellerListPage = () => {
                           <select
                             value={seller.verificationStatus || 'unverified'}
                             onChange={(e) => handleVerificationChange(seller._id, e.target.value)}
-                            className={`text-[9.5px] font-bold uppercase tracking-wide px-1.5 py-1 rounded-md border focus:outline-none focus:ring-1 focus:ring-warm-sand/20 cursor-pointer ${
+                            className={`text-[11px] font-semibold px-2 py-1 rounded-lg border focus:outline-none focus:ring-1 focus:ring-[#189D91]/30 cursor-pointer ${
                               (seller.verificationStatus || 'unverified') === 'unverified'
-                                ? 'text-slate-500 bg-slate-50 border-slate-200'
-                                : 'text-[#189D91] bg-[#189D91]/10 border-[#189D91]/20'
+                                ? 'text-slate-600 bg-slate-50 border-slate-200'
+                                : 'text-[#189D91] bg-[#189D91]/10 border-[#189D91]/25'
                             }`}
                           >
                             {VERIFICATION_OPTIONS.map((opt) => (
@@ -1069,12 +1075,21 @@ const ManageSellerListPage = () => {
                           </select>
                         </td>
                         <td className="px-2.5 py-2 text-right relative whitespace-nowrap">
-                          <button 
-                            onClick={() => setActiveMenu(activeMenu === seller._id ? null : seller._id)}
-                            className="p-1 text-deep-espresso hover:bg-soft-oatmeal rounded-md transition-colors"
-                          >
-                            <FiMoreVertical size={14} />
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/sellers/${seller._id}/account`)}
+                              className="px-2.5 py-1 rounded-lg bg-[#189D91]/10 hover:bg-[#189D91] text-[#189D91] hover:text-white border border-[#189D91]/25 text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                              Account
+                            </button>
+                            <button 
+                              onClick={() => setActiveMenu(activeMenu === seller._id ? null : seller._id)}
+                              className="p-1 text-deep-espresso hover:bg-soft-oatmeal rounded-md transition-colors cursor-pointer"
+                            >
+                              <FiMoreVertical size={14} />
+                            </button>
+                          </div>
 
                           {activeMenu === seller._id && (
                             <>
@@ -1104,6 +1119,15 @@ const ManageSellerListPage = () => {
                                     <LuCheck size={13} /> Reactivate Account
                                   </button>
                                 )}
+                                <button 
+                                  onClick={() => {
+                                    setActiveMenu(null);
+                                    navigate(`/admin/sellers/${seller._id}/account`);
+                                  }}
+                                  className="w-full text-left px-3.5 py-2 text-[9.5px] font-black uppercase tracking-wider text-[#189D91] hover:bg-teal-50 transition-colors flex items-center gap-2"
+                                >
+                                  <LuFileText size={13} /> View Account
+                                </button>
                                 <button 
                                   onClick={() => {
                                     setSelectedSeller(seller);
@@ -1201,8 +1225,11 @@ const ManageSellerListPage = () => {
                       >
                         {seller.fullName[0]}
                       </button>
-                      <div>
-                        <h4 className="text-xs font-black text-slate-800 leading-none">{seller.shopName}</h4>
+                      <div
+                        onClick={() => navigate(`/admin/sellers/${seller._id}/account`)}
+                        className="cursor-pointer group/mname"
+                      >
+                        <h4 className="text-xs font-black text-slate-800 group-hover/mname:text-[#189D91] group-hover/mname:underline leading-none">{seller.shopName}</h4>
                         <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Owner: {seller.fullName}</p>
                       </div>
                     </div>
@@ -1228,10 +1255,10 @@ const ManageSellerListPage = () => {
                       value={seller.verificationStatus || 'unverified'}
                       onChange={(e) => handleVerificationChange(seller._id, e.target.value)}
                       onClick={(e) => e.stopPropagation()}
-                      className={`text-[10px] font-bold uppercase tracking-wide px-2 py-1.5 rounded-lg border focus:outline-none ${
+                      className={`text-[11px] font-semibold px-2 py-1 rounded-lg border focus:outline-none ${
                         (seller.verificationStatus || 'unverified') === 'unverified'
-                          ? 'text-slate-500 bg-slate-50 border-slate-200'
-                          : 'text-[#189D91] bg-[#189D91]/10 border-[#189D91]/20'
+                          ? 'text-slate-600 bg-slate-50 border-slate-200'
+                          : 'text-[#189D91] bg-[#189D91]/10 border-[#189D91]/25'
                       }`}
                     >
                       {VERIFICATION_OPTIONS.map((opt) => (
@@ -1242,6 +1269,12 @@ const ManageSellerListPage = () => {
 
                   {/* Update Status Actions */}
                   <div className="px-4 pb-4 pt-1 flex gap-2">
+                    <button 
+                      onClick={() => navigate(`/admin/sellers/${seller._id}/account`)}
+                      className="flex-grow py-2.5 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors text-center cursor-pointer"
+                    >
+                      Account
+                    </button>
                     <button 
                       onClick={() => setSelectedSeller(seller)} 
                       className="flex-grow py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-650 transition-colors text-center"

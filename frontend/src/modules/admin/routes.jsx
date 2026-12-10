@@ -44,6 +44,7 @@ const AddCategoryGridItemPage = React.lazy(() => import('./pages/AddCategoryGrid
 const AddBrandPage = React.lazy(() => import('./pages/AddBrandPage'));
 const PendingSellers = React.lazy(() => import('./pages/PendingSellers'));
 const ActiveSellers = React.lazy(() => import('./pages/ActiveSellers'));
+const SellerAccountPage = React.lazy(() => import('./pages/SellerAccountPage'));
 const OrderListPage = React.lazy(() => import('./pages/OrderListPage'));
 const OrderDetailPage = React.lazy(() => import('./pages/OrderDetailPage'));
 const ProductListPage = React.lazy(() => import('./pages/ProductListPage'));
@@ -149,6 +150,7 @@ const AdminRoutes = () => {
             <Route path="/sellers" element={<ManageSellerListPage />} />
             <Route path="/sellers/pending" element={<PendingSellers />} />
             <Route path="/sellers/active" element={<ActiveSellers />} />
+            <Route path="/sellers/:id/account" element={<SellerAccountPage />} />
             <Route path="/customers" element={<ManageUserPage type="customer" />} />
             <Route path="/customers/individual" element={<ManageUserPage type="customer" />} />
             <Route path="/customers/enterpriser" element={<ManageUserPage type="enterpriser" />} />

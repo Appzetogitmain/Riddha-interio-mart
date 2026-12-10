@@ -7,7 +7,7 @@ export const heroBannerData = {
     caption: 'Modern luxury living spaces'
   },
   primaryBtnText: 'Shop Collection',
-  primaryBtnLink: '/shop',
+  primaryBtnLink: '/categories',
   secondaryBtnText: 'View Gallery',
   secondaryBtnLink: '/gallery'
 };

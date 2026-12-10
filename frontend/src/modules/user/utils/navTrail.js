@@ -12,7 +12,7 @@ const STATIC_LABELS = {
   '/wishlist': 'Wishlist',
   '/orders': 'My Orders',
   '/profile': 'Profile',
-  '/shop': 'Shop',
+  '/categories': 'Categories',
   '/stores': 'Stores',
   '/samples': 'Samples',
   '/notifications': 'Notifications',

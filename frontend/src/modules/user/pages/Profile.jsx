@@ -277,6 +277,94 @@ const WalletTransactionsLedger = ({ transactions = [], loading = false }) => {
   );
 };
 
+const RecentOrdersTable = ({ orders = [] }) => {
+  const statusColors = {
+    Delivered: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    Processing: 'bg-blue-100 text-blue-800 border-blue-200',
+    Pending: 'bg-amber-100 text-amber-800 border-amber-200',
+    Shipped: 'bg-purple-100 text-purple-800 border-purple-200',
+    Cancelled: 'bg-red-100 text-red-800 border-red-200'
+  };
+
+  return (
+    <div className="border border-gray-200/80 rounded-xl overflow-hidden bg-white">
+      <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200/80 text-[10px] font-black uppercase tracking-wider text-gray-500">
+        <div className="col-span-5">Order / Product</div>
+        <div className="col-span-2">Date</div>
+        <div className="col-span-2">Status</div>
+        <div className="col-span-1 text-right">Amount</div>
+        <div className="col-span-2 text-right">Action</div>
+      </div>
+      <div className="divide-y divide-gray-100">
+        {orders.map((order) => {
+          const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+          const items = order.orderItems || [];
+          const firstItem = items[0];
+          const extraCount = items.length > 1 ? items.length - 1 : 0;
+          const itemCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
+          const orderName = firstItem?.name || `Order #${order._id.slice(-6).toUpperCase()}`;
+          const orderImage = firstItem?.image || firstItem?.product?.images?.[0];
+          const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
+
+          return (
+            <div key={order._id} className="p-3.5 md:px-4 md:py-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-white hover:bg-gray-50/70 transition-colors">
+              <div className="md:col-span-5 flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-xl border border-gray-200/80 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
+                  {orderImage ? (
+                    <ProductImage src={orderImage} alt={orderName} className="w-full h-full object-contain" />
+                  ) : (
+                    <FiPackage size={18} className="text-[#189D91]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {orderName}{extraCount > 0 ? ` (+${extraCount} more)` : ''}
+                  </p>
+                  <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                    #{order.orderNumber || order._id.slice(-6).toUpperCase()} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:block">
+                <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Date</span>
+                <span className="text-xs font-semibold text-slate-700">{orderDate}</span>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:block">
+                <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Status</span>
+                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${statusClass}`}>
+                  {order.status || 'Pending'}
+                </span>
+              </div>
+
+              <div className="md:col-span-1 flex items-center justify-between md:justify-end">
+                <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Amount</span>
+                <p className="text-xs font-black text-slate-900">
+                  ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
+                </p>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-end">
+                <Link
+                  to={`/orders/${order._id}`}
+                  className="px-3 py-1.5 rounded-lg bg-[#189D91] hover:bg-[#14847a] text-white text-[11px] font-black transition-colors inline-flex items-center gap-1 shadow-sm"
+                >
+                  Order Details <LuArrowRight size={10} />
+                </Link>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 /* ══════════════════════════════════════════════════════════════════
    MAIN COMPONENT
    ══════════════════════════════════════════════════════════════════ */
@@ -631,6 +719,14 @@ const Profile = () => {
                 <FiPlusCircle size={14} className="text-teal-300 shrink-0" />
                 <span className="truncate">New Bulk RFQ</span>
               </Link>
+
+              <button
+                onClick={handleLogout}
+                className="col-span-2 sm:col-span-1 min-h-[42px] px-3 sm:px-4 py-2.5 bg-red-500/15 hover:bg-red-500/25 border border-red-300/30 text-red-100 font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <FiLogOut size={14} className="shrink-0" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1152,65 +1248,13 @@ const Profile = () => {
                       {ordersLoading ? (
                         <div className="py-8 text-center text-xs font-medium text-gray-400">Loading your orders...</div>
                       ) : recentOrders.length > 0 ? (
-                        <div className="divide-y divide-gray-100">
-                          {recentOrders.map((order) => {
-                            const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric'
-                            });
-                            const itemCount = order.orderItems?.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
-                            const statusColors = {
-                              Delivered: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                              Processing: 'bg-blue-100 text-blue-800 border-blue-200',
-                              Pending: 'bg-amber-100 text-amber-800 border-amber-200',
-                              Shipped: 'bg-purple-100 text-purple-800 border-purple-200',
-                              Cancelled: 'bg-red-100 text-red-800 border-red-200'
-                            };
-                            const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
-
-                            return (
-                              <div key={order._id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center shrink-0 text-slate-600 group-hover:border-[#189D91]/40 transition-colors">
-                                    <FiPackage size={18} />
-                                  </div>
-                                  <div>
-                                    <div className="flex items-center gap-2">
-                                      <p className="text-xs font-black text-slate-800">
-                                        Order #{order._id.slice(-6).toUpperCase()}
-                                      </p>
-                                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${statusClass}`}>
-                                        {order.status || 'Pending'}
-                                      </span>
-                                    </div>
-                                    <p className="text-[11px] text-gray-400 font-medium mt-0.5">
-                                      Placed on {orderDate} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center justify-between sm:justify-end gap-3">
-                                  <p className="text-xs font-black text-slate-900">
-                                    ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
-                                  </p>
-                                  <Link
-                                    to="/orders"
-                                    className="px-3.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-[#189D91] text-[11px] font-bold transition-colors flex items-center gap-1"
-                                  >
-                                    View in Orders <LuArrowRight size={10} />
-                                  </Link>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <RecentOrdersTable orders={recentOrders} />
                       ) : (
                         <div className="py-8 text-center space-y-2">
                           <FiShoppingBag className="w-8 h-8 text-gray-300 mx-auto" />
                           <p className="text-xs font-semibold text-gray-500">No orders placed yet</p>
                           <Link
-                            to="/shop"
+                            to="/categories"
                             className="inline-block px-4 py-2 bg-[#189D91] text-white text-xs font-bold rounded-xl shadow-sm hover:bg-[#14847a] transition-all"
                           >
                             Explore Catalog
@@ -1655,100 +1699,13 @@ const Profile = () => {
                         {ordersLoading ? (
                           <div className="py-6 text-center text-xs font-medium text-gray-400">Loading your orders...</div>
                         ) : recentOrders.length > 0 ? (
-                          <div className="border border-gray-200/80 rounded-xl overflow-hidden bg-white">
-                            {/* Desktop Column Headers */}
-                            <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200/80 text-[10px] font-black uppercase tracking-wider text-gray-500">
-                              <div className="col-span-5">Order / Product</div>
-                              <div className="col-span-2">Date</div>
-                              <div className="col-span-2">Status</div>
-                              <div className="col-span-1 text-right">Amount</div>
-                              <div className="col-span-2 text-right">Action</div>
-                            </div>
-                            <div className="divide-y divide-gray-100">
-                              {recentOrders.map((order) => {
-                                const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric'
-                                });
-                                const items = order.orderItems || [];
-                                const firstItem = items[0];
-                                const extraCount = items.length > 1 ? items.length - 1 : 0;
-                                const itemCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
-                                const orderName = firstItem?.name || `Order #${order._id.slice(-6).toUpperCase()}`;
-                                const orderImage = firstItem?.image || firstItem?.product?.images?.[0];
-                                const statusColors = {
-                                  Delivered: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                  Processing: 'bg-blue-100 text-blue-800 border-blue-200',
-                                  Pending: 'bg-amber-100 text-amber-800 border-amber-200',
-                                  Shipped: 'bg-purple-100 text-purple-800 border-purple-200',
-                                  Cancelled: 'bg-red-100 text-red-800 border-red-200'
-                                };
-                                const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
-
-                                return (
-                                  <div key={order._id} className="p-3.5 md:px-4 md:py-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-white hover:bg-gray-50/70 transition-colors">
-                                    {/* Order Picture & Product Name */}
-                                    <div className="md:col-span-5 flex items-center gap-3 min-w-0">
-                                      <div className="w-12 h-12 rounded-xl border border-gray-200/80 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
-                                        {orderImage ? (
-                                          <ProductImage src={orderImage} alt={orderName} className="w-full h-full object-contain" />
-                                        ) : (
-                                          <FiPackage size={18} className="text-[#189D91]" />
-                                        )}
-                                      </div>
-                                      <div className="min-w-0">
-                                        <p className="text-xs font-bold text-slate-900 truncate">
-                                          {orderName}{extraCount > 0 ? ` (+${extraCount} more)` : ''}
-                                        </p>
-                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">
-                                          #{order.orderNumber || order._id.slice(-6).toUpperCase()} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
-                                        </p>
-                                      </div>
-                                    </div>
-
-                                    {/* Date Column */}
-                                    <div className="md:col-span-2 flex items-center justify-between md:block">
-                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Date</span>
-                                      <span className="text-xs font-semibold text-slate-700">{orderDate}</span>
-                                    </div>
-
-                                    {/* Status Column */}
-                                    <div className="md:col-span-2 flex items-center justify-between md:block">
-                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Status</span>
-                                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${statusClass}`}>
-                                        {order.status || 'Pending'}
-                                      </span>
-                                    </div>
-
-                                    {/* Amount Column */}
-                                    <div className="md:col-span-1 flex items-center justify-between md:justify-end">
-                                      <span className="md:hidden text-[10px] font-bold uppercase text-gray-400">Amount</span>
-                                      <p className="text-xs font-black text-slate-900">
-                                        ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
-                                      </p>
-                                    </div>
-
-                                    {/* Action Column */}
-                                    <div className="md:col-span-2 flex items-center justify-end">
-                                      <Link
-                                        to={`/orders/${order._id}`}
-                                        className="px-3 py-1.5 rounded-lg bg-[#189D91] hover:bg-[#14847a] text-white text-[11px] font-black transition-colors inline-flex items-center gap-1 shadow-sm"
-                                      >
-                                        Order Details <LuArrowRight size={10} />
-                                      </Link>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
+                          <RecentOrdersTable orders={recentOrders} />
                         ) : (
                           <div className="py-6 text-center space-y-2">
                             <FiShoppingBag className="w-8 h-8 text-gray-300 mx-auto" />
                             <p className="text-xs font-semibold text-gray-500">No orders placed yet</p>
                             <Link
-                              to="/shop"
+                              to="/categories"
                               className="inline-block px-4 py-2 bg-[#189D91] text-white text-xs font-bold rounded-xl shadow-sm hover:bg-[#14847a] transition-all"
                             >
                               Browse Catalog
@@ -2006,7 +1963,7 @@ const Profile = () => {
                             Catalog products bookmarked for your ongoing client projects.
                           </p>
                         </div>
-                        <Link to="/shop" className="text-xs font-bold text-[#189D91] hover:underline">
+                        <Link to="/categories" className="text-xs font-bold text-[#189D91] hover:underline">
                           Browse Catalog →
                         </Link>
                       </div>
@@ -2233,6 +2190,12 @@ const Profile = () => {
               >
                 <LuCrown size={14} className="text-yellow-200 shrink-0" /> Upgrade Plan
               </Link>
+              <button
+                onClick={handleLogout}
+                className="col-span-2 sm:col-span-1 min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/15 hover:bg-red-500/30 border border-white/25 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <FiLogOut size={14} className="shrink-0" /> Sign Out
+              </button>
             </div>
           </div>
         </div>
@@ -2463,7 +2426,7 @@ const Profile = () => {
                         <FiChevronRight size={14} className="text-gray-300 group-hover:text-[#189D91]" />
                       </Link>
 
-                      <Link to="/shop" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-orange-300/50 transition-all flex items-center justify-between group">
+                      <Link to="/categories" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-orange-300/50 transition-all flex items-center justify-between group">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform"><LuStore size={18} /></div>
                           <div>
@@ -2556,7 +2519,7 @@ const Profile = () => {
                           <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center"><FiShield size={18} /></div>
                           <h4 className="text-sm font-black text-slate-800">Zero Delivery Fees</h4>
                           <p className="text-xs text-slate-600">All orders placed under your Pro membership ship free of charge — no minimums or conditions.</p>
-                          <Link to="/shop" className="inline-block text-xs font-bold text-blue-600 hover:underline pt-1">Shop Now →</Link>
+                          <Link to="/categories" className="inline-block text-xs font-bold text-blue-600 hover:underline pt-1">Shop Now →</Link>
                         </div>
 
                         <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-100 space-y-2">
@@ -2569,7 +2532,7 @@ const Profile = () => {
                           <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center"><FiCreditCard size={18} /></div>
                           <h4 className="text-sm font-black text-slate-800">0% EMI — {emiMonths} Months</h4>
                           <p className="text-xs text-slate-600">Pay in easy monthly installments at 0% interest. Select EMI at checkout on your next order.</p>
-                          <Link to="/shop" className="inline-block text-xs font-bold text-amber-600 hover:underline pt-1">Shop with EMI →</Link>
+                          <Link to="/categories" className="inline-block text-xs font-bold text-amber-600 hover:underline pt-1">Shop with EMI →</Link>
                         </div>
                       </div>
                     </div>
@@ -2681,7 +2644,7 @@ const Profile = () => {
                           <h3 className="text-lg font-black text-slate-900 flex items-center gap-2"><FiHeart className="text-[#189D91]" /> My Wishlist</h3>
                           <p className="text-xs text-gray-500 font-medium">Products you've saved for later.</p>
                         </div>
-                        <Link to="/shop" className="text-xs font-bold text-[#189D91] hover:underline">Browse Catalog →</Link>
+                        <Link to="/categories" className="text-xs font-bold text-[#189D91] hover:underline">Browse Catalog →</Link>
                       </div>
                       <WishlistSection isEmbedded={true} />
                     </div>
@@ -2969,6 +2932,12 @@ const Profile = () => {
             >
               <FiEdit3 size={13} /> Edit
             </Link>
+            <button
+              onClick={handleLogout}
+              className="px-3.5 py-2.5 bg-white border border-red-200 hover:bg-red-50 text-red-600 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <FiLogOut size={13} /> Sign Out
+            </button>
           </div>
         </div>
       </div>
@@ -3209,7 +3178,7 @@ const Profile = () => {
                 ) : recentOrders.length === 0 ? (
                   <div className="py-10 text-center space-y-2">
                     <p className="text-sm font-bold text-slate-700">No orders yet</p>
-                    <Link to="/shop" className="inline-block text-xs font-bold text-[#189D91] hover:underline">Explore Catalog</Link>
+                    <Link to="/categories" className="inline-block text-xs font-bold text-[#189D91] hover:underline">Explore Catalog</Link>
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100">
@@ -3391,7 +3360,7 @@ const WishlistSection = ({ isEmbedded = false }) => {
             <p className="text-sm font-bold text-slate-700">No saved items yet</p>
             <p className="text-[10px] font-medium text-gray-400 mt-0.5">Browse products and tap the heart icon to bookmark</p>
           </div>
-          <Link to="/shop" className="inline-block text-xs font-bold text-[#189D91] hover:underline">
+          <Link to="/categories" className="inline-block text-xs font-bold text-[#189D91] hover:underline">
             Explore Catalog
           </Link>
         </div>

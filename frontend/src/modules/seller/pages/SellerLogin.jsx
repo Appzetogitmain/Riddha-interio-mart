@@ -30,7 +30,9 @@ const SellerLogin = () => {
 
           {/* Logo on image */}
           <div className="absolute top-6 left-8 z-20 hidden md:block">
-            <img src={logo} alt="Logo" className="h-14 w-auto object-contain brightness-0 invert" />
+            <div className="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-md inline-flex items-center">
+              <img src={logo} alt="Riddha Interior Mart" className="h-11 w-auto object-contain" />
+            </div>
           </div>
 
           {/* Floating card — bottom of image */}
@@ -42,16 +44,16 @@ const SellerLogin = () => {
               className="bg-white/10 backdrop-blur-xl p-5 rounded-2xl border border-white/20 shadow-xl"
             >
               <h2 className="text-xl font-bold text-white leading-snug mb-3">
-                The future of <span className="text-[#E36666]">Interior Materials</span> starts here.
+                The future of <span className="text-[#2dd4bf]">Interior Materials</span> starts here.
               </h2>
               <div className="flex gap-6">
                 <div>
-                  <span className="text-lg font-bold text-[#E36666]">5000+</span>
+                  <span className="text-lg font-bold text-[#2dd4bf]">5000+</span>
                   <div className="text-[9px] font-bold text-white/60 uppercase tracking-widest">Active Sellers</div>
                 </div>
                 <div className="w-px bg-white/15" />
                 <div>
-                  <span className="text-lg font-bold text-[#E36666]">Pan-India</span>
+                  <span className="text-lg font-bold text-[#2dd4bf]">Pan-India</span>
                   <div className="text-[9px] font-bold text-white/60 uppercase tracking-widest">Delivery Network</div>
                 </div>
               </div>
@@ -63,24 +65,24 @@ const SellerLogin = () => {
         <motion.div
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
-          className="w-full md:w-[48%] bg-[#FDF8F8] flex flex-col justify-center items-center px-6 py-8 md:px-10 shrink-0"
+          className="w-full md:w-[48%] bg-[#F4FAF9] flex flex-col justify-center items-center px-6 py-8 md:px-10 shrink-0"
         >
           {/* Mobile logo */}
           <div className="mb-5 md:hidden shrink-0">
-            <img src={logo} alt="Logo" className="h-12 w-auto object-contain" />
+            <img src={logo} alt="Riddha Interior Mart" className="h-12 w-auto object-contain" />
           </div>
 
           <div className="w-full max-w-[360px] flex flex-col items-center text-center shrink-0">
             {/* Dots */}
             <div className="flex gap-2 mb-5 shrink-0">
-              <div className="w-6 h-1.5 bg-[#E36666] rounded-full" />
+              <div className="w-6 h-1.5 bg-[#189D91] rounded-full" />
               <div className="w-2 h-1.5 bg-slate-200 rounded-full" />
               <div className="w-2 h-1.5 bg-slate-200 rounded-full" />
             </div>
 
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 leading-[1.15] mb-3 tracking-tight">
               Join India's Largest <br />
-              <span className="text-[#E36666]">Interior Materials</span><br />
+              <span className="text-[#189D91]">Interior Materials</span><br />
               Market.
             </h1>
 
@@ -93,7 +95,7 @@ const SellerLogin = () => {
                 whileHover={{ scale: 1.02, y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => navigate('/seller/signup')}
-                className="w-full py-3.5 bg-[#E36666] text-white rounded-2xl font-bold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#E36666]/25 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-[#189D91] hover:bg-[#14847a] text-white rounded-2xl font-bold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#189D91]/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 Join as a Seller <ArrowRight size={15} />
               </motion.button>
@@ -102,7 +104,7 @@ const SellerLogin = () => {
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => navigate('/seller/login-form')}
-                className="w-full py-3.5 border-2 border-slate-200 text-slate-900 rounded-2xl font-bold text-[11px] uppercase tracking-[0.18em] hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-white border-2 border-[#189D91]/30 text-[#189D91] rounded-2xl font-bold text-[11px] uppercase tracking-[0.18em] hover:bg-[#189D91]/5 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 Login to Dashboard
               </motion.button>
@@ -137,7 +139,7 @@ const SellerLogin = () => {
               className="mt-5 text-[11px] font-bold text-slate-400"
             >
               Already a partner?{' '}
-              <Link to="/seller/login-form" className="text-slate-900 underline decoration-[#E36666] decoration-2 underline-offset-4 hover:text-[#E36666] transition-colors">
+              <Link to="/seller/login-form" className="text-slate-900 underline decoration-[#189D91] decoration-2 underline-offset-4 hover:text-[#189D91] transition-colors">
                 Sign In Now
               </Link>
             </motion.p>

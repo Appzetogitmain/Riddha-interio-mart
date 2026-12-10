@@ -1543,3 +1543,253 @@ exports.getActivityLogs = async (req, res, next) => {
     next(err);
   }
 };
+
+// @desc    Get full seller account ledger (profile, earnings, wallet, payouts, orders, returns, issues)
+// @route   GET /api/auth/admin/sellers/:id/account
+// @access  Private/Admin
+exports.getSellerAccountSummary = async (req, res, next) => {
+  try {
+    const sellerId = req.params.id;
+    const { period = 'all', month, year, fromDate, toDate } = req.query;
+
+    const Seller = require('../models/Seller');
+    const Order = require('../models/Order');
+    const Return = require('../models/Return');
+    const SellerPayout = require('../models/SellerPayout');
+    const SellerWallet = require('../models/SellerWallet');
+    const DeliveryIssue = require('../models/DeliveryIssue');
+    const Product = require('../models/Product');
+
+    const seller = await Seller.findById(sellerId).select('-password');
+    if (!seller) {
+      return res.status(404).json({ success: false, error: 'Seller not found' });
+    }
+
+    // Build date range filter for period: all | monthly | yearly | custom
+    const now = new Date();
+    const targetYear = parseInt(year, 10) || now.getFullYear();
+    const targetMonth = parseInt(month, 10) || (now.getMonth() + 1);
+    let dateRange = null;
+
+    if (period === 'monthly') {
+      const start = new Date(targetYear, targetMonth - 1, 1, 0, 0, 0, 0);
+      const end = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999);
+      dateRange = { $gte: start, $lte: end };
+    } else if (period === 'yearly') {
+      const start = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+      const end = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+      dateRange = { $gte: start, $lte: end };
+    } else if (period === 'custom' && (fromDate || toDate)) {
+      const range = {};
+      if (fromDate) range.$gte = new Date(`${fromDate}T00:00:00.000Z`);
+      if (toDate) range.$lte = new Date(`${toDate}T23:59:59.999Z`);
+      if (Object.keys(range).length > 0) dateRange = range;
+    }
+
+    const createdFilter = dateRange ? { createdAt: dateRange } : {};
+
+    const [wallet, orders, returns, payouts, products, allOrderIds] = await Promise.all([
+      SellerWallet.findOne({ seller: sellerId }),
+      Order.find({ seller: sellerId, ...createdFilter })
+        .populate('user', 'fullName email phone')
+        .sort('-createdAt')
+        .lean(),
+      Return.find({ seller: sellerId, ...createdFilter })
+        .populate('user', 'fullName email phone')
+        .populate('product', 'name images sku')
+        .populate('order', 'orderNumber totalPrice')
+        .sort('-createdAt')
+        .lean(),
+      SellerPayout.find({ seller: sellerId, ...createdFilter })
+        .sort('-createdAt')
+        .lean(),
+      Product.find({ seller: sellerId })
+        .populate('category', 'name')
+        .populate('brand', 'name')
+        .sort('-createdAt')
+        .lean(),
+      Order.find({ seller: sellerId }).distinct('_id')
+    ]);
+    const totalProducts = products.length;
+
+    const issues = allOrderIds.length > 0
+      ? await DeliveryIssue.find({ orderId: { $in: allOrderIds }, ...createdFilter })
+          .populate('orderId', 'orderNumber status totalPrice')
+          .sort('-createdAt')
+          .lean()
+      : [];
+
+    // Order & Earnings calculations
+    const nonCancelledOrders = orders.filter((o) => o.status !== 'Cancelled');
+    const deliveredOrders = orders.filter((o) => o.status === 'Delivered');
+    const cancelledOrders = orders.filter((o) => o.status === 'Cancelled');
+    const inProgressOrders = orders.filter((o) => !['Delivered', 'Cancelled'].includes(o.status));
+
+    let grossSales = 0;
+    let adminCommission = 0;
+    let netEarnings = 0;
+
+    const salesByProduct = new Map();
+    nonCancelledOrders.forEach((o) => {
+      const total = Number(o.totalPrice || 0);
+      const itemsBase = Number(o.itemsPrice || o.totalPrice || 0);
+      const comm = o.adminCommission != null ? Number(o.adminCommission) : Math.round(itemsBase * 0.1 * 100) / 100;
+      const net = o.sellerNetEarnings != null ? Number(o.sellerNetEarnings) : Math.max(0, itemsBase - comm);
+      grossSales += total;
+      adminCommission += comm;
+      netEarnings += net;
+
+      (o.orderItems || []).forEach((item) => {
+        const pid = String(item.product || item.productId || item.name || '');
+        if (!pid) return;
+        const prev = salesByProduct.get(pid) || {
+          productId: pid,
+          name: item.name || 'Product',
+          image: item.image || '',
+          unitsSold: 0,
+          revenue: 0
+        };
+        const qty = Number(item.quantity || 1);
+        prev.unitsSold += qty;
+        prev.revenue += Number(item.price || 0) * qty;
+        salesByProduct.set(pid, prev);
+      });
+    });
+
+    const enrichedProducts = products.map((p) => {
+      const stats = salesByProduct.get(String(p._id)) || salesByProduct.get(p.name) || { unitsSold: 0, revenue: 0 };
+      return {
+        ...p,
+        unitsSold: stats.unitsSold,
+        revenue: Math.round(stats.revenue * 100) / 100
+      };
+    });
+
+    const bestSellingProducts = [...enrichedProducts]
+      .filter((p) => p.unitsSold > 0)
+      .sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue)
+      .slice(0, 10);
+
+    const inStockProducts = products.filter((p) => Number(p.countInStock || 0) > 10).length;
+    const lowStockProducts = products.filter((p) => Number(p.countInStock || 0) > 0 && Number(p.countInStock || 0) <= 10).length;
+    const outOfStockProducts = products.filter((p) => Number(p.countInStock || 0) === 0).length;
+
+    const totalRefundAmount = returns.reduce((sum, r) => sum + Number(r.refundAmount || 0), 0);
+    const paidByAdmin = payouts
+      .filter((p) => p.status === 'completed')
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const pendingPayout = payouts
+      .filter((p) => ['requested', 'processing'].includes(p.status))
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+    const walletTransactions = (wallet?.transactions || [])
+      .filter((t) => {
+        if (!dateRange) return true;
+        const d = new Date(t.createdAt);
+        if (dateRange.$gte && d < dateRange.$gte) return false;
+        if (dateRange.$lte && d > dateRange.$lte) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // Chart data: monthly (for yearly/all) or daily (for monthly)
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let chartData = [];
+
+    if (period === 'monthly') {
+      const daysInMonth = new Date(targetYear, targetMonth, 0).getDate();
+      chartData = Array.from({ length: daysInMonth }, (_, i) => ({
+        label: String(i + 1),
+        orders: 0,
+        sales: 0,
+        returns: 0,
+        payouts: 0
+      }));
+      nonCancelledOrders.forEach((o) => {
+        const idx = new Date(o.createdAt).getDate() - 1;
+        if (chartData[idx]) {
+          chartData[idx].orders += 1;
+          chartData[idx].sales += Number(o.totalPrice || 0);
+        }
+      });
+      returns.forEach((r) => {
+        const idx = new Date(r.createdAt).getDate() - 1;
+        if (chartData[idx]) chartData[idx].returns += 1;
+      });
+      payouts.filter((p) => p.status === 'completed').forEach((p) => {
+        const idx = new Date(p.createdAt).getDate() - 1;
+        if (chartData[idx]) chartData[idx].payouts += Number(p.amount || 0);
+      });
+    } else {
+      chartData = monthNames.map((m) => ({
+        label: m,
+        orders: 0,
+        sales: 0,
+        returns: 0,
+        payouts: 0
+      }));
+      nonCancelledOrders.forEach((o) => {
+        const d = new Date(o.createdAt);
+        if (period === 'all' || d.getFullYear() === targetYear) {
+          const idx = d.getMonth();
+          chartData[idx].orders += 1;
+          chartData[idx].sales += Number(o.totalPrice || 0);
+        }
+      });
+      returns.forEach((r) => {
+        const d = new Date(r.createdAt);
+        if (period === 'all' || d.getFullYear() === targetYear) {
+          chartData[d.getMonth()].returns += 1;
+        }
+      });
+      payouts.filter((p) => p.status === 'completed').forEach((p) => {
+        const d = new Date(p.createdAt);
+        if (period === 'all' || d.getFullYear() === targetYear) {
+          chartData[d.getMonth()].payouts += Number(p.amount || 0);
+        }
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        seller,
+        totalProducts,
+        wallet: {
+          withdrawableBalance: Number(wallet?.withdrawableBalance || 0),
+          pendingBalance: Number(wallet?.pendingBalance || 0),
+          totalEarnings: Number(wallet?.totalEarnings || 0),
+          transactions: walletTransactions
+        },
+        summary: {
+          totalOrders: orders.length,
+          deliveredOrders: deliveredOrders.length,
+          inProgressOrders: inProgressOrders.length,
+          cancelledOrders: cancelledOrders.length,
+          returnOrders: returns.length,
+          returnRate: orders.length > 0 ? Math.round((returns.length / orders.length) * 1000) / 10 : 0,
+          totalRefundAmount: Math.round(totalRefundAmount * 100) / 100,
+          grossSales: Math.round(grossSales * 100) / 100,
+          adminCommission: Math.round(adminCommission * 100) / 100,
+          netEarnings: Math.round(netEarnings * 100) / 100,
+          paidByAdmin: Math.round(paidByAdmin * 100) / 100,
+          pendingPayout: Math.round(pendingPayout * 100) / 100,
+          issuesCount: issues.length,
+          inStockProducts,
+          lowStockProducts,
+          outOfStockProducts
+        },
+        products: enrichedProducts,
+        bestSellingProducts,
+        orders,
+        returns,
+        issues,
+        payouts,
+        chartData
+      }
+    });
+  } catch (err) {
+    console.error('Seller Account Summary Error:', err);
+    next(err);
+  }
+};

@@ -16,6 +16,8 @@ const AssignDeliveryBoy = () => {
 
   // Seller-managed staff picker state
   const [staffList, setStaffList] = React.useState([]);
+  const [staffSearch, setStaffSearch] = React.useState('');
+  const [partnerSearch, setPartnerSearch] = React.useState('');
   const [loadingStaff, setLoadingStaff] = React.useState(false);
   const [showAddStaffForm, setShowAddStaffForm] = React.useState(false);
   const [savingStaff, setSavingStaff] = React.useState(false);
@@ -352,7 +354,27 @@ const AssignDeliveryBoy = () => {
                         </div>
                       ) : (
                         <>
-                          {staffList.map((staff) => (
+                          <div className="relative">
+                            <LuSearch size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              value={staffSearch}
+                              onChange={(e) => setStaffSearch(e.target.value)}
+                              placeholder="Search delivery staff by name, phone, vehicle..."
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-seller-primary"
+                            />
+                          </div>
+                          {staffList
+                            .filter((s) => {
+                              const q = staffSearch.trim().toLowerCase();
+                              if (!q) return true;
+                              return (
+                                (s.name || '').toLowerCase().includes(q) ||
+                                (s.phone || '').toLowerCase().includes(q) ||
+                                (s.vehicleNumber || '').toLowerCase().includes(q)
+                              );
+                            })
+                            .map((staff) => (
                             <div
                               key={staff._id}
                               className="p-5 rounded-2xl border border-slate-100 hover:border-seller-primary/30 transition-all flex items-center justify-between group"
@@ -470,7 +492,29 @@ const AssignDeliveryBoy = () => {
                         <div className="text-center py-10">
                            <p className="text-sm font-bold text-slate-400">No active delivery boys found online.</p>
                         </div>
-                      ) : deliveryBoys.map((boy) => (
+                      ) : (
+                        <>
+                          <div className="relative mb-3">
+                            <LuSearch size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              value={partnerSearch}
+                              onChange={(e) => setPartnerSearch(e.target.value)}
+                              placeholder="Search partner by name, phone, vehicle..."
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-seller-primary"
+                            />
+                          </div>
+                          {deliveryBoys
+                            .filter((b) => {
+                              const q = partnerSearch.trim().toLowerCase();
+                              if (!q) return true;
+                              return (
+                                (b.fullName || '').toLowerCase().includes(q) ||
+                                (b.phone || '').toLowerCase().includes(q) ||
+                                (b.vehicleNumber || '').toLowerCase().includes(q)
+                              );
+                            })
+                            .map((boy) => (
                         <div 
                           key={boy._id}
                           className="p-5 rounded-2xl border border-slate-100 hover:border-seller-primary/30 transition-all flex items-center justify-between group"
@@ -496,6 +540,8 @@ const AssignDeliveryBoy = () => {
                           </button>
                         </div>
                       ))}
+                        </>
+                      )}
                     </div>
 
                     <div className="p-6 bg-gray-50/50 border-t border-gray-50 text-center">

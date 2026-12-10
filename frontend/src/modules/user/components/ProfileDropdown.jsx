@@ -99,7 +99,11 @@ const ProfileDropdown = ({
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.16 }}
             role="menu"
-            className="absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50"
+            className={
+              isMobile
+                ? 'fixed right-3 top-14 w-64 max-w-[calc(100vw-24px)] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50'
+                : 'absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50'
+            }
           >
             {user ? (
               <>
@@ -118,8 +122,8 @@ const ProfileDropdown = ({
                     )}
                     {isProActive && (
                       <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider">
-                        <LuCrown className="w-2.5 h-2.5" />
-                        {isB2CProActive ? (user?.b2cSubscription?.planName || 'B2C Pro') : (user?.subscription?.planName || 'AI Pro')}
+                        <LuCrown className="w-2.5 h-2.5 shrink-0" />
+                        {(isB2CProActive ? (user?.b2cSubscription?.planName || 'B2C Pro') : (user?.subscription?.planName || 'AI Pro')).replace(/^[^\p{L}\p{N}]+/u, '').trim()}
                       </span>
                     )}
                   </div>

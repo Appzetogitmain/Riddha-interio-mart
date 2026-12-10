@@ -5,7 +5,7 @@ import api from '../../../shared/utils/api';
 const STATIC_PAGES = [
   ['Home', '/'],
   ['All products', '/products'],
-  ['Shop', '/shop'],
+  ['Categories', '/categories'],
   ['All categories', '/categories'],
   ['Brands', '/brands'],
   ['Offers & deals', '/products?offerType=any'],

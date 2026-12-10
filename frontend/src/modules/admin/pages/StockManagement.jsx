@@ -26,7 +26,8 @@ const StockManagement = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all'); // all, low, out
+  const [selectedSeller, setSelectedSeller] = useState('all');
+  const [filter, setFilter] = useState('all'); // all, in, low, out
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'reservations'
 
   // Inline adjustment state
@@ -159,19 +160,49 @@ const StockManagement = () => {
     }
   };
 
-  const filteredProducts = products.filter(p => {
+  const sellerOptions = React.useMemo(() => {
+    const map = new Map();
+    products.forEach((p) => {
+      const sellerObj = p.seller && typeof p.seller === 'object' ? p.seller : null;
+      if (p.sellerType === 'Admin' || !sellerObj) {
+        map.set('__direct__', 'Admin Hub / Direct');
+      } else {
+        const key = String(sellerObj._id || sellerObj.shopName || sellerObj.fullName || '');
+        const label = sellerObj.shopName || sellerObj.fullName;
+        if (key && label) map.set(key, label);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [products]);
+
+  const sellerScopedProducts = React.useMemo(() => {
+    if (selectedSeller === 'all') return products;
+    return products.filter((p) => {
+      const sellerObj = p.seller && typeof p.seller === 'object' ? p.seller : null;
+      if (selectedSeller === '__direct__') {
+        return p.sellerType === 'Admin' || !sellerObj;
+      }
+      const key = String(sellerObj?._id || sellerObj?.shopName || sellerObj?.fullName || '');
+      return key === selectedSeller;
+    });
+  }, [products, selectedSeller]);
+
+  const filteredProducts = sellerScopedProducts.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
     
+    if (filter === 'in') return matchesSearch && p.countInStock > 10;
     if (filter === 'low') return matchesSearch && p.countInStock > 0 && p.countInStock <= 10;
     if (filter === 'out') return matchesSearch && p.countInStock === 0;
     return matchesSearch;
   });
 
   const stats = {
-    totalItems: products.length,
-    lowStock: products.filter(p => p.countInStock > 0 && p.countInStock <= 10).length,
-    outOfStock: products.filter(p => p.countInStock === 0).length,
+    totalItems: sellerScopedProducts.length,
+    lowStock: sellerScopedProducts.filter(p => p.countInStock > 0 && p.countInStock <= 10).length,
+    outOfStock: sellerScopedProducts.filter(p => p.countInStock === 0).length,
   };
 
   const { pageItems: pagedFilteredProducts, paginationProps: pagerFilteredProducts } = usePagination(filteredProducts, 10);
@@ -248,21 +279,35 @@ const StockManagement = () => {
             {/* Main Content Area */}
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col min-h-[450px]">
               {/* Toolbar Search Bar */}
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row gap-4 items-center justify-between">
-                <div className="relative flex-1 max-w-md">
-                  <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-450" size={15} />
-                  <input 
-                    type="text"
-                    placeholder="Search products by name or SKU..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#189D91] transition-all placeholder-slate-400"
-                  />
+              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                <div className="flex flex-col sm:flex-row gap-3 flex-1">
+                  <div className="relative flex-1 max-w-md">
+                    <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-450" size={15} />
+                    <input 
+                      type="text"
+                      placeholder="Search products by name or SKU..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#189D91] transition-all placeholder-slate-400"
+                    />
+                  </div>
+                  <select
+                    value={selectedSeller}
+                    onChange={(e) => setSelectedSeller(e.target.value)}
+                    aria-label="Filter by seller"
+                    className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#189D91] min-w-[190px] cursor-pointer"
+                  >
+                    <option value="all">All Sellers</option>
+                    {sellerOptions.map((s) => (
+                      <option key={s.value} value={s.value}>{s.label}</option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/60 w-fit">
+                <div className="flex flex-wrap bg-slate-100 p-0.5 rounded-lg border border-slate-200/60 w-fit">
                   {[
                     { label: 'All Levels', value: 'all' },
+                    { label: 'New / In Stock', value: 'in' },
                     { label: 'Low Stock', value: 'low' },
                     { label: 'Out of Stock', value: 'out' }
                   ].map((x) => (

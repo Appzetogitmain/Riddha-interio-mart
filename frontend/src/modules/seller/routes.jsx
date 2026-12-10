@@ -8,6 +8,8 @@ const AddProduct = React.lazy(() => import('./pages/AddProduct'));
 const MyProducts = React.lazy(() => import('./pages/MyProducts'));
 const Orders = React.lazy(() => import('./pages/Orders'));
 const AssignDeliveryBoy = React.lazy(() => import('./pages/AssignDeliveryBoy'));
+const DeliveryStaffPage = React.lazy(() => import('./pages/DeliveryStaffPage'));
+const SellerAccountPage = React.lazy(() => import('./pages/SellerAccountPage'));
 const Taxes = React.lazy(() => import('./pages/Taxes'));
 const StockManagement = React.lazy(() => import('./pages/StockManagement'));
 const Wallet = React.lazy(() => import('./pages/Wallet'));
@@ -55,6 +57,8 @@ const SellerRoutes = () => {
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/track" element={<OrderTracking />} />
         <Route path="/assign-delivery" element={<AssignDeliveryBoy />} />
+        <Route path="/delivery-staff" element={<DeliveryStaffPage />} />
+        <Route path="/account" element={<SellerAccountPage />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="product/add" element={<AddProduct />} />
         <Route path="add-product" element={<AddProduct />} />

@@ -12,6 +12,7 @@ import Pagination, { usePagination } from '../../../shared/components/Pagination
 const ProductListPage = ({ status }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedSeller, setSelectedSeller] = useState('all');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -125,12 +126,40 @@ const ProductListPage = ({ status }) => {
     fetchProducts();
   }, []);
 
+  const sellerOptions = useMemo(() => {
+    const map = new Map();
+    products.forEach((p) => {
+      const sellerObj = p.seller && typeof p.seller === 'object' ? p.seller : null;
+      if (p.sellerType === 'Admin' || (!sellerObj && !p.sellerName)) {
+        map.set('__direct__', 'Riddha Mart (Direct)');
+      } else {
+        const key = String(sellerObj?._id || p.seller || sellerObj?.shopName || sellerObj?.fullName || p.sellerName || '');
+        const label = sellerObj?.shopName || sellerObj?.fullName || p.sellerName;
+        if (key && label) map.set(key, label);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
-    return products.filter(p =>
-      (status === 'pending' ? p.approvalStatus === 'pending' : true) &&
-      matchesProductFilters(p, searchTerm, filters)
-    );
-  }, [searchTerm, products, status, filters]);
+    return products.filter(p => {
+      const sellerObj = p.seller && typeof p.seller === 'object' ? p.seller : null;
+      const sellerKey = String(sellerObj?._id || p.seller || sellerObj?.shopName || sellerObj?.fullName || p.sellerName || '');
+      const matchesSeller =
+        selectedSeller === 'all' ||
+        (selectedSeller === '__direct__'
+          ? (p.sellerType === 'Admin' || (!sellerObj && !p.sellerName))
+          : sellerKey === selectedSeller);
+
+      return (
+        matchesSeller &&
+        (status === 'pending' ? p.approvalStatus === 'pending' : true) &&
+        matchesProductFilters(p, searchTerm, filters)
+      );
+    });
+  }, [searchTerm, selectedSeller, products, status, filters]);
 
   const draftCount = useMemo(() => products.filter(p => p.approvalStatus === 'draft').length, [products]);
   const visibleDraftIds = useMemo(
@@ -247,7 +276,15 @@ const ProductListPage = ({ status }) => {
           </div>
         )}
 
-        <ProductFilterBar filters={filters} onApply={setFilters} categories={categories} brands={brandOptions} />
+        <ProductFilterBar
+          filters={filters}
+          onApply={setFilters}
+          categories={categories}
+          brands={brandOptions}
+          sellers={sellerOptions}
+          selectedSeller={selectedSeller}
+          onSellerChange={setSelectedSeller}
+        />
 
         {/* Product List Table */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden min-h-[400px]">

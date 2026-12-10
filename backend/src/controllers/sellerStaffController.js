@@ -62,3 +62,262 @@ exports.deleteStaff = async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 };
+
+const haversineKm = (a, b) => {
+  if (!a?.latitude || !a?.longitude || !b?.latitude || !b?.longitude) return null;
+  const R = 6371;
+  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+  const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.latitude * Math.PI) / 180) *
+      Math.cos((b.latitude * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  const dist = Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * 100) / 100;
+  return dist > 0 ? dist : null;
+};
+
+// @desc    Get delivery staff + in-app partners, their assigned orders, distances, payments, returns & wallet details
+// @route   GET /api/seller/staff/overview
+// @access  Private/Seller
+exports.getStaffOverview = async (req, res) => {
+  try {
+    const sellerId = req.user.id;
+    const Order = require('../models/Order');
+    const Return = require('../models/Return');
+    const Delivery = require('../models/Delivery');
+    const DeliveryWallet = require('../models/DeliveryWallet');
+
+    const [staffList, orders, returns, inAppPartners] = await Promise.all([
+      SellerStaff.find({ seller: sellerId, isActive: true }).sort({ createdAt: -1 }).lean(),
+      Order.find({ seller: sellerId })
+        .populate('user', 'fullName phone')
+        .populate('deliveryBoy', 'fullName name phone vehicleType vehicleNumber avatar')
+        .populate('assignedStaff', 'name phone vehicleNumber drivingLicense')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Return.find({ seller: sellerId })
+        .populate('order', 'orderNumber totalPrice')
+        .populate('product', 'name')
+        .populate('deliveryBoy', 'fullName name phone vehicleNumber')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Delivery.find({ approvalStatus: 'Approved' })
+        .select('fullName phone vehicleType vehicleNumber avatar rating city')
+        .sort({ fullName: 1 })
+        .lean()
+    ]);
+
+    const inAppIds = new Set();
+    inAppPartners.forEach((p) => inAppIds.add(String(p._id)));
+    orders.forEach((o) => {
+      if (o.deliveryBoy?._id) inAppIds.add(String(o.deliveryBoy._id));
+    });
+    returns.forEach((r) => {
+      if (r.deliveryBoy?._id) inAppIds.add(String(r.deliveryBoy._id));
+    });
+
+    const wallets = inAppIds.size > 0
+      ? await DeliveryWallet.find({ deliveryPartner: { $in: Array.from(inAppIds) } }).lean()
+      : [];
+    const walletMap = new Map(wallets.map((w) => [String(w.deliveryPartner), w]));
+
+    const partnerMap = new Map();
+
+    // Seed seller-managed staff
+    staffList.forEach((s) => {
+      const key = `staff:${s._id}`;
+      partnerMap.set(key, {
+        id: String(s._id),
+        key,
+        type: 'seller-managed',
+        name: s.name,
+        phone: s.phone,
+        vehicleNumber: s.vehicleNumber || '',
+        drivingLicense: s.drivingLicense || '',
+        rating: 4.9,
+        wallet: null,
+        orders: [],
+        returns: [],
+        stats: {
+          totalAssigned: 0,
+          delivered: 0,
+          active: 0,
+          returned: 0,
+          totalOrderValue: 0,
+          totalCodCollected: 0,
+          totalOnlinePaid: 0
+        }
+      });
+    });
+
+    // Seed in-app delivery partners
+    inAppPartners.forEach((p) => {
+      const key = `inapp:${p._id}`;
+      const w = walletMap.get(String(p._id));
+      const totalEarned = (w?.transactions || [])
+        .filter((t) => t.type === 'delivery_fee_credit')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      partnerMap.set(key, {
+        id: String(p._id),
+        key,
+        type: 'in-app',
+        name: p.fullName || 'Delivery Partner',
+        phone: p.phone || '',
+        vehicleType: p.vehicleType || '',
+        vehicleNumber: p.vehicleNumber || '',
+        city: p.city || '',
+        rating: p.rating || 4.9,
+        wallet: {
+          earningsBalance: Number(w?.earningsBalance || 0),
+          codCollectionLiability: Number(w?.codCollectionLiability || 0),
+          totalEarned: Math.round(totalEarned * 100) / 100,
+          transactions: (w?.transactions || []).slice(-20).reverse()
+        },
+        orders: [],
+        returns: [],
+        stats: {
+          totalAssigned: 0,
+          delivered: 0,
+          active: 0,
+          returned: 0,
+          totalOrderValue: 0,
+          totalCodCollected: 0,
+          totalOnlinePaid: 0
+        }
+      });
+    });
+
+    const returnsByOrderId = new Map();
+    returns.forEach((r) => {
+      const oid = String(r.order?._id || r.order || '');
+      if (oid) {
+        if (!returnsByOrderId.has(oid)) returnsByOrderId.set(oid, []);
+        returnsByOrderId.get(oid).push(r);
+      }
+      if (r.deliveryBoy?._id) {
+        const key = `inapp:${r.deliveryBoy._id}`;
+        if (partnerMap.has(key)) {
+          partnerMap.get(key).returns.push({
+            _id: r._id,
+            orderNumber: r.order?.orderNumber || String(r.order?._id || '').slice(-6).toUpperCase(),
+            productName: r.product?.name || 'Product',
+            reason: r.reason,
+            status: r.status,
+            deliveryStatus: r.deliveryStatus,
+            refundAmount: Number(r.refundAmount || 0),
+            createdAt: r.createdAt
+          });
+        }
+      }
+    });
+
+    // Attach order history to each partner
+    orders.forEach((o) => {
+      let key = null;
+      if (o.assignedStaff?._id) {
+        key = `staff:${o.assignedStaff._id}`;
+      } else if (o.deliveryBoy?._id) {
+        key = `inapp:${o.deliveryBoy._id}`;
+      } else if (o.deliveryPartnerDetails?.partnerId) {
+        const pid = String(o.deliveryPartnerDetails.partnerId);
+        if (partnerMap.has(`staff:${pid}`)) key = `staff:${pid}`;
+        else if (partnerMap.has(`inapp:${pid}`)) key = `inapp:${pid}`;
+      }
+
+      if (!key) return;
+      if (!partnerMap.has(key)) {
+        const isStaff = key.startsWith('staff:');
+        const w = !isStaff ? walletMap.get(key.replace('inapp:', '')) : null;
+        partnerMap.set(key, {
+          id: key.split(':')[1],
+          key,
+          type: isStaff ? 'seller-managed' : 'in-app',
+          name: o.deliveryBoy?.fullName || o.assignedStaff?.name || o.deliveryPartnerDetails?.name || 'Partner',
+          phone: o.deliveryBoy?.phone || o.assignedStaff?.phone || o.deliveryPartnerDetails?.phone || '',
+          vehicleNumber: o.deliveryBoy?.vehicleNumber || o.assignedStaff?.vehicleNumber || o.deliveryPartnerDetails?.vehicleNo || '',
+          rating: 4.9,
+          wallet: w
+            ? {
+                earningsBalance: Number(w.earningsBalance || 0),
+                codCollectionLiability: Number(w.codCollectionLiability || 0),
+                totalEarned: 0,
+                transactions: (w.transactions || []).slice(-20).reverse()
+              }
+            : null,
+          orders: [],
+          returns: [],
+          stats: {
+            totalAssigned: 0,
+            delivered: 0,
+            active: 0,
+            returned: 0,
+            totalOrderValue: 0,
+            totalCodCollected: 0,
+            totalOnlinePaid: 0
+          }
+        });
+      }
+
+      const entry = partnerMap.get(key);
+      const orderReturns = returnsByOrderId.get(String(o._id)) || [];
+      const isReturned = o.status === 'Returned' || orderReturns.length > 0;
+      const distanceKm = haversineKm(o.sellerCoordinates, o.shippingCoordinates);
+
+      const orderSummary = {
+        _id: o._id,
+        orderNumber: o.orderNumber || String(o._id).slice(-6).toUpperCase(),
+        customerName: o.user?.fullName || o.shippingAddress?.fullName || 'Customer',
+        customerPhone: o.user?.phone || o.shippingAddress?.mobileNumber || '',
+        city: o.shippingAddress?.city || '',
+        pincode: o.shippingAddress?.pincode || '',
+        status: o.status,
+        deliveryStatus: o.deliveryStatus || 'Pending',
+        deliveryType: o.deliveryType || 'in-app',
+        paymentMethod: o.paymentMethod || (o.isPaid ? 'Online' : 'COD'),
+        isPaid: Boolean(o.isPaid),
+        totalPrice: Number(o.totalPrice || 0),
+        distanceKm,
+        assignedAt: o.deliveryAssignmentTime || o.createdAt,
+        pickupDate: o.deliveryTimeline?.pickedUpAt || o.deliveryPickupTime || null,
+        deliveredDate: o.deliveredAt || o.deliveryTimeline?.deliveredAt || null,
+        isReturned,
+        returnReason: orderReturns[0]?.reason || null
+      };
+
+      entry.orders.push(orderSummary);
+      entry.stats.totalAssigned += 1;
+      entry.stats.totalOrderValue += orderSummary.totalPrice;
+      if (o.status === 'Delivered') {
+        entry.stats.delivered += 1;
+        if (orderSummary.paymentMethod === 'COD') entry.stats.totalCodCollected += orderSummary.totalPrice;
+        else entry.stats.totalOnlinePaid += orderSummary.totalPrice;
+      } else if (o.status !== 'Cancelled') {
+        entry.stats.active += 1;
+      }
+      if (isReturned) entry.stats.returned += 1;
+    });
+
+    const partners = Array.from(partnerMap.values()).sort(
+      (a, b) => b.stats.totalAssigned - a.stats.totalAssigned || a.name.localeCompare(b.name)
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        partners,
+        returnsNeedingAssignment: returns.filter((r) => !r.deliveryBoy && ['Approved', 'Pending'].includes(r.status)),
+        summary: {
+          totalStaff: staffList.length,
+          totalInAppPartners: inAppPartners.length,
+          totalAssignedOrders: orders.filter((o) => o.deliveryBoy || o.assignedStaff).length,
+          totalReturnedOrders: returns.length
+        }
+      }
+    });
+  } catch (err) {
+    console.error('getStaffOverview error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+};

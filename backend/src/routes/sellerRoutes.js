@@ -5,6 +5,7 @@ const {
   getSellerMe, 
   updateSellerProfile, 
   getSellerStockStatus, 
+  getMyAccountSummary,
   verifySellerOtp, 
   resendSellerOtp,
   getSellerCustomers,
@@ -43,6 +44,7 @@ router.get('/me', protect, getSellerMe);
 router.get('/profile', protect, getSellerMe);
 router.put('/profile', protect, updateSellerProfile);
 router.get('/stock-status', protect, getSellerStockStatus);
+router.get('/account-summary', protect, getMyAccountSummary);
 router.get('/analytics', protect, getSellerAnalytics);
 router.get('/customers', protect, getSellerCustomers);
 

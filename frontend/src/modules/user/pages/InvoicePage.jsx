@@ -87,7 +87,16 @@ const InvoicePage = () => {
           Invoice Not Available
         </h2>
         <p className="text-sm text-gray-500 mb-6 max-w-sm">{error}</p>
-        <Button onClick={() => navigate("/orders")}>Back to Orders</Button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button onClick={() => navigate("/profile")}>Back to Profile</Button>
+          <button
+            type="button"
+            onClick={() => navigate("/orders")}
+            className="px-5 py-2.5 rounded-full border border-gray-300 bg-white hover:bg-gray-100 text-slate-700 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            Back to Orders
+          </button>
+        </div>
       </div>
     );
   }

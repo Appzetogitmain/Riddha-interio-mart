@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import { motion } from 'framer-motion';
 import { LuSearch, LuMail, LuPhone, LuTrendingUp, LuPackage, LuShieldCheck, LuBan, LuMapPin } from 'react-icons/lu';
@@ -7,6 +8,7 @@ import { showConfirmModal } from '../../../shared/components/GlobalDialogProvide
 import toast from 'react-hot-toast';
 
 const ActiveSellers = () => {
+  const navigate = useNavigate();
   const [sellers, setSellers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -130,8 +132,11 @@ const ActiveSellers = () => {
                 </div>
 
                 <div className="flex gap-3">
-                  <button className="flex-1 flex items-center justify-center gap-2 py-4 bg-deep-espresso text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-dusty-cocoa transition-all shadow-lg active:scale-95">
-                    <LuShieldCheck size={16} /> Dashboard
+                  <button
+                    onClick={() => navigate(`/admin/sellers/${seller._id}/account`)}
+                    className="flex-1 flex items-center justify-center gap-2 py-4 bg-deep-espresso text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-dusty-cocoa transition-all shadow-lg active:scale-95 cursor-pointer"
+                  >
+                    <LuShieldCheck size={16} /> View Account
                   </button>
                   <button 
                     onClick={() => handleSuspend(seller._id)}

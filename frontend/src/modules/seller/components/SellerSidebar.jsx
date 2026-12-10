@@ -65,9 +65,19 @@ const menuItems = [
     ]
   },
   { path: "/seller/stock-management", icon: Boxes, label: "Inventory" },
+  {
+    label: "Delivery & Partners",
+    icon: Truck,
+    path: "/seller/assign-delivery",
+    children: [
+      { path: "/seller/assign-delivery", label: "Assign Delivery" },
+      { path: "/seller/delivery-staff", label: "Delivery Staff & History" },
+    ],
+  },
   { path: "/seller/customers", icon: Users, label: "Customers" },
   { path: "/seller/reports/sales", icon: BarChart3, label: "Analytics" },
-  { path: "/seller/wallet", icon: Wallet, label: "Wallet" },
+  { path: "/seller/wallet", icon: Wallet, label: "Wallet & Transactions" },
+  { path: "/seller/account", icon: BarChart3, label: "My Account & P&L" },
   { path: "/seller/reviews", icon: Star, label: "Reviews" },
   {
     label: "Marketing",

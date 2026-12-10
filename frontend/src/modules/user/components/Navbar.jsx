@@ -25,7 +25,8 @@ import {
   FiZap,
   FiCompass,
   FiSearch,
-  FiPercent
+  FiPercent,
+  FiCheck
 } from "react-icons/fi";
 import { AiOutlineShop } from "react-icons/ai";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1113,12 +1114,14 @@ const Navbar = () => {
                           )}
                         </div>
 
-                        {/* Direct Links for Hire Professionals */}
-                        <div className="space-y-0.5">
-                          <SidebarLink to="/hire/Designer" icon={FiCompass} label="Hire Designer" onClick={closeMobile} />
-                          <SidebarLink to="/hire/Contractor" icon={LuLayers} label="Hire Contractor" onClick={closeMobile} />
-                          <SidebarLink to="/hire/Architect" icon={FiHome} label="Hire Architect" onClick={closeMobile} />
-                        </div>
+                        {/* Direct Links for Hire Professionals (only when user has an active B2C Pro plan) */}
+                        {isB2CProActive && (
+                          <div className="space-y-0.5">
+                            <SidebarLink to="/hire/Designer" icon={FiCompass} label="Hire Designer" onClick={closeMobile} />
+                            <SidebarLink to="/hire/Contractor" icon={LuLayers} label="Hire Contractor" onClick={closeMobile} />
+                            <SidebarLink to="/hire/Architect" icon={FiHome} label="Hire Architect" onClick={closeMobile} />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -136,7 +136,7 @@ const SellerLoginForm = () => {
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
-          className="hidden md:flex w-[42%] bg-[#FDF8F8] flex-col items-start justify-center px-10 py-10 relative overflow-hidden border-r border-slate-100"
+          className="hidden md:flex w-[42%] bg-[#F4FAF9] flex-col items-start justify-center px-10 py-10 relative overflow-hidden border-r border-slate-100"
         >
           <div className="relative z-10 w-full space-y-8">
             <Link to="/" className="inline-block">
@@ -146,7 +146,7 @@ const SellerLoginForm = () => {
             <div className="space-y-3">
               <h1 className="text-4xl font-semibold text-slate-900 leading-tight tracking-tighter">
                 {step === 'verify' ? 'Verify' : 'Welcome'} <br />
-                <span className="text-[#E36666] font-serif">{step === 'verify' ? 'Account.' : 'Back.'}</span>
+                <span className="text-[#189D91] font-serif">{step === 'verify' ? 'Account.' : 'Back.'}</span>
               </h1>
               <p className="text-slate-400 font-medium text-sm leading-relaxed max-w-xs">
                 {step === 'verify' 
@@ -157,7 +157,7 @@ const SellerLoginForm = () => {
 
             <div className="pt-6 border-t border-slate-200">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-[#E36666]">
+                <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-[#189D91]">
                   <FiShield size={18} />
                 </div>
                 <div>
@@ -168,8 +168,8 @@ const SellerLoginForm = () => {
             </div>
           </div>
 
-          <div className="absolute top-[-10%] left-[-10%] w-52 h-52 bg-[#E36666]/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-[-10%] right-[-10%] w-64 h-64 bg-[#E36666]/5 rounded-full blur-3xl" />
+          <div className="absolute top-[-10%] left-[-10%] w-52 h-52 bg-[#189D91]/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-[-10%] right-[-10%] w-64 h-64 bg-[#189D91]/5 rounded-full blur-3xl" />
         </motion.div>
 
         {/* Right Panel — Forms */}
@@ -190,7 +190,7 @@ const SellerLoginForm = () => {
               >
                 <div className="mb-6">
                   <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">Seller Login</h2>
-                  <p className="text-slate-400 font-semibold text-[10px] uppercase tracking-widest mt-1">
+                  <p className="text-slate-600 font-semibold text-[10px] uppercase tracking-widest mt-1">
                     Enter credentials to continue
                   </p>
                 </div>
@@ -218,17 +218,17 @@ const SellerLoginForm = () => {
                 <form onSubmit={handleLogin} className="space-y-4">
                   {/* Email */}
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 ml-0.5">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-600 ml-0.5">
                       Email Address
                     </label>
                     <div className="relative">
-                      <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={15} />
+                      <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
                       <input
                         type="email"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="seller@example.com"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FDF8F8] border-2 border-transparent focus:border-[#E36666]/30 focus:bg-white focus:outline-none text-[12px] font-medium text-slate-700 transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#189D91] focus:bg-white focus:outline-none text-[13px] font-semibold text-slate-800 placeholder:text-slate-400 transition-all"
                         required
                       />
                     </div>
@@ -237,30 +237,30 @@ const SellerLoginForm = () => {
                   {/* Password */}
                   <div className="space-y-1">
                     <div className="flex justify-between items-center ml-0.5">
-                      <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-600">
                         Password
                       </label>
                       <Link
                         to="/forgot-password?role=seller"
-                        className="text-[10px] font-semibold uppercase tracking-widest text-[#E36666] hover:underline underline-offset-4"
+                        className="text-[10px] font-bold uppercase tracking-widest text-[#189D91] hover:underline underline-offset-4"
                       >
                         Forgot?
                       </Link>
                     </div>
                     <div className="relative">
-                      <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={15} />
+                      <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#FDF8F8] border-2 border-transparent focus:border-[#E36666]/30 focus:bg-white focus:outline-none text-[12px] font-medium text-slate-700 transition-all"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-[#189D91] focus:bg-white focus:outline-none text-[13px] font-semibold text-slate-800 placeholder:text-slate-400 transition-all"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
                       >
                         {showPassword ? <FiEyeOff size={15} /> : <FiEye size={15} />}
                       </button>
@@ -272,7 +272,7 @@ const SellerLoginForm = () => {
                     whileTap={{ scale: 0.99 }}
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-[#E36666] text-white rounded-xl font-semibold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#E36666]/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+                    className="w-full py-3 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl font-bold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#189D91]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
                   >
                     {loading ? 'Authenticating...' : (
                       <>Login to Dashboard <FiArrowLeft className="rotate-180" size={14} /></>
@@ -281,15 +281,15 @@ const SellerLoginForm = () => {
                 </form>
 
                 <div className="mt-6 text-center space-y-3">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">
+                  <p className="text-[11px] font-semibold text-slate-600 uppercase tracking-widest">
                     New here?{' '}
-                    <Link to="/seller/signup" className="text-[#E36666] font-semibold border-b border-[#E36666]/30 pb-0.5">
+                    <Link to="/seller/signup" className="text-[#189D91] font-bold border-b border-[#189D91]/40 pb-0.5 hover:text-[#14847a]">
                       Join Now
                     </Link>
                   </p>
                   <Link
                     to="/seller/login"
-                    className="inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-900 transition-all font-semibold text-[10px] uppercase tracking-widest"
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition-all font-semibold text-[10px] uppercase tracking-widest"
                   >
                     <FiArrowLeft size={11} /> Back to Welcome
                   </Link>
@@ -345,7 +345,7 @@ const SellerLoginForm = () => {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="123456"
-                      className="w-full text-center tracking-[0.4em] font-mono py-3 rounded-xl bg-[#FDF8F8] border-2 border-transparent focus:border-[#E36666]/30 focus:bg-white focus:outline-none text-lg font-bold text-slate-800 transition-all"
+                      className="w-full text-center tracking-[0.4em] font-mono py-3 rounded-xl bg-[#F4FAF9] border-2 border-transparent focus:border-[#189D91]/30 focus:bg-white focus:outline-none text-lg font-bold text-slate-800 transition-all"
                       required
                       autoFocus
                     />
@@ -356,7 +356,7 @@ const SellerLoginForm = () => {
                     whileTap={{ scale: 0.99 }}
                     type="submit"
                     disabled={loading || otp.length < 4}
-                    className="w-full py-3 bg-[#E36666] text-white rounded-xl font-semibold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#E36666]/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+                    className="w-full py-3 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl font-bold text-[11px] uppercase tracking-[0.18em] shadow-lg shadow-[#189D91]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
                   >
                     {loading ? 'Verifying OTP...' : (
                       <>Verify & Continue <FiCheckCircle size={14} /></>
@@ -370,7 +370,7 @@ const SellerLoginForm = () => {
                     type="button"
                     onClick={handleResendOtp}
                     disabled={loading || resendCooldown > 0}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E36666] hover:text-[#c94949] disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#189D91] hover:text-[#c94949] disabled:opacity-50 transition-colors"
                   >
                     <FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP to Email'}

@@ -30,7 +30,7 @@ const mapBannerToForm = (banner) => ({
     caption: banner?.bgImage?.caption || '',
   },
   primaryBtnText: banner?.primaryBtnText || 'Shop Collection',
-  primaryBtnLink: banner?.primaryBtnLink || '/shop',
+  primaryBtnLink: banner?.primaryBtnLink || '/categories',
   secondaryBtnText: banner?.secondaryBtnText || 'View Gallery',
   secondaryBtnLink: banner?.secondaryBtnLink || '/gallery',
 });
@@ -44,7 +44,7 @@ const buildPayload = (form) => ({
     caption: form.bgImage?.caption?.trim() || '',
   },
   primaryBtnText: form.primaryBtnText?.trim() || 'Shop Collection',
-  primaryBtnLink: form.primaryBtnLink?.trim() || '/shop',
+  primaryBtnLink: form.primaryBtnLink?.trim() || '/categories',
   secondaryBtnText: form.secondaryBtnText?.trim() || 'View Gallery',
   secondaryBtnLink: form.secondaryBtnLink?.trim() || '/gallery',
 });
@@ -412,7 +412,7 @@ const ManageHeroBanner = () => {
                 <Field>
                   <Label>Primary Link</Label>
                   <PageLinkSelect value={bannerForm.primaryBtnLink} onChange={v => handleChange('primaryBtnLink', v)}
-                    className={inp} placeholder="/shop" />
+                    className={inp} placeholder="/categories" />
                 </Field>
                 <Field>
                   <Label>Secondary Button</Label>

@@ -272,7 +272,20 @@ const OrderTrackingPage = () => {
 
   const currentStatus = order?.status?.toLowerCase() || 'processing';
   const deliveryStatusLower = String(order?.deliveryStatus || '').toLowerCase();
-  const currentPipelineIdx = Math.max(0, STATUS_PIPELINE.findIndex(s => s.id === currentStatus || currentStatus.includes(s.id)));
+
+  const resolvePipelineIdx = (raw) => {
+    if (!raw) return -1;
+    if (raw.includes('delivered')) return 6;
+    if (raw.includes('out for delivery') || raw.includes('out-for-delivery')) return 5;
+    if (raw.includes('shipped') || raw.includes('shipping') || raw.includes('in transit') || raw.includes('in-transit') || raw.includes('dispatched')) return 4;
+    if (raw.includes('picked')) return 3;
+    if (raw.includes('packed') || raw.includes('ready') || raw.includes('accepted') || raw.includes('assigned')) return 2;
+    if (raw.includes('processing') || raw.includes('confirmed')) return 1;
+    if (raw.includes('pending') || raw.includes('placed')) return 0;
+    return -1;
+  };
+
+  const currentPipelineIdx = Math.max(0, resolvePipelineIdx(currentStatus), resolvePipelineIdx(deliveryStatusLower));
   const partner = order?.deliveryPartnerDetails?.name ? order.deliveryPartnerDetails : null;
   const aiPred = order?.aiPredictions?.estimatedDeliveryTime ? order.aiPredictions : {};
   const otpCode = order?.deliveryOtp || null;
@@ -315,27 +328,17 @@ const OrderTrackingPage = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9] py-5 pb-24 sm:py-6 md:pb-10 px-4 sm:px-6 lg:px-8">
       <div className="w-full space-y-4 sm:space-y-5">
-        <ProfileBreadcrumb currentLabel="Order Tracking" />
-        {/* Back Navigation Bar */}
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/80 shadow-xs text-xs font-bold transition-all active:scale-95"
-          >
-            <FiArrowLeft className="w-4 h-4 text-[#189D91]" />
-            <span>Back</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/orders')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 text-[#189D91] border border-teal-200/80 shadow-xs text-xs font-bold transition-all active:scale-95"
-          >
-            <FiPackage className="w-3.5 h-3.5" />
-            <span>All Orders</span>
-          </button>
-        </div>
+        <ProfileBreadcrumb
+          currentLabel="Order Tracking"
+          defaultParent={
+            orderId
+              ? [
+                  { label: 'Profile', path: '/profile' },
+                  { label: 'My Orders', path: '/orders' },
+                ]
+              : { label: 'Profile', path: '/profile' }
+          }
+        />
 
         {/* Hero Header Banner */}
         <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border border-teal-900/40">
@@ -377,86 +380,155 @@ const OrderTrackingPage = () => {
           </div>
         </div>
 
-        {/* AI Delivery ETA Card — only once a real estimate exists (order actually dispatched) */}
-        {(aiPred.estimatedDeliveryTime || fallbackEta) ? (
-          <div className="bg-gradient-to-r from-[#189D91] to-[#125950] rounded-2xl p-4 sm:px-5 sm:py-4 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3.5">
-              <div className="p-2.5 bg-white/15 text-white rounded-xl shrink-0">
-                <FiClock className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center space-x-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full">
-                    AI Arrival Prediction
-                  </span>
-                  <span className="text-[10px] font-bold bg-white text-[#125950] px-2 py-0.5 rounded-full uppercase">
-                    Confidence: {aiPred.confidenceLevel || 'high'}
-                  </span>
-                </div>
-                <h2 className="text-base sm:text-lg font-sans font-extrabold text-white mt-1">
-                  Expected Arrival: {aiPred.estimatedDeliveryTime || fallbackEta}
-                </h2>
-                <p className="text-xs font-medium text-teal-50 max-w-2xl">
-                  {aiPred.message || 'Your interior decor items are being transported safely along an optimized route.'}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={fetchTrackingData}
-              className="px-3.5 py-2 bg-white hover:bg-teal-50 text-[#125950] font-bold text-xs rounded-xl shadow-xs inline-flex items-center gap-2 shrink-0 self-start md:self-auto"
-            >
-              <FiRefreshCw size={13} /> Refresh Live Status
-            </button>
-          </div>
-        ) : (
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 bg-[#189D91]/10 text-[#189D91] rounded-xl flex items-center justify-center shrink-0">
-                <FiClock className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-sans font-bold text-slate-900">Estimated arrival not available yet</h2>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">
-                  We&apos;ll show a delivery time estimate here once your order is dispatched and out for delivery.
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={fetchTrackingData}
-              className="px-3.5 py-2 bg-[#189D91]/10 hover:bg-[#189D91]/20 text-[#189D91] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto transition-colors"
-            >
-              <FiRefreshCw size={13} /> Refresh Status
-            </button>
-          </div>
-        )}
+        {/* Back Navigation Bar */}
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/80 shadow-xs text-xs font-bold transition-all active:scale-95 cursor-pointer"
+          >
+            <FiArrowLeft className="w-4 h-4 text-[#189D91]" />
+            <span>Back</span>
+          </button>
 
-        {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-2.5 scrollbar-none max-w-full">
-          {[
-            { id: 'live-map', label: 'Live GPS Map', icon: FiNavigation },
-            { id: 'timeline', label: 'Status Pipeline (7-Steps)', icon: FiCheckCircle },
-            { id: 'items', label: `Order Items (${order?.orderItems?.length || 1})`, icon: FiPackage },
-            { id: 'pod', label: 'Proof of Delivery & Rating', icon: FiShield }
-          ].map(tab => (
+          <div className="flex items-center gap-2">
+            {order?._id && (
+              <button
+                type="button"
+                onClick={() => navigate(`/orders/${order._id}`)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              >
+                <FiFileText className="w-3.5 h-3.5 text-[#189D91]" />
+                <span>Order Details</span>
+              </button>
+            )}
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 ${activeTab === tab.id
-                ? 'bg-[#189D91] text-white shadow-sm'
-                : 'bg-white border border-slate-200/80 text-slate-600 hover:text-[#189D91] hover:border-[#189D91]/40'
-                }`}
+              type="button"
+              onClick={() => navigate('/orders')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 text-[#189D91] border border-teal-200/80 shadow-xs text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
-              <tab.icon className={activeTab === tab.id ? 'text-white text-sm' : 'text-slate-400 text-sm'} />
-              <span>{tab.label}</span>
+              <FiPackage className="w-3.5 h-3.5" />
+              <span>My Orders</span>
             </button>
-          ))}
+          </div>
         </div>
 
-        {/* MAIN TAB CONTENT */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* MAIN 2-COLUMN WORKSPACE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-          {/* Left 2-Cols: Interactive Workspace View */}
-          <div className="lg:col-span-2 space-y-6">
+          {/* Left 8 Cols: Ordered Product, ETA, Tabs & Active Tracker */}
+          <div className="lg:col-span-8 space-y-5">
+
+            {/* Ordered Product Card */}
+            {order && (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
+                {(order.orderItems || []).map((item, idx) => {
+                  const productId = item.product?._id || (typeof item.product === 'string' ? item.product : null) || item.productId;
+                  const sellerName = order.seller?.shopName || order.seller?.fullName || 'Riddha Interior Mart';
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => productId && navigate(`/product/${productId}`)}
+                      className={`p-4 sm:p-5 flex items-start justify-between gap-4 ${
+                        productId ? 'cursor-pointer hover:bg-slate-50/70 transition-colors group' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#189D91] transition-colors">
+                          {item.name}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Qty: {item.quantity} &middot; ₹{(item.price || 0).toLocaleString('en-IN')} each
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Seller: <span className="font-semibold text-slate-700">{sellerName}</span>
+                        </p>
+                        <p className="text-base font-extrabold text-slate-900 pt-0.5">
+                          ₹{((item.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-slate-100 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
+                        <ProductImage src={item.image || item.product?.images?.[0]} alt={item.name} className="w-full h-full object-contain" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* AI Delivery ETA Card */}
+            {(aiPred.estimatedDeliveryTime || fallbackEta) ? (
+              <div className="bg-gradient-to-r from-[#189D91] to-[#125950] rounded-2xl p-4 sm:px-5 sm:py-4 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex items-center space-x-3.5">
+                  <div className="p-2.5 bg-white/15 text-white rounded-xl shrink-0">
+                    <FiClock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full">
+                        AI Arrival Prediction
+                      </span>
+                      <span className="text-[10px] font-bold bg-white text-[#125950] px-2 py-0.5 rounded-full uppercase">
+                        Confidence: {aiPred.confidenceLevel || 'high'}
+                      </span>
+                    </div>
+                    <h2 className="text-base sm:text-lg font-sans font-extrabold text-white mt-1">
+                      Expected Arrival: {aiPred.estimatedDeliveryTime || fallbackEta}
+                    </h2>
+                    <p className="text-xs font-medium text-teal-50 max-w-2xl">
+                      {aiPred.message || 'Your interior decor items are being transported safely along an optimized route.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={fetchTrackingData}
+                  className="px-3.5 py-2 bg-white hover:bg-teal-50 text-[#125950] font-bold text-xs rounded-xl shadow-xs inline-flex items-center gap-2 shrink-0 self-start md:self-auto cursor-pointer"
+                >
+                  <FiRefreshCw size={13} /> Refresh Live Status
+                </button>
+              </div>
+            ) : (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 bg-[#189D91]/10 text-[#189D91] rounded-xl flex items-center justify-center shrink-0">
+                    <FiClock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-sans font-bold text-slate-900">Estimated arrival not available yet</h2>
+                    <p className="text-xs font-medium text-slate-500 mt-0.5">
+                      We&apos;ll show a delivery time estimate here once your order is dispatched and out for delivery.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={fetchTrackingData}
+                  className="px-3.5 py-2 bg-[#189D91]/10 hover:bg-[#189D91]/20 text-[#189D91] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto transition-colors cursor-pointer"
+                >
+                  <FiRefreshCw size={13} /> Refresh Status
+                </button>
+              </div>
+            )}
+
+            {/* Tab Navigation */}
+            <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-2.5 scrollbar-none max-w-full">
+              {[
+                { id: 'live-map', label: 'Live GPS Map', icon: FiNavigation },
+                { id: 'timeline', label: 'Order Timeline', icon: FiCheckCircle },
+                { id: 'pod', label: 'Proof of Delivery & Rating', icon: FiShield }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === tab.id
+                    ? 'bg-[#189D91] text-white shadow-sm'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:text-[#189D91] hover:border-[#189D91]/40'
+                    }`}
+                >
+                  <tab.icon className={activeTab === tab.id ? 'text-white text-sm' : 'text-slate-400 text-sm'} />
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
 
             {/* TAB 1: LIVE GPS MAP */}
             {activeTab === 'live-map' && (
@@ -678,17 +750,29 @@ const OrderTrackingPage = () => {
               <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
                 <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans">Order Package Items</h3>
                 <div className="space-y-3">
-                  {(order?.orderItems || []).map((item, idx) => (
-                    <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center space-x-3.5 text-xs">
-                      <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 shrink-0">
-                        <ProductImage src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  {(order?.orderItems || []).map((item, idx) => {
+                    const productId = item.product?._id || (typeof item.product === 'string' ? item.product : null) || item.productId;
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => productId && navigate(`/product/${productId}`)}
+                        className={`p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center space-x-3.5 text-xs transition-all ${
+                          productId ? 'cursor-pointer hover:border-[#189D91]/50 hover:bg-teal-50/30 group' : ''
+                        }`}
+                      >
+                        <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                          <ProductImage src={item.image || item.product?.images?.[0]} alt={item.name} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-sans font-bold text-slate-900 group-hover:text-[#189D91] text-sm truncate transition-colors">{item.name}</h4>
+                          <p className="text-slate-500 mt-0.5">Qty: {item.quantity} · ₹{(item.price || 0).toLocaleString('en-IN')}</p>
+                        </div>
+                        {productId && (
+                          <FiChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#189D91] shrink-0 transition-colors" />
+                        )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-sans font-bold text-slate-900 text-sm truncate">{item.name}</h4>
-                        <p className="text-slate-500 mt-0.5">Qty: {item.quantity} · ₹{(item.price || 0).toLocaleString('en-IN')}</p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -771,8 +855,46 @@ const OrderTrackingPage = () => {
 
           </div>
 
-          {/* Right Col: Delivery Partner Card & Quick Info */}
-          <div className="space-y-6">
+          {/* Right 4 Cols: Price Details, Delivery Partner & Destination */}
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+
+            {/* Price Details Card */}
+            {order && (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-2.5 text-xs">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 border-b border-slate-100 pb-2.5">Price Details</h3>
+                <div className="flex items-center justify-between text-slate-600">
+                  <span>Items price</span>
+                  <span className="font-semibold text-slate-800">₹{(order.itemsPrice ?? order.totalPrice ?? 0).toLocaleString('en-IN')}</span>
+                </div>
+                {order.taxAmount > 0 && (
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>GST / Tax</span>
+                    <span className="font-semibold text-slate-800">₹{order.taxAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-slate-600">
+                  <span>Shipping</span>
+                  <span className="font-semibold text-slate-800">{order.shippingPrice > 0 ? `₹${order.shippingPrice.toLocaleString('en-IN')}` : 'FREE'}</span>
+                </div>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-sm font-extrabold text-slate-900">
+                  <span>Total amount</span>
+                  <span>₹{(order.totalPrice || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Paid By</span>
+                  <span className="font-bold text-slate-700">{order.paymentMethod || (order.isPaid ? 'Online Payment' : 'Cash On Delivery')}</span>
+                </div>
+                {order.status !== 'Cancelled' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/order/invoice/${order._id}`)}
+                    className="w-full mt-2 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FiFileText size={13} className="text-[#189D91]" /> Download Invoice
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Delivery Partner Card */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">

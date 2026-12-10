@@ -632,7 +632,11 @@ exports.getMyOrders = async (req, res) => {
       const statuses = req.query.status.split(',').map((s) => s.trim()).filter(Boolean);
       query.status = statuses.length > 1 ? { $in: statuses } : statuses[0];
     }
-    const result = await paginate(Order, query, req);
+    const result = await paginate(Order, query, req, {
+      path: 'orderItems.product',
+      select: 'category subcategory name',
+      populate: { path: 'category', select: 'name' }
+    });
     res.status(200).json({
       success: true,
       count: result.data.length,

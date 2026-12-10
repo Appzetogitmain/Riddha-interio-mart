@@ -30,6 +30,10 @@ const ProfileBreadcrumb = ({
     if (fromState.label !== currentLabel) {
       trail.push(fromState);
     }
+  } else if (Array.isArray(defaultParent)) {
+    defaultParent.forEach((item) => {
+      if (item?.label && item.label !== currentLabel) trail.push(item);
+    });
   } else if (defaultParent && defaultParent.label !== currentLabel) {
     trail.push(defaultParent);
   }

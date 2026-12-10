@@ -3255,13 +3255,29 @@ const Profile = () => {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     {addresses.map((addr) => (
-                      <div key={addr._id} className="p-4 rounded-xl border border-gray-200/80 bg-gray-50/40 space-y-1">
-                        <div className="flex items-center justify-between">
+                      <div key={addr._id} className="p-4 rounded-xl border border-gray-200/80 bg-gray-50/40 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#189D91]/10 text-[#189D91]">{addr.addressType || 'Home'}</span>
-                          {addr.isDefault && <span className="text-[10px] font-bold text-emerald-600">Default</span>}
+                          <div className="flex items-center gap-2">
+                            {addr.isDefault && <span className="text-[10px] font-bold text-emerald-600">Default</span>}
+                            <button
+                              type="button"
+                              onClick={() => navigate('/addresses', { state: { editId: addr._id } })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:border-[#189D91] text-slate-700 hover:text-[#189D91] text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                              <FiEdit3 size={11} />
+                              <span>Edit</span>
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-xs font-bold text-slate-800 pt-1">{addr.fullName} · {addr.mobileNumber}</p>
-                        <p className="text-xs text-gray-500">{addr.fullAddress}, {addr.city} - {addr.pincode}</p>
+                        <p className="text-xs font-bold text-slate-800 pt-1">{addr.fullName}</p>
+                        <p className="text-xs text-gray-600 leading-relaxed">
+                          {[addr.fullAddress, addr.landmark, addr.city, addr.state].filter(Boolean).join(', ')}
+                          {addr.pincode ? ` – ${addr.pincode}` : ''}
+                        </p>
+                        {addr.mobileNumber && (
+                          <p className="text-[11px] text-gray-500 font-medium">Phone: +91 {addr.mobileNumber}</p>
+                        )}
                       </div>
                     ))}
                   </div>

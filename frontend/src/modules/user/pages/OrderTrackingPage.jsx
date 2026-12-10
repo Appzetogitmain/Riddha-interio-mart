@@ -1027,9 +1027,20 @@ const OrderTrackingPage = () => {
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3 text-xs">
               <h3 className="font-bold text-slate-900 font-display text-sm">Delivery Destination</h3>
               <div className="space-y-1">
-                <div className="font-bold text-slate-800">{order?.shippingAddress?.fullName || 'Ankit Ahirwar'}</div>
-                <div className="text-slate-600 leading-relaxed">{order?.shippingAddress?.fullAddress || 'Suite 402, Indiranagar 100ft Road, Bengaluru, KA - 560038'}</div>
-                <div className="text-slate-500 font-mono pt-1">Phone: {order?.shippingAddress?.mobileNumber || '+91 98765 43210'}</div>
+                <div className="font-bold text-slate-800">
+                  {order?.shippingAddress?.fullName || 'Ankit Ahirwar'}
+                  {order?.shippingAddress?.addressType ? ` (${order.shippingAddress.addressType})` : ''}
+                </div>
+                <div className="text-slate-600 leading-relaxed">
+                  {[
+                    order?.shippingAddress?.fullAddress,
+                    order?.shippingAddress?.landmark,
+                    order?.shippingAddress?.city,
+                    order?.shippingAddress?.state
+                  ].filter(Boolean).join(', ') || 'Suite 402, Indiranagar 100ft Road, Bengaluru, KA'}
+                  {order?.shippingAddress?.pincode ? ` – ${order.shippingAddress.pincode}` : ''}
+                </div>
+                <div className="text-slate-500 font-mono pt-1">Phone: +91 {order?.shippingAddress?.mobileNumber || '98765 43210'}</div>
               </div>
             </div>
 

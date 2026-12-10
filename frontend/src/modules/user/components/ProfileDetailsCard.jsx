@@ -119,14 +119,19 @@ const ProfileDetailsCard = ({ user, isEnterprise, memberSince, addresses = [] })
               Manage Addresses →
             </Link>
           </div>
-          <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 text-xs text-slate-700 space-y-0.5">
+          <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 text-xs text-slate-700 space-y-1">
             <p className="font-bold text-slate-900">
               {defaultAddress.fullName} ({defaultAddress.addressType || 'Home'})
             </p>
-            <p>{defaultAddress.fullAddress}</p>
-            <p className="text-gray-500">
-              {defaultAddress.city}, {defaultAddress.pincode} • {defaultAddress.mobileNumber}
+            <p className="leading-relaxed">
+              {[defaultAddress.fullAddress, defaultAddress.landmark, defaultAddress.city, defaultAddress.state].filter(Boolean).join(', ')}
+              {defaultAddress.pincode ? ` – ${defaultAddress.pincode}` : ''}
             </p>
+            {defaultAddress.mobileNumber && (
+              <p className="text-gray-500 font-medium">
+                Phone: +91 {defaultAddress.mobileNumber}
+              </p>
+            )}
           </div>
         </div>
       )}

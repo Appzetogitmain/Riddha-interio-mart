@@ -170,7 +170,6 @@ const Navbar = () => {
   const isInitPath = currentPath.includes('/splash') || currentPath.includes('/onboarding');
   const isCartPage = currentPath === "/cart";
 
-  if (isInitPath) return null;
   const [pincode, setPincode] = useState('700016');
   const [showMoreCategories, setShowMoreCategories] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -305,6 +304,8 @@ const Navbar = () => {
   const handleDropdownEnter = () => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
   };
+
+  if (isInitPath) return null;
 
   return (
     <>

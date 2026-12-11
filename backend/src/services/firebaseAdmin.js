@@ -16,13 +16,18 @@ function initFirebase() {
     } else if (process.env.FIREBASE_SERVICE_ACCOUNT_PATH) {
       const path = require('path');
       const fs = require('fs');
-      const fullPath = path.resolve(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
-      if (fs.existsSync(fullPath)) {
+      const rawPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
+      const candidates = [
+        path.resolve(rawPath),
+        path.resolve(__dirname, '../..', rawPath),
+      ];
+      const fullPath = candidates.find((p) => fs.existsSync(p));
+      if (fullPath) {
         const serviceAccount = require(fullPath);
         credential = admin.credential.cert(serviceAccount);
         console.log(`[FCM Admin] Initialized successfully from file: ${fullPath}`);
       } else {
-        console.warn(`[FCM Admin WARNING] Service account file not found at: ${fullPath}`);
+        console.warn(`[FCM Admin WARNING] Service account file not found at: ${candidates[0]}`);
       }
     }
 

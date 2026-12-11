@@ -184,27 +184,26 @@ async function persistForAdmins({ title, message, type, metadata, actionUrl }) {
 }
 
 // -----------------------------------------------------------------------------
-// FCM Push Helper (fires only for offline recipients)
+// FCM Push Helper (dispatches device push notifications)
 // -----------------------------------------------------------------------------
 
 /**
- * Dispatch FCM push for a single recipient if they are offline.
+ * Dispatch FCM push for a single recipient.
+ * Sent even when a Socket.IO connection exists so backgrounded/minimized tabs
+ * and mobile devices still receive OS-level push notifications.
  */
 async function maybePushToUser(role, id, recipientModel, { title, body, data }) {
-  if (isUserOnline(role, id)) return; // Online → Socket.IO handles it, skip FCM
   await sendPushNotificationForUser(id, recipientModel, { title, body, data });
 }
 
 /**
- * Dispatch FCM push to each offline admin.
+ * Dispatch FCM push to each admin.
  * @param {Array} admins - Admin documents
  * @param {{ title, body, data }} pushPayload
  */
 async function maybePushToOfflineAdmins(admins, pushPayload) {
   for (const admin of admins) {
-    if (!isUserOnline('admin', admin._id.toString())) {
-      await sendPushNotificationForUser(admin._id, 'Admin', pushPayload);
-    }
+    await sendPushNotificationForUser(admin._id, 'Admin', pushPayload);
   }
 }
 
@@ -701,43 +700,64 @@ async function notifyAdminBulkOrderConfirmed(payload) {
   });
 }
 
-async function notifyLowStock(sellerId, payload) {
+function formatLowStockMessage(payload = {}) {
+  if (payload.message) return payload.message;
+  const name = payload.name || 'A product';
+  const skuPart = payload.sku ? ` (SKU: ${payload.sku})` : '';
+  const remaining = typeof payload.remainingStock === 'number' ? payload.remainingStock : null;
+  if (remaining === 0) {
+    return `Product "${name}"${skuPart} is now out of stock (0 units remaining).`;
+  }
+  if (remaining !== null) {
+    return `Product "${name}"${skuPart} is running low on stock (${remaining} ${remaining === 1 ? 'unit' : 'units'} remaining).`;
+  }
+  return `Product "${name}"${skuPart} is running low on stock.`;
+}
+
+async function notifyLowStock(sellerId, payload = {}) {
   if (!io) return;
-  
+  const message = formatLowStockMessage(payload);
+  const productIdStr = payload.productId ? String(payload.productId) : '';
+  const sellerActionUrl = productIdStr ? `/seller/stock-management?productId=${productIdStr}` : '/seller/stock-management';
+  const adminActionUrl = productIdStr ? `/admin/stock-management?productId=${productIdStr}` : '/admin/stock-management';
+  const enrichedPayload = { ...payload, message };
+
   // Notify specific seller
   if (sellerId) {
     const notif = await persistNotification({
       recipient: sellerId,
       recipientModel: 'Seller',
       title: 'Low Stock Alert',
-      message: payload.message || 'A product is running low on stock.',
+      message,
       type: 'stock_alert',
-      metadata: payload
+      metadata: enrichedPayload,
+      actionUrl: sellerActionUrl
     });
-    io.to(`seller:${sellerId}`).emit('product:low_stock', payload);
+    io.to(`seller:${sellerId}`).emit('product:low_stock', { ...enrichedPayload, actionUrl: sellerActionUrl });
     if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
 
     await maybePushToUser('seller', sellerId, 'Seller', {
       title: 'Low Stock Alert',
-      body: payload.message || 'A product is running low on stock.',
-      data: { type: 'stock_alert', productId: String(payload.productId || '') }
+      body: message,
+      data: { type: 'stock_alert', productId: productIdStr, actionUrl: sellerActionUrl }
     });
   }
-  
+
   // Also notify admins
   const { admins, sample: adminNotif } = await persistForAdmins({
     title: 'Low Stock Alert',
-    message: payload.message || 'A product is running low on stock.',
+    message,
     type: 'stock_alert',
-    metadata: payload
+    metadata: enrichedPayload,
+    actionUrl: adminActionUrl
   });
-  io.to('role:admin').emit('product:low_stock', payload);
+  io.to('role:admin').emit('product:low_stock', { ...enrichedPayload, actionUrl: adminActionUrl });
   if (adminNotif) io.to('role:admin').emit('notification:new', adminNotif);
 
   await maybePushToOfflineAdmins(admins, {
     title: 'Low Stock Alert',
-    body: payload.message || 'A product is running low on stock.',
-    data: { type: 'stock_alert', productId: String(payload.productId || '') }
+    body: message,
+    data: { type: 'stock_alert', productId: productIdStr, actionUrl: adminActionUrl }
   });
 }
 

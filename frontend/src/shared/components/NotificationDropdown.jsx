@@ -46,8 +46,23 @@ function getTheme(notif) {
 
 function getNavTarget(notif, isSeller, isAdmin) {
   const data = notif.data || {};
-  // Notifications created with a redirect URL always go there
   const url = notif.link || notif.actionUrl || data.actionUrl;
+  if (notif.type === 'stock_alert') {
+    if (isAdmin) {
+      return {
+        label: 'View Stock',
+        path: url || (data.productId ? `/admin/stock-management?productId=${data.productId}` : '/admin/stock-management'),
+      };
+    }
+    if (isSeller) {
+      return {
+        label: 'View Stock',
+        path: url || (data.productId ? `/seller/stock-management?productId=${data.productId}` : '/seller/stock-management'),
+      };
+    }
+    return null;
+  }
+  // Notifications created with a redirect URL always go there
   if (url) return { label: isAdmin ? 'Review Request' : 'Open', path: url };
   switch (notif.type) {
     case 'seller_approval':
@@ -64,10 +79,6 @@ function getNavTarget(notif, isSeller, isAdmin) {
       if (isAdmin)  return { label: 'View Order', path: data.orderId ? `/admin/orders/view/${data.orderId}` : '/admin/orders/all' };
       if (isSeller) return { label: 'View Orders', path: '/seller/orders' };
       return { label: 'View Order', path: data.orderId ? `/orders/${data.orderId}` : '/orders' };
-    case 'stock_alert':
-      if (isAdmin)  return { label: 'View Inventory', path: '/admin/inventory' };
-      if (isSeller) return { label: 'View Products',  path: '/seller/my-products' };
-      return null;
     default:
       return null;
   }

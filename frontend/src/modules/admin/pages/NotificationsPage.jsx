@@ -192,17 +192,27 @@ const NotificationsPage = () => {
                     >
                       Dismiss
                     </button>
-                    {selectedNotification.link && (
-                      <button 
-                        onClick={() => {
-                          navigate(selectedNotification.link);
-                          setSelectedNotification(null);
-                        }}
-                        className="px-8 py-3.5 rounded-2xl bg-deep-espresso text-white text-xs font-semibold uppercase tracking-widest hover:bg-dusty-cocoa transition-all shadow-lg shadow-deep-espresso/20 flex items-center gap-2"
-                      >
-                        Action <FiChevronRight size={16} />
-                      </button>
-                    )}
+                    {(() => {
+                      const actionLink = selectedNotification.link || (
+                        selectedNotification.type === 'stock_alert'
+                          ? (selectedNotification.data?.productId
+                              ? `/admin/stock-management?productId=${selectedNotification.data.productId}`
+                              : '/admin/stock-management')
+                          : ''
+                      );
+                      if (!actionLink) return null;
+                      return (
+                        <button
+                          onClick={() => {
+                            navigate(actionLink);
+                            setSelectedNotification(null);
+                          }}
+                          className="px-8 py-3.5 rounded-2xl bg-deep-espresso text-white text-xs font-semibold uppercase tracking-widest hover:bg-dusty-cocoa transition-all shadow-lg shadow-deep-espresso/20 flex items-center gap-2"
+                        >
+                          {selectedNotification.type === 'stock_alert' ? 'View Stock' : 'Action'} <FiChevronRight size={16} />
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>

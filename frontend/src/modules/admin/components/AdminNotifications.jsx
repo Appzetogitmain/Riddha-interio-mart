@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiPackage, FiX, FiArrowRight, FiTruck, FiBriefcase, FiLayers, FiBell } from 'react-icons/fi';
+import { FiPackage, FiX, FiArrowRight, FiTruck, FiBriefcase, FiLayers, FiBell, FiAlertCircle } from 'react-icons/fi';
 import { connectSocket, disconnectSocket } from '../../../shared/utils/socket';
 import { useNavigate } from 'react-router-dom';
 
@@ -76,6 +76,11 @@ const AdminNotifications = ({ token }) => {
       setActiveNotification({ ...payload, type: 'request' });
     });
 
+    socket.on('product:low_stock', (payload) => {
+      playSound();
+      setActiveNotification({ ...payload, type: 'low_stock' });
+    });
+
     socket.on('connect_error', (err) => {
       console.error('Admin socket connection error:', err.message);
       if (err.message === 'AUTH_INVALID_TOKEN' || err.message === 'AUTH_TOKEN_REQUIRED' || err.message === 'AUTH_INVALID') {
@@ -93,6 +98,7 @@ const AdminNotifications = ({ token }) => {
       socket.off('order:seller_response');
       socket.off('batch:new');
       socket.off('admin:request');
+      socket.off('product:low_stock');
       socket.off('connect');
       socket.off('connect_error');
     };
@@ -148,6 +154,7 @@ const AdminNotifications = ({ token }) => {
      if (activeNotification.type === 'product') return <FiPackage size={28} className="animate-bounce" />;
      if (activeNotification.type === 'delivery_reg' || activeNotification.type === 'delivery_resp') return <FiTruck size={28} className="animate-bounce" />;
      if (activeNotification.type === 'seller_reg') return <FiBriefcase size={28} className="animate-bounce" />;
+     if (activeNotification.type === 'low_stock') return <FiAlertCircle size={28} className="animate-bounce" />;
      return <FiPackage size={28} className="animate-bounce" />;
   };
 
@@ -156,6 +163,7 @@ const AdminNotifications = ({ token }) => {
      if (activeNotification.type === 'product') return 'bg-amber-50 text-amber-600';
      if (activeNotification.type === 'delivery_reg') return 'bg-blue-50 text-blue-600';
      if (activeNotification.type === 'seller_reg') return 'bg-teal-50 text-teal-600';
+     if (activeNotification.type === 'low_stock') return 'bg-orange-50 text-orange-600';
      if (activeNotification.type === 'delivery_resp') return activeNotification.status === 'Accepted' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600';
      if (activeNotification.type === 'order_resp') return activeNotification.sellerResponse === 'Accepted' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600';
      return 'bg-brand-pink/5 text-red-800';
@@ -179,6 +187,7 @@ const AdminNotifications = ({ token }) => {
               activeNotification.type === 'delivery_resp' ? (activeNotification.status === 'Accepted' ? 'bg-emerald-500' : 'bg-rose-500') :
               activeNotification.type === 'order_resp' ? (activeNotification.sellerResponse === 'Accepted' ? 'bg-emerald-500' : 'bg-rose-500') :
               activeNotification.type === 'product' ? 'bg-amber-500' :
+              activeNotification.type === 'low_stock' ? 'bg-orange-500' :
               'bg-gradient-to-r from-red-800 to-deep-espresso'
             }`} />
 
@@ -197,6 +206,7 @@ const AdminNotifications = ({ token }) => {
                      activeNotification.type === 'seller_reg' ? 'New Seller Request' :
                      activeNotification.type === 'delivery_resp' ? 'Delivery Response' :
                      activeNotification.type === 'order_resp' ? 'Seller Order Response' :
+                     activeNotification.type === 'low_stock' ? 'Low Stock Alert' :
                      'Incoming Order'}
                   </h3>
                   <button 
@@ -214,8 +224,12 @@ const AdminNotifications = ({ token }) => {
                     : activeNotification.type === 'seller_reg' ? `${activeNotification.fullName} wants to join`
                     : activeNotification.type === 'delivery_resp' ? `Order ${activeNotification.status}`
                     : activeNotification.type === 'order_resp' ? `Seller ${activeNotification.sellerResponse} the order`
+                    : activeNotification.type === 'low_stock' ? (activeNotification.name || 'Low Stock Alert')
                     : `₹${activeNotification.totalPrice?.toLocaleString()} Order Received`}
                </p>
+               {activeNotification.type === 'low_stock' && activeNotification.message && (
+                 <p className="text-xs text-slate-600 leading-snug pt-0.5">{activeNotification.message}</p>
+               )}
                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-brand-teal font-medium mt-2">
                   <span className="flex items-center gap-1">
                      <span className={`w-1.5 h-1.5 rounded-full ${
@@ -225,6 +239,7 @@ const AdminNotifications = ({ token }) => {
                        activeNotification.type === 'seller_reg' ? 'bg-teal-500' :
                        activeNotification.type === 'delivery_resp' ? (activeNotification.status === 'Accepted' ? 'bg-emerald-500' : 'bg-rose-500') :
                        activeNotification.type === 'order_resp' ? (activeNotification.sellerResponse === 'Accepted' ? 'bg-emerald-500' : 'bg-rose-500') :
+                       activeNotification.type === 'low_stock' ? 'bg-orange-500' :
                        'bg-green-500'
                      }`}></span>
                      {activeNotification.type === 'batch' ? (activeNotification.shopName || activeNotification.sellerName) :
@@ -233,6 +248,7 @@ const AdminNotifications = ({ token }) => {
                       activeNotification.type === 'seller_reg' ? activeNotification.shopName :
                       activeNotification.type === 'delivery_resp' ? activeNotification.deliveryBoyName :
                       activeNotification.type === 'order_resp' ? (activeNotification.customerName || 'Customer') :
+                      activeNotification.type === 'low_stock' ? (activeNotification.remainingStock === 0 ? 'Out of Stock' : `${activeNotification.remainingStock ?? 0} Units Left`) :
                       (activeNotification.customerName || 'Premium Client')}
                   </span>
                   <span className="opacity-30">•</span>
@@ -242,6 +258,7 @@ const AdminNotifications = ({ token }) => {
                          activeNotification.type === 'seller_reg' ? (activeNotification.phone || activeNotification.email) :
                          activeNotification.type === 'delivery_resp' ? `Order ID: ...${activeNotification.orderId?.slice(-6)}` :
                          activeNotification.type === 'order_resp' ? `Order ID: ...${activeNotification.orderId?.slice(-6)}` :
+                         activeNotification.type === 'low_stock' ? (activeNotification.sku ? `SKU: ${activeNotification.sku}` : 'Inventory Alert') :
                          (activeNotification.shippingCity || 'Global')}</span>
                   {activeNotification.type === 'order' && (
                     <>
@@ -264,6 +281,8 @@ const AdminNotifications = ({ token }) => {
                           navigate('/admin/delivery/pending');
                         } else if (activeNotification.type === 'seller_reg') {
                           navigate('/admin/sellers/pending');
+                        } else if (activeNotification.type === 'low_stock') {
+                          navigate(activeNotification.productId ? `/admin/stock-management?productId=${activeNotification.productId}` : '/admin/stock-management');
                         } else {
                           // 'order', 'delivery_resp', and 'order_resp' all resolve to the order detail view.
                           navigate(`/admin/orders/view/${activeNotification.orderId}`);
@@ -277,6 +296,7 @@ const AdminNotifications = ({ token }) => {
                       activeNotification.type === 'seller_reg' ? 'bg-teal-600 text-white hover:bg-teal-700' :
                       activeNotification.type === 'delivery_resp' ? (activeNotification.status === 'Accepted' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') :
                       activeNotification.type === 'order_resp' ? (activeNotification.sellerResponse === 'Accepted' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') :
+                      activeNotification.type === 'low_stock' ? 'bg-orange-600 text-white hover:bg-orange-700' :
                       'bg-deep-espresso text-white hover:bg-red-900'
                     }`}
                   >
@@ -286,6 +306,7 @@ const AdminNotifications = ({ token }) => {
                      activeNotification.type === 'seller_reg' ? 'Review Seller' :
                      activeNotification.type === 'delivery_resp' ? 'View Order' :
                      activeNotification.type === 'order_resp' ? 'View Order' :
+                     activeNotification.type === 'low_stock' ? 'View Stock' :
                      'Process Now'} <FiArrowRight size={14} />
                   </button>
                   <button 

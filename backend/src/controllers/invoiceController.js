@@ -64,6 +64,7 @@ const buildSampleSeller = () => ({
   shopName: "Sample Furniture Works",
   fullName: "Sample Seller",
   shopAddress: "Plot 12, Industrial Area, Indore, Madhya Pradesh - 452001",
+  location: { city: "Indore", state: "Madhya Pradesh" },
   gstNumber: "23BBBBB1111B1Z6",
   phone: "9998887770",
   email: "seller@example.com",

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import { 
   FiSearch, 
@@ -21,6 +22,8 @@ import api from '../../../shared/utils/api';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const StockManagement = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const targetProductId = searchParams.get('productId') || '';
   const [products, setProducts] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +54,19 @@ const StockManagement = () => {
       fetchReservations();
     }
   }, [activeTab]);
+
+  // When navigated from a low-stock notification (?productId=...), focus that exact product
+  useEffect(() => {
+    if (!targetProductId || products.length === 0) return;
+    const target = products.find((p) => String(p._id) === String(targetProductId));
+    if (!target) return;
+    setActiveTab('inventory');
+    setViewMode('all');
+    setSelectedSeller('all');
+    setFilter('all');
+    setSearchTerm(target.sku || target.name || '');
+    setAdjustingId(target._id);
+  }, [targetProductId, products]);
 
   const fetchStockData = async () => {
     try {
@@ -602,7 +618,7 @@ const StockManagement = () => {
                         const availableStock = product.countInStock - reservedCount;
 
                         return (
-                          <tr key={product._id} className="hover:bg-slate-50/40 transition-colors group">
+                          <tr key={product._id} className={`transition-colors group ${String(product._id) === String(targetProductId) ? 'bg-amber-50/70 ring-1 ring-inset ring-amber-300' : 'hover:bg-slate-50/40'}`}>
                             <td className="px-5 py-4">
                               <div className="flex items-center gap-3.5">
                                 <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-50 border border-slate-200/80 shrink-0 group-hover:scale-105 transition-transform duration-300">

@@ -837,8 +837,8 @@ exports.adjustStock = async (req, res, next) => {
           socketModule.notifyLowStock(product.seller, {
             productId: product._id,
             name: product.name,
-            remainingStock: product.countInStock,
-            message: `Product "${product.name}" (SKU: ${product.sku || 'N/A'}) has fallen to a critical level of ${product.countInStock} units.`
+            sku: product.sku,
+            remainingStock: product.countInStock
           });
         }
       }
@@ -945,8 +945,8 @@ exports.batchAdjustStock = async (req, res, next) => {
                 socketModule.notifyLowStock(updatedProd.seller, {
                   productId: updatedProd._id,
                   name: updatedProd.name,
-                  remainingStock: updatedProd.countInStock,
-                  message: `Product "${updatedProd.name}" (SKU: ${updatedProd.sku || 'N/A'}) has fallen to a critical level of ${updatedProd.countInStock} units.`
+                  sku: updatedProd.sku,
+                  remainingStock: updatedProd.countInStock
                 });
               }
             }

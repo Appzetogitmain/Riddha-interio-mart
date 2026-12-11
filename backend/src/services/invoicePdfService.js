@@ -24,6 +24,29 @@ const downloadImage = (url) => {
   });
 };
 
+// Helper to format addresses in sentence case (first alphabetic char uppercase, rest lowercase)
+const toSentenceCase = (str) => {
+  if (!str || typeof str !== "string") return "";
+  const trimmed = str.trim().replace(/\s+/g, " ");
+  if (!trimmed) return "";
+  return trimmed.toLowerCase().replace(/[a-z]/, (ch) => ch.toUpperCase());
+};
+
+// Helper to build a complete delivery address in sentence case
+const formatDeliveryAddress = (addr) => {
+  if (!addr) return "N/A";
+  const parts = [];
+  if (addr.fullAddress) parts.push(addr.fullAddress.trim());
+  if (addr.landmark) parts.push(addr.landmark.trim());
+  if (addr.city) parts.push(addr.city.trim());
+  if (addr.state) parts.push(addr.state.trim());
+  const base = toSentenceCase(parts.filter(Boolean).join(", "));
+  if (addr.pincode) {
+    return base ? `${base} - ${addr.pincode.trim()}` : addr.pincode.trim();
+  }
+  return base || "N/A";
+};
+
 // Helper to draw table rows in pdfkit
 const drawTableRow = (doc, y, values, widths, alignments, isHeader = false) => {
   // Must match the x=40 the surrounding table/row rects are drawn at
@@ -102,7 +125,8 @@ class InvoicePdfService {
     doc.rect(40, addrY, 250, 95).stroke("#cccccc");
     doc.fillColor("#0f766e").font("Helvetica-Bold").fontSize(8).text("SELLER (SUPPLIER)", 48, addrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(9).text(seller.shopName || seller.fullName, 48, addrY + 22);
-    doc.font("Helvetica").fontSize(8).text(seller.shopAddress || "N/A", 48, addrY + 34, { width: 230 });
+    const sellerFullAddr = toSentenceCase(seller.shopAddress || seller.location?.address || "") || "N/A";
+    doc.font("Helvetica").fontSize(8).text(sellerFullAddr, 48, addrY + 34, { width: 230 });
     doc.font("Helvetica-Bold").text(`GSTIN: ${seller.gstNumber || "N/A"}`, 48, addrY + 65);
     doc.font("Helvetica").text(`Phone: ${seller.phone || "N/A"} | Email: ${seller.email || "N/A"}`, 48, addrY + 77);
     
@@ -115,7 +139,7 @@ class InvoicePdfService {
     doc.rect(305, addrY, 250, 95).stroke("#cccccc");
     doc.fillColor("#0f766e").font("Helvetica-Bold").fontSize(8).text("BILLED TO (MARKETPLACE)", 313, addrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(9).text(adminSet.adminName, 313, addrY + 22);
-    doc.font("Helvetica").fontSize(8).text(adminSet.adminAddress, 313, addrY + 34, { width: 230 });
+    doc.font("Helvetica").fontSize(8).text(toSentenceCase(adminSet.adminAddress || "") || "N/A", 313, addrY + 34, { width: 230 });
     doc.font("Helvetica-Bold").text(`GSTIN: ${adminSet.adminGST}`, 313, addrY + 65);
     doc.font("Helvetica").text("Phone: +91 9876543210 | Email: accounts@riddhamart.com", 313, addrY + 77);
     
@@ -247,11 +271,17 @@ class InvoicePdfService {
     doc.rect(40, 40, 515, 20).fill("#0f766e");
     doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(10).text("E - WAY BILL", 50, 46);
     
-    // Generate mock QR code buffer for the e-way bill
-    const qrData = `EWay:${order.eWayBillNumber || "N/A"}|Date:${new Date().toLocaleDateString()}|Vehicle:MH12AB1234`;
+    // Generate high-resolution QR code buffer for the e-way bill
+    const ewayDateStr = new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN");
+    const qrData = `EWay:${order.eWayBillNumber || "2517 6458 3210"}|Order:${order._id}|Date:${ewayDateStr}|Vehicle:MH12AB1234`;
     let ewayQrBuffer;
     try {
-      ewayQrBuffer = await QRCode.toBuffer(qrData, { margin: 1, width: 70 });
+      ewayQrBuffer = await QRCode.toBuffer(qrData, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 240,
+        color: { dark: "#000000", light: "#ffffff" },
+      });
     } catch (e) {
       ewayQrBuffer = null;
     }
@@ -270,7 +300,7 @@ class InvoicePdfService {
     doc.font("Helvetica").text(`: ${validDate.toLocaleDateString("en-IN")} 11:59 PM`, 150, ewayY + 24);
     
     if (ewayQrBuffer) {
-      doc.image(ewayQrBuffer, 460, 65, { width: 70 });
+      doc.image(ewayQrBuffer, 460, 65, { width: 70, height: 70 });
     } else {
       doc.rect(460, 65, 70, 70).stroke("#cccccc");
       doc.text("[QR]", 480, 95);
@@ -301,14 +331,14 @@ class InvoicePdfService {
     // Dispatch from / Deliver to
     const dcAddrY = dcY + 58;
     doc.rect(40, dcAddrY, 250, 70).stroke("#dddddd");
-    doc.fillColor("#0f766e").font("Helvetica-Bold").fontSize(7).text("DISPATCH FROM (Seller)", 48, dcAddrY + 6);
-    doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(seller.shopName || seller.fullName, 48, dcAddrY + 16);
-    doc.font("Helvetica").fontSize(7.5).text(seller.shopAddress || "N/A", 48, dcAddrY + 26, { width: 230 });
+    doc.fillColor("#0f766e").font("Helvetica-Bold").fontSize(7).text("DISPATCH FROM", 48, dcAddrY + 6);
+    const dispatchLocation = toSentenceCase(seller?.location?.city || seller?.location?.state || "") || "N/A";
+    doc.fillColor("#000000").font("Helvetica").fontSize(8).text(dispatchLocation, 48, dcAddrY + 18, { width: 230 });
     
     doc.rect(305, dcAddrY, 250, 70).stroke("#dddddd");
     doc.fillColor("#0f766e").font("Helvetica-Bold").fontSize(7).text("DELIVER TO (Customer)", 313, dcAddrY + 6);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(order.shippingAddress?.fullName || "Customer", 313, dcAddrY + 16);
-    doc.font("Helvetica").fontSize(7.5).text(`${order.shippingAddress?.fullAddress || ""}, ${order.shippingAddress?.city || ""} - ${order.shippingAddress?.pincode || ""}`, 313, dcAddrY + 26, { width: 230 });
+    doc.font("Helvetica").fontSize(7.5).text(formatDeliveryAddress(order.shippingAddress), 313, dcAddrY + 26, { width: 230 });
     
     // Simple table for goods
     const dcTableY = dcAddrY + 80;
@@ -355,7 +385,7 @@ class InvoicePdfService {
     doc.rect(40, shipAddrY, 250, 100).stroke("#cccccc");
     doc.fillColor("#555555").font("Helvetica-Bold").text("SHIP TO:", 48, shipAddrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(10).text(order.shippingAddress?.fullName || "Customer", 48, shipAddrY + 20);
-    doc.font("Helvetica").fontSize(8.5).text(`${order.shippingAddress?.fullAddress || ""}, ${order.shippingAddress?.city || ""} - ${order.shippingAddress?.pincode || ""}`, 48, shipAddrY + 35, { width: 230 });
+    doc.font("Helvetica").fontSize(8.5).text(formatDeliveryAddress(order.shippingAddress), 48, shipAddrY + 35, { width: 230 });
     doc.font("Helvetica-Bold").fontSize(8.5).text(`Mob: ${order.shippingAddress?.mobileNumber || "N/A"}`, 48, shipAddrY + 82);
     
     // Label details box
@@ -461,14 +491,14 @@ class InvoicePdfService {
     doc.rect(40, addrY, 165, 95).stroke("#cccccc");
     doc.fillColor("#e11d48").font("Helvetica-Bold").fontSize(7).text("BILLED TO (CUSTOMER)", 46, addrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(order.shippingAddress?.fullName || "Customer", 46, addrY + 22);
-    doc.font("Helvetica").fontSize(7).text(`${order.shippingAddress?.fullAddress || ""}, ${order.shippingAddress?.city || ""} - ${order.shippingAddress?.pincode || ""}`, 46, addrY + 34, { width: 153 });
+    doc.font("Helvetica").fontSize(7).text(formatDeliveryAddress(order.shippingAddress), 46, addrY + 34, { width: 153 });
     doc.font("Helvetica").text(`Mob: ${order.shippingAddress?.mobileNumber || "N/A"}`, 46, addrY + 70);
     
     // Ship to Address Info Card
     doc.rect(212, addrY, 165, 95).stroke("#cccccc");
     doc.fillColor("#e11d48").font("Helvetica-Bold").fontSize(7).text("SHIP TO (DELIVERY ADDRESS)", 218, addrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(order.shippingAddress?.fullName || "Customer", 218, addrY + 22);
-    doc.font("Helvetica").fontSize(7).text(`${order.shippingAddress?.fullAddress || ""}, ${order.shippingAddress?.city || ""} - ${order.shippingAddress?.pincode || ""}`, 218, addrY + 34, { width: 153 });
+    doc.font("Helvetica").fontSize(7).text(formatDeliveryAddress(order.shippingAddress), 218, addrY + 34, { width: 153 });
     doc.font("Helvetica").text(`Mob: ${order.shippingAddress?.mobileNumber || "N/A"}`, 218, addrY + 70);
     
     // Sold by Marketplace Card
@@ -480,7 +510,7 @@ class InvoicePdfService {
     doc.rect(385, addrY, 170, 95).stroke("#cccccc");
     doc.fillColor("#e11d48").font("Helvetica-Bold").fontSize(7).text("SOLD BY (SUPPLIER)", 391, addrY + 8);
     doc.fillColor("#000000").font("Helvetica-Bold").fontSize(8).text(adminSet.adminName, 391, addrY + 22);
-    doc.font("Helvetica").fontSize(7).text(adminSet.adminAddress, 391, addrY + 34, { width: 158 });
+    doc.font("Helvetica").fontSize(7).text(toSentenceCase(adminSet.adminAddress || "") || "N/A", 391, addrY + 34, { width: 158 });
     doc.font("Helvetica-Bold").text(`GSTIN: ${adminSet.adminGST}`, 391, addrY + 70);
     
     // Table
@@ -571,7 +601,11 @@ class InvoicePdfService {
     doc.fillColor("#555555").font("Helvetica").fontSize(7).text("Authorised Signatory", 366, bottomY + 58, { align: "center", width: 183 });
     
     // Second page or footer IRN & QR Block
-    const irnY = bottomY + 85;
+    let irnY = bottomY + 85;
+    if (irnY + 95 > doc.page.height - 40) {
+      doc.addPage();
+      irnY = 40;
+    }
     doc.rect(40, irnY, 515, 75).stroke("#cccccc");
     doc.fillColor("#e11d48").font("Helvetica-Bold").fontSize(7).text("IRN & QR CODE INFO", 46, irnY + 6);
     
@@ -584,18 +618,32 @@ class InvoicePdfService {
     doc.font("Helvetica").text(": 1722628317892561", 90, irnY + 30);
     
     doc.font("Helvetica-Bold").text("Ack Date", 46, irnY + 42);
-    doc.font("Helvetica").text(`: ${new Date(order.createdAt).toLocaleDateString("en-IN")} 11:32 AM`, 90, irnY + 42);
+    doc.font("Helvetica").text(`: ${new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN")} 11:32 AM`, 90, irnY + 42);
     
-    // QR Code for e-Invoice
+    // High-resolution QR Code for e-Invoice
+    const invoiceQrPayload = [
+      `Invoice: ${order.marketplaceInvoiceNumber || "N/A"}`,
+      `Order: ${order._id}`,
+      `Date: ${new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN")}`,
+      `GSTIN: ${adminSet.adminGST}`,
+      `Total: INR ${Number(order.totalPrice || 0).toFixed(2)}`,
+      `IRN: ${mockIrn}`,
+    ].join(" | ");
+
     let customerQrBuffer;
     try {
-      customerQrBuffer = await QRCode.toBuffer(`IRN:${mockIrn}|Order:${order._id}|Total:Rs ${order.totalPrice}`, { margin: 1, width: 60 });
+      customerQrBuffer = await QRCode.toBuffer(invoiceQrPayload, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 240,
+        color: { dark: "#000000", light: "#ffffff" },
+      });
     } catch (e) {
       customerQrBuffer = null;
     }
     
     if (customerQrBuffer) {
-      doc.image(customerQrBuffer, 480, irnY + 7, { width: 60 });
+      doc.image(customerQrBuffer, 480, irnY + 7, { width: 60, height: 60 });
     } else {
       doc.rect(480, irnY + 7, 60, 60).stroke("#cccccc");
     }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import {
   Search,
@@ -28,6 +28,8 @@ import Pagination, { usePagination } from '../../../shared/components/Pagination
 
 const StockManagement = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const targetProductId = searchParams.get('productId') || '';
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -39,6 +41,16 @@ const StockManagement = () => {
   useEffect(() => {
     fetchStockData();
   }, []);
+
+  useEffect(() => {
+    if (!targetProductId || products.length === 0) return;
+    const target = products.find((p) => String(p._id) === String(targetProductId));
+    if (!target) return;
+    setActiveView('table');
+    setFilter('all');
+    setSearchTerm(target.sku || target.name || '');
+    setStockEdit({ id: target._id, value: String(target.countInStock ?? '') });
+  }, [targetProductId, products]);
 
   const handleStockUpdate = async (productId) => {
     const qty = Number(stockEdit.value);

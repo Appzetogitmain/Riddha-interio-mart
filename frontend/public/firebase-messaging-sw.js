@@ -42,15 +42,19 @@ messaging.onBackgroundMessage((payload) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const urlToOpen = new URL('/', self.location.origin).href;
+  const targetPath = event.notification.data?.actionUrl || '/';
+  const urlToOpen = new URL(targetPath, self.location.origin).href;
 
   event.waitUntil(
     clients
       .matchAll({ type: 'window', includeUncontrolled: true })
       .then((windowClients) => {
-        // If app is already open, focus it
+        // If app is already open, focus and navigate it
         for (const client of windowClients) {
-          if (client.url === urlToOpen && 'focus' in client) {
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            if ('navigate' in client && targetPath !== '/') {
+              client.navigate(urlToOpen);
+            }
             return client.focus();
           }
         }

@@ -371,6 +371,7 @@ exports.addOrderItems = async (req, res) => {
               data: {
                 productId: updatedProduct._id,
                 name: updatedProduct.name,
+                sku: updatedProduct.sku,
                 remainingStock: inventoryService.getRemainingStock(updatedProduct, matchedRes.variantId)
               }
             });
@@ -1504,6 +1505,7 @@ exports.verifyPayment = async (req, res) => {
             data: {
               productId: updatedProduct._id,
               name: updatedProduct.name,
+              sku: updatedProduct.sku,
               remainingStock: inventoryService.getRemainingStock(updatedProduct, reservation.variantId)
             }
           });
@@ -1655,6 +1657,7 @@ exports.handleRazorpayWebhook = async (req, res) => {
             data: {
               productId: updatedProduct._id,
               name: updatedProduct.name,
+              sku: updatedProduct.sku,
               remainingStock: inventoryService.getRemainingStock(updatedProduct, reservation.variantId)
             }
           });

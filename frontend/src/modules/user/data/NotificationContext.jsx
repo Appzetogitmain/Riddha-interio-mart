@@ -126,7 +126,12 @@ export const NotificationProvider = ({ children }) => {
       registerFCMToken(api.post.bind(api)).catch(() => {});
 
       // --- FCM: Foreground message listener (app is open + focused) ---
-      onForegroundMessage(handleIncomingPush).then((unsubscribe) => {
+      // Only surface via FCM if Socket.IO is disconnected to avoid duplicate in-app toasts
+      onForegroundMessage((payload) => {
+        if (!newSocket.connected) {
+          handleIncomingPush(payload);
+        }
+      }).then((unsubscribe) => {
         fcmUnsubscribeRef.current = unsubscribe;
       });
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../../shared/utils/api';
 import { connectSocket } from '../../../shared/utils/socket';
 import { playNotificationSound } from '../../../shared/utils/notificationSound';
+import { registerFCMToken, revokeFCMToken, onForegroundMessage } from '../../../shared/utils/fcmService';
 
 // Admin notification feed (requests submitted to admin: seller/delivery signups, product batches,
 // returns, payouts, support tickets, ...). Each item carries `link` = the page where it is handled.
@@ -45,11 +46,25 @@ export default function useAdminRequestFeed(token, { limit = 30 } = {}) {
     if (token) {
       socket = connectSocket({ token });
       socket.on('notification:new', onNew);
+      registerFCMToken(api.post.bind(api)).catch(() => {});
+    } else {
+      revokeFCMToken(api.delete.bind(api)).catch(() => {});
     }
+
+    let unsubscribeFcm = () => {};
+    if (token) {
+      onForegroundMessage(() => {
+        refresh();
+      }).then((unsub) => {
+        if (typeof unsub === 'function') unsubscribeFcm = unsub;
+      });
+    }
+
     return () => {
       alive.current = false;
       clearInterval(poll);
       if (socket) socket.off('notification:new', onNew);
+      unsubscribeFcm();
     };
   }, [token, refresh]);
 

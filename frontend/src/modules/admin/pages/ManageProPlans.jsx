@@ -186,10 +186,10 @@ const ManageProPlans = () => {
               <span className="p-2 rounded-xl bg-amber-100 text-amber-600 font-bold">
                 <LuCrown className="w-6 h-6" />
               </span>
-              <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">Pro Subscription Plans</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">B2B Subscription Plans</h1>
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              Create, edit, and configure pricing tiers and AI feature access for Riddha Pro members.
+              Create, edit, and configure B2B Enterprise pricing tiers and AI feature access.
             </p>
           </div>
 
@@ -197,7 +197,7 @@ const ManageProPlans = () => {
             onClick={() => openModal()}
             className="flex items-center justify-center gap-2 px-5 py-3 bg-[#189D91] hover:bg-[#148379] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
           >
-            <LuPlus className="w-5 h-5" /> Add New Plan
+            <LuPlus className="w-5 h-5" /> Add B2B Plan
           </button>
         </div>
 
@@ -209,13 +209,13 @@ const ManageProPlans = () => {
         ) : plans.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center border border-gray-100 shadow-sm">
             <LuCrown className="w-12 h-12 text-amber-400 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-gray-800">No Subscription Plans Found</h3>
-            <p className="text-sm text-gray-500 mb-4">Click below to create your first Pro plan.</p>
+            <h3 className="text-lg font-bold text-gray-800">No B2B Subscription Plans Found</h3>
+            <p className="text-sm text-gray-500 mb-4">Click below to create your first B2B plan.</p>
             <button
               onClick={() => openModal()}
               className="px-4 py-2 bg-[#189D91] text-white font-bold text-xs rounded-lg"
             >
-              Create Plan
+              Create B2B Plan
             </button>
           </div>
         ) : (
@@ -313,7 +313,7 @@ const ManageProPlans = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-4 border-b border-gray-100">
             <div>
               <h2 className="text-xl font-black text-gray-900 tracking-tight flex items-center gap-2">
-                <LuZap className="text-[#189D91]" /> Purchased Subscriptions History (Audit Log)
+                <LuZap className="text-[#189D91]" /> Purchased B2B Subscriptions History (Audit Log)
               </h2>
               <p className="text-xs text-gray-500 font-medium mt-0.5">
                 Real-time admin view of all users who purchased or upgraded to Riddha Pro.
@@ -414,7 +414,7 @@ const ManageProPlans = () => {
                   <div className="flex items-center gap-2">
                     <LuSparkles className="w-5 h-5 text-[#189D91]" />
                     <h2 className="text-xl font-black text-gray-900">
-                      {editingPlan ? 'Edit Subscription Plan' : 'Create New Pro Plan'}
+                      {editingPlan ? 'Edit B2B Subscription Plan' : 'Create New B2B Plan'}
                     </h2>
                   </div>
                   <button

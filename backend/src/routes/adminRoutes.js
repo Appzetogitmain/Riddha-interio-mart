@@ -13,6 +13,7 @@ const {
   suspendSeller,
   unsuspendSeller,
   getSellerAccountSummary,
+  getAllSellersBusinessOverview,
   getDashboardStats,
   getStockStatus,
   getAssistants,
@@ -54,6 +55,7 @@ router.get('/orders/search', protect, authorize('admin'), checkPermission('order
 // Seller Management routes (Admin only)
 router.get('/sellers/pending', protect, authorize('admin'), checkPermission('sellers'), getPendingSellers);
 router.get('/sellers/active', protect, authorize('admin'), checkPermission('sellers'), getActiveSellers);
+router.get('/sellers/business-overview', protect, authorize('admin'), checkPermission('sellers'), getAllSellersBusinessOverview);
 router.get('/sellers/:id/pdf', protect, authorize('admin'), checkPermission('sellers'), downloadSellerAgreementPDF);
 router.put('/sellers/:id/approve', protect, authorize('admin'), checkPermission('sellers'), approveSeller);
 router.delete('/sellers/:id', protect, authorize('admin'), checkPermission('sellers'), deleteSeller);

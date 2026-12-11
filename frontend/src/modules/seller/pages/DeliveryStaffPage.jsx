@@ -5,7 +5,7 @@ import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
 import {
   LuTruck, LuPlus, LuSearch, LuPhone, LuCar, LuWallet,
-  LuPackage, LuRotateCcw, LuCalendar, LuMapPin, LuTrash2, LuChevronDown, LuCheck
+  LuPackage, LuRotateCcw, LuCalendar, LuMapPin, LuTrash2, LuChevronDown, LuCheck, LuX
 } from 'react-icons/lu';
 import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 
@@ -22,6 +22,7 @@ const DeliveryStaffPage = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [partnerSearch, setPartnerSearch] = useState('');
   const [selectedPartnerKey, setSelectedPartnerKey] = useState('all');
+  const [detailPartnerKey, setDetailPartnerKey] = useState(null);
 
   // Filters
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'seller-managed' | 'in-app'
@@ -107,6 +108,11 @@ const DeliveryStaffPage = () => {
   const selectedPartner = useMemo(
     () => partners.find((p) => p.key === selectedPartnerKey) || null,
     [partners, selectedPartnerKey]
+  );
+
+  const detailPartner = useMemo(
+    () => partners.find((p) => p.key === detailPartnerKey) || null,
+    [partners, detailPartnerKey]
   );
 
   const visibleOrders = useMemo(() => {
@@ -441,7 +447,13 @@ const DeliveryStaffPage = () => {
                         </Link>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-bold text-slate-800">{row.partnerName}</p>
+                        <button
+                          type="button"
+                          onClick={() => setDetailPartnerKey(row.partnerKey)}
+                          className="font-bold text-slate-800 hover:text-[#189D91] hover:underline text-left cursor-pointer"
+                        >
+                          {row.partnerName}
+                        </button>
                         <p className="text-[10px] text-slate-500">
                           {row.partnerPhone} · {row.partnerType === 'in-app' ? 'In-App' : 'My Staff'}
                         </p>
@@ -478,6 +490,163 @@ const DeliveryStaffPage = () => {
           )}
         </div>
       </div>
+
+      {/* Delivery Boy Details Modal */}
+      {detailPartner && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setDetailPartnerKey(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg font-bold text-slate-900">{detailPartner.name}</h2>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    detailPartner.type === 'in-app' ? 'bg-teal-50 text-[#189D91]' : 'bg-slate-200 text-slate-700'
+                  }`}>
+                    {detailPartner.type === 'in-app' ? 'In-App Partner' : 'My Delivery Staff'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-1"><LuPhone size={12} /> {detailPartner.phone || '—'}</span>
+                  {detailPartner.vehicleNumber && (
+                    <span className="inline-flex items-center gap-1"><LuCar size={12} /> {detailPartner.vehicleNumber}</span>
+                  )}
+                  {detailPartner.drivingLicense && <span>DL: {detailPartner.drivingLicense}</span>}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailPartnerKey(null)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <LuX size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-5">
+              {/* Summary KPIs */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Assigned</p>
+                  <p className="text-lg font-extrabold text-slate-900 mt-0.5">{detailPartner.stats?.totalAssigned || 0}</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <p className="text-[10px] font-bold uppercase text-emerald-700">Orders Done</p>
+                  <p className="text-lg font-extrabold text-emerald-800 mt-0.5">{detailPartner.stats?.delivered || 0}</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                  <p className="text-[10px] font-bold uppercase text-rose-700">Returned</p>
+                  <p className="text-lg font-extrabold text-rose-800 mt-0.5">{detailPartner.stats?.returned || 0}</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Payment</p>
+                  <p className="text-lg font-extrabold text-slate-900 mt-0.5">{fmtCurrency(detailPartner.stats?.totalOrderValue)}</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">COD: {fmtCurrency(detailPartner.stats?.totalCodCollected)}</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+                  <p className="text-[10px] font-bold uppercase text-[#189D91]">
+                    {detailPartner.wallet ? 'Wallet Balance' : 'Online Paid'}
+                  </p>
+                  <p className="text-lg font-extrabold text-slate-900 mt-0.5">
+                    {detailPartner.wallet
+                      ? fmtCurrency(detailPartner.wallet.earningsBalance)
+                      : fmtCurrency(Math.max(0, (detailPartner.stats?.totalOrderValue || 0) - (detailPartner.stats?.totalCodCollected || 0)))}
+                  </p>
+                  {detailPartner.wallet && (
+                    <p className="text-[10px] text-slate-600 mt-0.5">Earned: {fmtCurrency(detailPartner.wallet.totalEarned)}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Orders List for this Delivery Boy */}
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Assigned Orders ({(detailPartner.orders || []).length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPartnerKey(detailPartner.key);
+                      setDetailPartnerKey(null);
+                    }}
+                    className="text-[11px] font-bold text-[#189D91] hover:underline cursor-pointer"
+                  >
+                    Filter main table by {detailPartner.name}
+                  </button>
+                </div>
+                {(detailPartner.orders || []).length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-500">No orders assigned yet.</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                        <tr>
+                          <th className="px-3.5 py-2.5">Order ID</th>
+                          <th className="px-3.5 py-2.5">Customer &amp; City</th>
+                          <th className="px-3.5 py-2.5 text-center">Distance</th>
+                          <th className="px-3.5 py-2.5 text-right">Payment</th>
+                          <th className="px-3.5 py-2.5">Pickup</th>
+                          <th className="px-3.5 py-2.5">Delivery</th>
+                          <th className="px-3.5 py-2.5">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {[...(detailPartner.orders || [])]
+                          .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0))
+                          .map((o) => (
+                            <tr key={o._id} className="hover:bg-slate-50/70">
+                              <td className="px-3.5 py-2.5 font-bold text-slate-900">
+                                <Link
+                                  to={`/seller/orders/${o._id}`}
+                                  onClick={() => setDetailPartnerKey(null)}
+                                  className="hover:text-[#189D91] hover:underline"
+                                >
+                                  #{o.orderNumber}
+                                </Link>
+                              </td>
+                              <td className="px-3.5 py-2.5">
+                                <p className="font-semibold text-slate-800">{o.customerName}</p>
+                                <p className="text-[10px] text-slate-500">{o.city}{o.pincode ? ` - ${o.pincode}` : ''}</p>
+                              </td>
+                              <td className="px-3.5 py-2.5 text-center text-slate-700">
+                                {o.distanceKm != null ? `${o.distanceKm} km` : '—'}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-right">
+                                <p className="font-bold text-slate-900">{fmtCurrency(o.totalPrice)}</p>
+                                <p className="text-[10px] text-slate-500">{o.paymentMethod}</p>
+                              </td>
+                              <td className="px-3.5 py-2.5 text-[11px] text-slate-600">{fmtDateTime(o.pickupDate)}</td>
+                              <td className="px-3.5 py-2.5 text-[11px] text-slate-600">{fmtDateTime(o.deliveredDate)}</td>
+                              <td className="px-3.5 py-2.5">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  o.isReturned
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : o.status === 'Delivered'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-blue-50 text-blue-700'
+                                }`}>
+                                  {o.isReturned ? `Returned${o.returnReason ? ` (${o.returnReason})` : ''}` : o.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 };

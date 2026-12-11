@@ -20,6 +20,7 @@ import {
   FiImage,
   FiPercent,
   FiTrendingUp,
+  FiBarChart2,
   FiPlus,
   FiLogOut,
   FiUsers,
@@ -221,6 +222,11 @@ const menuGroups = [
             icon: FiGrid,
             label: "Active Sellers",
           },
+          {
+            path: "/admin/sellers/business-overview",
+            icon: FiBarChart2,
+            label: "Business Overview",
+          },
         ],
       },
       {
@@ -281,7 +287,7 @@ const menuGroups = [
       },
       { path: "/admin/manage-advertisements", icon: FiStar, label: "Advertisement Plans" },
       { path: "/admin/manage-category-banners", icon: FiImage, label: "Category Banner Ads" },
-      { path: "/admin/pro-plans", icon: LuCrown, label: "Pro AI Subscription Plans" },
+      { path: "/admin/pro-plans", icon: LuCrown, label: "B2B Subscription Plans" },
       { path: "/admin/b2c-plans", icon: LuCrown, label: "B2C Subscription Plans" },
       { path: "/admin/manage-bundles", icon: FiZap, label: "Smart Bundles" },
       {

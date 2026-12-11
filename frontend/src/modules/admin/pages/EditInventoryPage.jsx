@@ -743,9 +743,15 @@ const EditInventoryPage = () => {
                       </div>
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="space-y-2"><label className={labelCls}>Seller B2B Price (₹)</label><input type="number" value={formData.sellerB2bPrice} onChange={(e) => setFormData({ ...formData, sellerB2bPrice: e.target.value, b2bPrice: Math.round(Number(e.target.value) * (1 + (Number(formData.b2bAdminCommission) || 0) / 100)) || '' })} className={inputCls} /></div>
+                        <div className="space-y-2">
+                          <label className={labelCls}>Seller B2B Price (₹ / Piece)</label>
+                          <input type="number" value={formData.sellerB2bPrice} onChange={(e) => setFormData({ ...formData, sellerB2bPrice: e.target.value, b2bPrice: Math.round(Number(e.target.value) * (1 + (Number(formData.b2bAdminCommission) || 0) / 100)) || '' })} className={inputCls} />
+                          {Number(formData.sellerB2bPrice) > 0 && Number(formData.sellerPrice || formData.price) > 0 && Number(formData.sellerB2bPrice) > Number(formData.sellerPrice || formData.price) && (
+                            <p className="text-[10px] font-semibold text-amber-600">Warning: Per-piece B2B price is higher than B2C price.</p>
+                          )}
+                        </div>
                         <div className="space-y-2"><label className={labelCls}>B2B Commission (%)</label><input type="number" step="any" value={formData.b2bAdminCommission} onChange={(e) => setFormData({ ...formData, b2bAdminCommission: e.target.value, b2bPrice: Math.round(Number(formData.sellerB2bPrice) * (1 + (Number(e.target.value) || 0) / 100)) || '' })} className={inputCls} /></div>
-                        <div className="space-y-2"><label className={labelCls}>Final B2B Price (₹)</label><input type="number" value={formData.b2bPrice} readOnly title="Calculated from Seller B2B Price and commission" className={inputCls + ' opacity-70'} /></div>
+                        <div className="space-y-2"><label className={labelCls}>Final B2B Price (₹ / Piece)</label><input type="number" value={formData.b2bPrice} readOnly title="Calculated from Seller B2B Price and commission" className={inputCls + ' opacity-70'} /></div>
                         <div className="space-y-2"><label className={labelCls}>B2B Min Qty</label><input type="number" value={formData.b2bMinQty} onChange={(e) => setFormData({ ...formData, b2bMinQty: e.target.value })} className={inputCls} /></div>
                       </div>
 

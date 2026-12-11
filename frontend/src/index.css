@@ -242,7 +242,7 @@
 }
 
 .seller-theme .text-white,
-.seller-theme [class*="text-white"] {
+.seller-theme .hover\:text-white:hover {
   color: #ffffff !important;
 }
 

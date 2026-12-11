@@ -2156,7 +2156,10 @@ const Profile = () => {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                    <LuCrown size={11} /> {b2cPlanName}
+                    <LuCrown size={11} /> B2C • {b2cPlanName}
+                  </span>
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
+                    B2C Customer Account
                   </span>
                   <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-400/30 border border-emerald-300/40 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                     Active
@@ -2896,7 +2899,7 @@ const Profile = () => {
                   </span>
                 ) : (
                   <span className="text-[9px] font-black uppercase tracking-widest bg-[#189D91]/10 text-[#189D91] px-2.5 py-1 rounded-full border border-[#189D91]/15">
-                    Standard Customer
+                    B2C Standard Customer
                   </span>
                 )}
                 <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
@@ -2984,7 +2987,7 @@ const Profile = () => {
               <div className="p-3 bg-[#189D91]/5 rounded-xl border border-[#189D91]/15 flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">
-                    {isEnterprise ? 'Enterprise Account' : 'Customer Account'}
+                    {isEnterprise ? 'B2B Enterprise Account' : 'B2C Customer Account'}
                   </p>
                   <p className="text-xs font-bold text-slate-800 truncate">{user.fullName || user.name || 'My Account'}</p>
                 </div>

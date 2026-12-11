@@ -311,10 +311,10 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
 
             <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-black uppercase tracking-wider mb-1.5 backdrop-blur-sm shadow-sm">
               <LuCrown className="w-3.5 h-3.5 text-amber-300" />
-              {user?.userType === 'enterpriser' ? 'Unlock All AI Features' : 'Unlock Express & Fastest Delivery'}
+              {user?.userType === 'enterpriser' ? 'B2B Enterprise • Unlock All AI Features' : 'B2C • Unlock Express & Fastest Delivery'}
             </div>
             <h2 className="text-xl md:text-2xl font-black tracking-tight text-white drop-shadow-sm">
-              Upgrade to Riddha Pro Subscription
+              {user?.userType === 'enterpriser' ? 'Upgrade to B2B Subscription' : 'Upgrade to B2C Subscription'}
             </h2>
             <p className="text-xs md:text-sm text-white font-medium mt-0.5 max-w-xl mx-auto drop-shadow-sm opacity-95">
               {user?.userType === 'enterpriser'

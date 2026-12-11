@@ -381,10 +381,14 @@ const AddProduct = () => {
       case 'sku':
         if (value && !/^[A-Za-z0-9\-_\/\.]+$/.test(value)) return 'Only letters, numbers, and - _ / . allowed';
         return '';
-      case 'b2bPrice':
-        if (value === '' || value === undefined || value === null) return 'Enterprise price is required';
-        if (isNaN(Number(value)) || Number(value) <= 0) return 'Must be greater than ₹0';
+      case 'b2bPrice': {
+        if (value === '' || value === undefined || value === null) return 'Enterprise price per piece is required';
+        const bp = Number(value);
+        const p = Number(data.price);
+        if (isNaN(bp) || bp <= 0) return 'Must be greater than ₹0';
+        if (p > 0 && bp > p) return `Per-piece B2B price cannot exceed B2C price (₹${p.toLocaleString('en-IN')})`;
         return '';
+      }
       case 'b2bMinQty':
         if (value === '' || value === undefined || value === null) return 'Enterprise Min Qty is required';
         if (!Number.isInteger(Number(value)) || Number(value) <= 0) return 'Must be a whole number > 0';
@@ -422,8 +426,13 @@ const AddProduct = () => {
     if (touched[name]) {
       setFieldErrors(prev => ({ ...prev, [name]: validateField(name, value, newData) }));
     }
-    if (name === 'price' && touched['discountPrice']) {
-      setFieldErrors(prev => ({ ...prev, discountPrice: validateField('discountPrice', newData.discountPrice, newData) }));
+    if (name === 'price') {
+      if (touched['discountPrice']) {
+        setFieldErrors(prev => ({ ...prev, discountPrice: validateField('discountPrice', newData.discountPrice, newData) }));
+      }
+      if (touched['b2bPrice']) {
+        setFieldErrors(prev => ({ ...prev, b2bPrice: validateField('b2bPrice', newData.b2bPrice, newData) }));
+      }
     }
   };
   // ────────────────────────────────────────────────────────────────────────────
@@ -1787,20 +1796,31 @@ const AddProduct = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest relative group">
-                            Enterprise Price (₹) <span className="text-red-400">*</span>
-                            <span className="invisible group-hover:visible absolute left-0 -top-8 w-max bg-slate-800 text-white text-[10px] rounded px-2 py-1 shadow-lg normal-case tracking-normal z-10">Platform commission will be automatically applied to your base price</span>
+                            Enterprise Price (₹ / Piece) <span className="text-red-400">*</span>
+                            <span className="invisible group-hover:visible absolute left-0 -top-8 w-max bg-slate-800 text-white text-[10px] rounded px-2 py-1 shadow-lg normal-case tracking-normal z-10">Enter per-piece B2B price (not total for Min Qty). Platform commission is applied on top.</span>
                           </label>
                           <input
                             required
                             type="number"
                             min="1"
-                            placeholder="0.00"
+                            placeholder="Per piece B2B price"
                             value={formData.b2bPrice}
                             onChange={(e) => handleFieldChange('b2bPrice', e.target.value)}
                             onBlur={() => handleBlur('b2bPrice')}
                             className={`w-full px-6 py-4 rounded-2xl border-none font-bold text-slate-900 transition-all ${fc('b2bPrice')}`}
                           />
                           {fieldErr('b2bPrice')}
+                          {!fieldErrors['b2bPrice'] && (
+                            <p className="text-[9px] text-slate-400 font-medium ml-1">
+                              {Number(formData.b2bPrice) > 0 && Number(formData.b2bMinQty) > 0 ? (
+                                <>
+                                  Per-piece rate: <span className="font-black text-slate-600">₹{Number(formData.b2bPrice).toLocaleString('en-IN')}/pc</span> (Min order {formData.b2bMinQty} pcs = <span className="font-black text-slate-600">₹{(Number(formData.b2bPrice) * Number(formData.b2bMinQty)).toLocaleString('en-IN')}</span>)
+                                </>
+                              ) : (
+                                'Enter price for 1 piece (not total for Min Qty)'
+                              )}
+                            </p>
+                          )}
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">

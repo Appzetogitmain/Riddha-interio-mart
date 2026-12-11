@@ -1793,3 +1793,301 @@ exports.getSellerAccountSummary = async (req, res, next) => {
     next(err);
   }
 };
+
+// @desc    Get complete seller-wise business overview across all sellers (orders, returns, payments, monthly/yearly reports, issues)
+// @route   GET /api/auth/admin/sellers/business-overview
+// @access  Private/Admin
+exports.getAllSellersBusinessOverview = async (req, res, next) => {
+  try {
+    const { period = 'all', month, year, fromDate, toDate, sellerId = 'all' } = req.query;
+
+    const Seller = require('../models/Seller');
+    const Order = require('../models/Order');
+    const Return = require('../models/Return');
+    const SellerPayout = require('../models/SellerPayout');
+    const SellerWallet = require('../models/SellerWallet');
+    const DeliveryIssue = require('../models/DeliveryIssue');
+
+    const now = new Date();
+    const targetYear = parseInt(year, 10) || now.getFullYear();
+    const targetMonth = parseInt(month, 10) || (now.getMonth() + 1);
+    let dateRange = null;
+
+    if (period === 'monthly') {
+      const start = new Date(targetYear, targetMonth - 1, 1, 0, 0, 0, 0);
+      const end = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999);
+      dateRange = { $gte: start, $lte: end };
+    } else if (period === 'yearly') {
+      const start = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+      const end = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+      dateRange = { $gte: start, $lte: end };
+    } else if (period === 'custom' && (fromDate || toDate)) {
+      const range = {};
+      if (fromDate) range.$gte = new Date(`${fromDate}T00:00:00.000Z`);
+      if (toDate) range.$lte = new Date(`${toDate}T23:59:59.999Z`);
+      if (Object.keys(range).length > 0) dateRange = range;
+    }
+
+    const createdFilter = dateRange ? { createdAt: dateRange } : {};
+    const sellerScope = sellerId && sellerId !== 'all' ? { seller: sellerId } : {};
+
+    const [allSellers, wallets, orders, returns, payouts, issues] = await Promise.all([
+      Seller.find({}).select('shopName fullName email phone status createdAt').sort('shopName').lean(),
+      SellerWallet.find(sellerScope).lean(),
+      Order.find({ seller: { $exists: true, $ne: null }, ...sellerScope, ...createdFilter })
+        .select('seller orderNumber status totalPrice itemsPrice adminCommission sellerNetEarnings createdAt')
+        .lean(),
+      Return.find({ seller: { $exists: true, $ne: null }, ...sellerScope, ...createdFilter })
+        .populate('user', 'fullName email')
+        .populate('order', 'orderNumber totalPrice')
+        .populate('seller', 'shopName fullName')
+        .sort('-createdAt')
+        .lean(),
+      SellerPayout.find({ seller: { $exists: true, $ne: null }, ...sellerScope, ...createdFilter })
+        .lean(),
+      DeliveryIssue.find(createdFilter)
+        .populate('orderId', 'orderNumber seller totalPrice status')
+        .sort('-createdAt')
+        .lean()
+    ]);
+
+    const scopedSellers = sellerId && sellerId !== 'all'
+      ? allSellers.filter((s) => String(s._id) === String(sellerId))
+      : allSellers;
+
+    const walletBySeller = new Map(wallets.map((w) => [String(w.seller), w]));
+    const summaryMap = new Map();
+
+    scopedSellers.forEach((s) => {
+      const w = walletBySeller.get(String(s._id));
+      summaryMap.set(String(s._id), {
+        sellerId: String(s._id),
+        shopName: s.shopName || s.fullName || 'Seller',
+        fullName: s.fullName || '',
+        email: s.email || '',
+        phone: s.phone || '',
+        status: s.status || 'approved',
+        totalOrders: 0,
+        completedOrders: 0,
+        returnedOrders: 0,
+        cancelledOrders: 0,
+        returnIssuesCount: 0,
+        grossSales: 0,
+        adminCommission: 0,
+        netEarnings: 0,
+        paidByAdmin: 0,
+        pendingPayout: 0,
+        withdrawableBalance: Number(w?.withdrawableBalance || 0),
+        pendingEscrow: Number(w?.pendingBalance || 0),
+      });
+    });
+
+    // Monthly & Yearly report buckets (also fetch all-time orders/payouts if needed, or aggregate over fetched orders)
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyReport = monthNames.map((label, idx) => ({
+      month: idx + 1,
+      label,
+      orders: 0,
+      completedOrders: 0,
+      returnedOrders: 0,
+      grossSales: 0,
+      netEarnings: 0,
+      paidByAdmin: 0,
+    }));
+    const yearlyMap = new Map();
+
+    const ensureYearBucket = (y) => {
+      if (!yearlyMap.has(y)) {
+        yearlyMap.set(y, {
+          year: y,
+          orders: 0,
+          completedOrders: 0,
+          returnedOrders: 0,
+          grossSales: 0,
+          netEarnings: 0,
+          paidByAdmin: 0,
+        });
+      }
+      return yearlyMap.get(y);
+    };
+
+    orders.forEach((o) => {
+      const sid = String(o.seller);
+      const row = summaryMap.get(sid);
+      const dt = new Date(o.createdAt);
+      const y = dt.getFullYear();
+      const m = dt.getMonth();
+      const yBucket = ensureYearBucket(y);
+
+      if (row) {
+        row.totalOrders += 1;
+        if (o.status === 'Delivered') row.completedOrders += 1;
+        if (o.status === 'Cancelled') row.cancelledOrders += 1;
+      }
+      yBucket.orders += 1;
+      if (o.status === 'Delivered') yBucket.completedOrders += 1;
+      if (y === targetYear && monthlyReport[m]) {
+        monthlyReport[m].orders += 1;
+        if (o.status === 'Delivered') monthlyReport[m].completedOrders += 1;
+      }
+
+      if (o.status !== 'Cancelled') {
+        const total = Number(o.totalPrice || 0);
+        const itemsBase = Number(o.itemsPrice || o.totalPrice || 0);
+        const comm = o.adminCommission != null ? Number(o.adminCommission) : Math.round(itemsBase * 0.1 * 100) / 100;
+        const net = o.sellerNetEarnings != null ? Number(o.sellerNetEarnings) : Math.max(0, itemsBase - comm);
+
+        if (row) {
+          row.grossSales += total;
+          row.adminCommission += comm;
+          row.netEarnings += net;
+        }
+        yBucket.grossSales += total;
+        yBucket.netEarnings += net;
+        if (y === targetYear && monthlyReport[m]) {
+          monthlyReport[m].grossSales += total;
+          monthlyReport[m].netEarnings += net;
+        }
+      }
+    });
+
+    const returnMessages = [];
+    returns.forEach((r) => {
+      const sid = String(r.seller?._id || r.seller || '');
+      const row = summaryMap.get(sid);
+      if (row) {
+        row.returnedOrders += 1;
+        row.returnIssuesCount += 1;
+      }
+      const dt = new Date(r.createdAt);
+      const y = dt.getFullYear();
+      const m = dt.getMonth();
+      ensureYearBucket(y).returnedOrders += 1;
+      if (y === targetYear && monthlyReport[m]) {
+        monthlyReport[m].returnedOrders += 1;
+      }
+
+      returnMessages.push({
+        _id: r._id,
+        kind: 'return',
+        sellerId: sid,
+        sellerName: r.seller?.shopName || r.seller?.fullName || row?.shopName || 'Seller',
+        orderNumber: r.order?.orderNumber || '—',
+        customerName: r.user?.fullName || 'Customer',
+        reason: r.reason || 'Return Request',
+        message: r.comments || r.adminNote || r.reason || '—',
+        status: r.status || 'Requested',
+        refundAmount: Number(r.refundAmount || 0),
+        createdAt: r.createdAt
+      });
+    });
+
+    issues.forEach((iss) => {
+      const sid = String(iss.orderId?.seller || '');
+      if (!sid) return;
+      if (sellerId && sellerId !== 'all' && sid !== String(sellerId)) return;
+      const row = summaryMap.get(sid);
+      if (row) row.returnIssuesCount += 1;
+      returnMessages.push({
+        _id: iss._id,
+        kind: 'issue',
+        sellerId: sid,
+        sellerName: row?.shopName || 'Seller',
+        orderNumber: iss.orderId?.orderNumber || '—',
+        customerName: 'Delivery / Support',
+        reason: iss.issueType || 'Delivery Issue',
+        message: iss.description || iss.resolutionNote || '—',
+        status: iss.status || 'Open',
+        refundAmount: 0,
+        createdAt: iss.createdAt
+      });
+    });
+
+    payouts.forEach((p) => {
+      const sid = String(p.seller);
+      const row = summaryMap.get(sid);
+      const amt = Number(p.amount || 0);
+      const dt = new Date(p.createdAt);
+      const y = dt.getFullYear();
+      const m = dt.getMonth();
+      if (p.status === 'completed' || p.status === 'paid') {
+        if (row) row.paidByAdmin += amt;
+        ensureYearBucket(y).paidByAdmin += amt;
+        if (y === targetYear && monthlyReport[m]) {
+          monthlyReport[m].paidByAdmin += amt;
+        }
+      } else if (p.status === 'pending' || p.status === 'processing') {
+        if (row) row.pendingPayout += amt;
+      }
+    });
+
+    const sellerSummaries = Array.from(summaryMap.values())
+      .map((s) => ({
+        ...s,
+        grossSales: Math.round(s.grossSales * 100) / 100,
+        adminCommission: Math.round(s.adminCommission * 100) / 100,
+        netEarnings: Math.round(s.netEarnings * 100) / 100,
+        paidByAdmin: Math.round(s.paidByAdmin * 100) / 100,
+        pendingPayout: Math.round(s.pendingPayout * 100) / 100,
+      }))
+      .sort((a, b) => b.grossSales - a.grossSales || b.totalOrders - a.totalOrders);
+
+    const totals = sellerSummaries.reduce(
+      (acc, s) => ({
+        totalOrders: acc.totalOrders + s.totalOrders,
+        completedOrders: acc.completedOrders + s.completedOrders,
+        returnedOrders: acc.returnedOrders + s.returnedOrders,
+        returnIssuesCount: acc.returnIssuesCount + s.returnIssuesCount,
+        grossSales: acc.grossSales + s.grossSales,
+        adminCommission: acc.adminCommission + s.adminCommission,
+        netEarnings: acc.netEarnings + s.netEarnings,
+        paidByAdmin: acc.paidByAdmin + s.paidByAdmin,
+        pendingPayout: acc.pendingPayout + s.pendingPayout,
+        withdrawableBalance: acc.withdrawableBalance + s.withdrawableBalance,
+      }),
+      {
+        totalOrders: 0,
+        completedOrders: 0,
+        returnedOrders: 0,
+        returnIssuesCount: 0,
+        grossSales: 0,
+        adminCommission: 0,
+        netEarnings: 0,
+        paidByAdmin: 0,
+        pendingPayout: 0,
+        withdrawableBalance: 0,
+      }
+    );
+
+    const yearlyReport = Array.from(yearlyMap.values()).sort((a, b) => b.year - a.year);
+    returnMessages.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        sellersList: allSellers.map((s) => ({
+          _id: s._id,
+          label: s.shopName || s.fullName || s.email
+        })),
+        totals,
+        sellerSummaries,
+        monthlyReport: monthlyReport.map((m) => ({
+          ...m,
+          grossSales: Math.round(m.grossSales),
+          netEarnings: Math.round(m.netEarnings),
+          paidByAdmin: Math.round(m.paidByAdmin),
+        })),
+        yearlyReport: yearlyReport.map((y) => ({
+          ...y,
+          grossSales: Math.round(y.grossSales),
+          netEarnings: Math.round(y.netEarnings),
+          paidByAdmin: Math.round(y.paidByAdmin),
+        })),
+        returnMessages
+      }
+    });
+  } catch (err) {
+    console.error('All Sellers Business Overview Error:', err);
+    next(err);
+  }
+};

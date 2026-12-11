@@ -182,7 +182,7 @@ const Wallet = () => {
              </button>
              <button 
                onClick={() => setShowWithdrawModal(true)}
-               className="flex items-center gap-2 px-6 py-3 bg-seller-primary text-white rounded-xl font-semibold text-sm hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20"
+               className="flex items-center gap-2 px-6 py-3 bg-[#189D91] text-white rounded-xl font-semibold text-sm hover:bg-[#138278] transition-all shadow-lg shadow-[#189D91]/20 cursor-pointer"
              >
                <Plus size={18} />
                Withdraw Funds
@@ -199,12 +199,12 @@ const Wallet = () => {
             onClick={() => setShowWithdrawModal(true)}
             className="md:col-span-1 bg-white rounded-3xl p-6 border border-slate-100 shadow-2xl shadow-slate-200/40 relative overflow-hidden group cursor-pointer select-none"
           >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-seller-primary/5 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-seller-primary/10 transition-all duration-700" />
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[#189D91]/5 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-[#189D91]/10 transition-all duration-700" />
 
             <div className="relative z-10 flex flex-col h-full justify-between">
               <div className="flex items-center justify-between mb-6">
-                <div className="w-12 h-12 bg-seller-primary/10 rounded-xl flex items-center justify-center border border-seller-primary/10 group-hover:bg-seller-primary group-hover:border-seller-primary transition-all duration-300">
-                  <WalletIcon size={24} className="text-seller-primary group-hover:text-white transition-colors duration-300" />
+                <div className="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center border border-teal-100 group-hover:bg-[#189D91] group-hover:border-[#189D91] transition-all duration-300">
+                  <WalletIcon size={24} className="text-[#189D91] group-hover:text-white transition-colors duration-300" />
                 </div>
                 <div className="flex flex-col items-end">
                   <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest leading-none mb-1">Wallet Status</span>
@@ -226,14 +226,14 @@ const Wallet = () => {
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); txnRef.current?.scrollIntoView({ behavior: 'smooth' }); }}
-                  className="text-[10px] font-semibold text-seller-primary bg-seller-primary/5 px-3 py-1.5 rounded-lg border border-seller-primary/10 hover:bg-seller-primary hover:text-white transition-all flex items-center gap-1 uppercase tracking-widest"
+                  className="text-[10px] font-semibold text-[#189D91] bg-teal-50 px-3 py-1.5 rounded-lg border border-teal-100 hover:bg-[#189D91] hover:text-white transition-all flex items-center gap-1 uppercase tracking-widest cursor-pointer"
                 >
                   Details <ChevronRight size={14} />
                 </button>
               </div>
 
               {/* Hover hint */}
-              <p className="text-[9px] font-semibold text-seller-primary/0 group-hover:text-seller-primary/60 uppercase tracking-widest mt-3 transition-all duration-300 text-center">
+              <p className="text-[9px] font-semibold text-[#189D91]/0 group-hover:text-[#189D91]/70 uppercase tracking-widest mt-3 transition-all duration-300 text-center">
                 Click to withdraw funds
               </p>
             </div>
@@ -428,14 +428,14 @@ const Wallet = () => {
                   </button>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#E36666] via-[#D64F4F] to-[#B93E3E] rounded-[2rem] p-6 mb-6 text-white relative overflow-hidden">
-                   <div className="absolute top-0 right-0 w-20 h-20 bg-seller-primary/20 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                <div className="bg-gradient-to-br from-[#189D91] via-[#138278] to-[#0f6860] rounded-[2rem] p-6 mb-6 text-white relative overflow-hidden">
+                   <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                    <div className="relative z-10 flex items-center justify-between">
                       <div>
-                         <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest mb-1">Current Balance</p>
+                         <p className="text-[10px] font-semibold text-white/75 uppercase tracking-widest mb-1">Current Balance</p>
                          <p className="text-2xl font-semibold">₹{walletData.withdrawableBalance.toLocaleString()}</p>
                       </div>
-                      <CreditCard className="text-white/20" size={32} />
+                      <CreditCard className="text-white/30" size={32} />
                    </div>
                 </div>
 
@@ -479,7 +479,7 @@ const Wallet = () => {
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 px-6 py-4 rounded-2xl font-semibold text-white bg-seller-primary hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20"
+                      className="flex-1 px-6 py-4 rounded-2xl font-semibold text-white bg-[#189D91] hover:bg-[#138278] transition-all shadow-lg shadow-[#189D91]/20 cursor-pointer"
                     >
                       Process Payout
                     </button>

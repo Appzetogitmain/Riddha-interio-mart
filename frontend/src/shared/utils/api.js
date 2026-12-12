@@ -107,12 +107,13 @@ const isPublicRequest = (config) => {
       url.startsWith('/products') ||
       url.startsWith('/categories') ||
       url.startsWith('/brands') ||
-      url.startsWith('/catalog'))
+      url.startsWith('/catalog') ||
+      url.startsWith('/terms'))
   ) {
     return true;
   }
 
-  if (method === 'post' && url.startsWith('/orders/calculate-pricing')) {
+  if (method === 'post' && (url.startsWith('/orders/calculate-pricing') || url.startsWith('/upload/register-document'))) {
     return true;
   }
 
@@ -124,6 +125,18 @@ const resolveLoginPath = (pathname = '') => {
   if (pathname.startsWith('/seller')) return '/seller/login';
   if (pathname.startsWith('/delivery')) return '/delivery/login';
   return '/login';
+};
+
+const isPublicAuthPagePath = (pathname = '') => {
+  return (
+    pathname.endsWith('/login') ||
+    pathname.endsWith('/login-form') ||
+    pathname.endsWith('/signup') ||
+    pathname.endsWith('/register') ||
+    pathname.includes('/forgot-password') ||
+    pathname.includes('/reset-password') ||
+    pathname.includes('/verify-email')
+  );
 };
 
 let isRefreshing = false;
@@ -242,14 +255,21 @@ api.interceptors.response.use(
               }
             })
             .catch((refreshErr) => {
-              console.error('[API Interceptor] Token refresh failed or session expired. Logging out role:', targetStorageKey);
               processQueue(refreshErr, null);
-              
+
+              // Do not log out or redirect on transient network/connectivity failures
+              if (!refreshErr?.response) {
+                console.warn('[API Interceptor] Token refresh skipped due to network error.');
+                reject(refreshErr);
+                return;
+              }
+
+              console.error('[API Interceptor] Token refresh failed or session expired. Logging out role:', targetStorageKey);
               localStorage.removeItem(targetStorageKey);
               const path = window.location.pathname || '';
               const loginPath = resolveLoginPath(path);
               
-              if (path !== loginPath && !_isRedirectingToLogin) {
+              if (!isPublicAuthPagePath(path) && path !== loginPath && !_isRedirectingToLogin) {
                 _isRedirectingToLogin = true;
                 window.location.assign(loginPath);
               }

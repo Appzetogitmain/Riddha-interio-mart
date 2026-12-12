@@ -110,6 +110,9 @@ const LoginPage = () => {
           login({ ...user, token, refreshToken, role: "admin" });
           navigate("/admin/dashboard");
         } else if (role === "delivery") {
+          if (user.role && user.role !== "delivery") {
+            throw new Error("Please use a delivery partner account to log in here.");
+          }
           login({ ...user, token, refreshToken, role: "delivery" });
           navigate("/delivery/dashboard");
         } else {
@@ -149,15 +152,6 @@ const LoginPage = () => {
       <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top_left,rgba(24,157,145,0.06),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(236,0,140,0.04),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#f1f5f9_100%)] flex items-center justify-center font-sans overflow-y-auto md:p-8">
         {/* Device wrapper for desktop, seamless on mobile */}
         <div className="w-full max-w-[400px] md:max-w-4xl min-h-screen md:min-h-[520px] md:h-[72vh] bg-white flex flex-col md:flex-row justify-between md:justify-start md:rounded-2xl md:shadow-2xl overflow-hidden relative border-none md:border-slate-100">
-          {/* Back Button */}
-          <button
-            onClick={() => navigate(-1)}
-            className="absolute top-6 left-6 p-2 md:p-2.5 bg-slate-50 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all border border-slate-100 shadow-sm md:bg-white/80 md:shadow-md z-50"
-            aria-label="Go Back"
-          >
-            <FiArrowLeft size={18} />
-          </button>
-
           {/* Left Image Desktop */}
           <div className="hidden md:block md:w-1/2 md:h-full relative bg-slate-100 overflow-hidden border-r border-slate-100">
             <img
@@ -395,12 +389,6 @@ const LoginPage = () => {
                   Access your secure {role} panel
                 </p>
               </div>
-              <Link
-                to="/"
-                className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors border border-slate-100 shrink-0"
-              >
-                <FiArrowLeft size={16} />
-              </Link>
             </div>
 
             {/* Role Selection Switch (Compact pill toggle) */}

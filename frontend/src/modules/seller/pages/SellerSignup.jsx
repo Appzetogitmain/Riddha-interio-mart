@@ -9,6 +9,9 @@ import api from '../../../shared/utils/api';
 import { toast } from 'react-hot-toast';
 import logo from '../../../assets/transparent_logo.png';
 import TermsAgreementModal from '../../../shared/components/TermsAgreementModal';
+import { loadSignupDraft, saveSignupDraft, clearSignupDraft } from '../../../shared/utils/signupDraft';
+
+const SELLER_DRAFT_KEY = 'riddha_seller_signup_draft';
 
 // Brand palette pulled from the Riddha logo (teal wordmark, pink "Interior Mart") and the
 // attached onboarding PDFs (navy section header bars) — this form should read as the same
@@ -180,11 +183,12 @@ const STEP_ORDER = ['account', 'details', 'consent', 'sop', 'otp'];
 const STEP_LABELS = { account: 'Account', details: 'Seller Details', consent: 'Consent', sop: 'SOP Agreement' };
 
 const SellerSignup = () => {
-  const [step, setStep] = useState('account');
+  const [initialDraft] = useState(() => loadSignupDraft(SELLER_DRAFT_KEY));
+  const [step, setStep] = useState(() => initialDraft.step || 'account');
   const [otp, setOtp] = useState('');
-  const [registeredPhone, setRegisteredPhone] = useState('');
+  const [registeredPhone, setRegisteredPhone] = useState(() => initialDraft.registeredPhone || '');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     // Account
     fullName: '', email: '', phone: '', password: '', confirmPassword: '', referralCode: '',
     // Consent (Seller Consent & Aadhaar Authentication — Section B)
@@ -204,30 +208,46 @@ const SellerSignup = () => {
     // Section D.7 / D.8 consents
     consentAadhaarAuth: false, consentSellerDeclaration: false,
     // SOP Section 19 sign-off
-    signOffDate: '', signOffPlace: '', sopAgree: false
-  });
+    signOffDate: '', signOffPlace: '', sopAgree: false,
+    ...(initialDraft.formData || {})
+  }));
   const [docs, setDocs] = useState({ gstDoc: null, panDoc: null, shopDoc: null });
-  const [docChecklist, setDocChecklist] = useState({
+  const [docChecklist, setDocChecklist] = useState(() => ({
     gstCertificate: false, pan: false, cancelledCheque: false,
-    companyRegistration: false, msmeUdyam: false, brandAuthorization: false
-  });
+    companyRegistration: false, msmeUdyam: false, brandAuthorization: false,
+    ...(initialDraft.docChecklist || {})
+  }));
   const [categories, setCategories] = useState([]);
-  const [sellingCategories, setSellingCategories] = useState([]);
+  const [sellingCategories, setSellingCategories] = useState(() => initialDraft.sellingCategories || []);
 
   const [showPassword, setShowPassword] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(() => Boolean(initialDraft.agreeTerms));
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
-  const [signatureData, setSignatureData] = useState(null);
+  const [signatureData, setSignatureData] = useState(() => initialDraft.signatureData || null);
   const navigate = useNavigate();
 
   // SOP signature (simple draw pad — the standard platform T&C already has a full draw/upload
   // modal via TermsAgreementModal; this is a separate, second signature for the SOP document).
   const sopCanvasRef = useRef(null);
   const [sopDrawing, setSopDrawing] = useState(false);
-  const [sopSignatureUrl, setSopSignatureUrl] = useState(null);
+  const [sopSignatureUrl, setSopSignatureUrl] = useState(() => initialDraft.sopSignatureUrl || null);
+
+  useEffect(() => {
+    saveSignupDraft(SELLER_DRAFT_KEY, {
+      step,
+      registeredPhone,
+      formData,
+      sellingCategories,
+      docChecklist,
+      agreeTerms,
+      signatureData,
+      sopSignatureUrl
+    });
+  }, [step, registeredPhone, formData, sellingCategories, docChecklist, agreeTerms, signatureData, sopSignatureUrl]);
 
   useEffect(() => {
     api.get('/categories').then((res) => setCategories(res.data.data || [])).catch(() => {});
@@ -246,7 +266,8 @@ const SellerSignup = () => {
     let { name, value, type, checked } = e.target;
     if (name === 'phone') value = value.replace(/\D/g, '').slice(0, 10);
     else if (name === 'fullName' || name === 'authorizedPersonName' || name === 'alternateContactPerson') value = value.replace(/[^A-Za-z\s]/g, '');
-    else if (name === 'gstNumber' || name === 'panNumber') value = value.toUpperCase().trim();
+    else if (name === 'gstNumber') value = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+    else if (name === 'panNumber') value = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
     else if (name === 'aadhaarLast4') value = value.replace(/\D/g, '').slice(0, 4);
     else if (name === 'yearsInBusiness') value = value.replace(/\D/g, '');
 
@@ -346,6 +367,11 @@ const SellerSignup = () => {
     if (!formData.shopName.trim()) e.shopName = 'Trade / brand name is required';
     if (!formData.legalEntityName.trim()) e.legalEntityName = 'Legal entity / firm name is required';
     if (!formData.entityType) e.entityType = 'Select an entity type';
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (formData.incorporationDate && formData.incorporationDate > todayStr) {
+      e.incorporationDate = 'Date of incorporation cannot be in the future';
+    }
 
     const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
     if (!formData.gstNumber.trim()) e.gstNumber = 'GST number is required';
@@ -496,8 +522,12 @@ const SellerSignup = () => {
         setStep('otp');
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Registration failed');
-      toast.error(err.response?.data?.error || 'Registration failed');
+      const errMsg = err.response?.data?.error || 'Registration failed';
+      setError(errMsg);
+      if (errMsg.toLowerCase().includes('referral')) {
+        setFieldErrors((prev) => ({ ...prev, referralCode: errMsg }));
+      }
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -511,6 +541,7 @@ const SellerSignup = () => {
     try {
       const response = await api.post('/auth/seller/verify-otp', { phone: registeredPhone, otp });
       if (response.data.success) {
+        clearSignupDraft(SELLER_DRAFT_KEY);
         toast.success(response.data.message || 'Phone verified successfully!');
         navigate('/seller/login-form');
       }
@@ -653,8 +684,8 @@ const SellerSignup = () => {
                       <label className={labelCls}>Password</label>
                       <div className="relative group">
                         <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 size-4 md:size-3" />
-                        <input type={showPassword ? 'text' : 'password'} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" className={`${inputWithIconCls(fieldErrors.password)} pr-10`} />
-                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300">
+                        <input type={showPassword ? 'text' : 'password'} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" className={`${inputWithIconCls(fieldErrors.password)} pr-10 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden`} />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
                           {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
                         </button>
                       </div>
@@ -664,7 +695,10 @@ const SellerSignup = () => {
                       <label className={labelCls}>Confirm Password</label>
                       <div className="relative group">
                         <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 size-4 md:size-3" />
-                        <input type={showPassword ? 'text' : 'password'} name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" className={inputWithIconCls(fieldErrors.confirmPassword)} />
+                        <input type={showConfirmPassword ? 'text' : 'password'} name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" className={`${inputWithIconCls(fieldErrors.confirmPassword)} pr-10 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden`} />
+                        <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                          {showConfirmPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+                        </button>
                       </div>
                       {fieldErrors.confirmPassword && <p className={errCls}>{fieldErrors.confirmPassword}</p>}
                     </div>
@@ -709,7 +743,8 @@ const SellerSignup = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-3">
                     <div className="space-y-1 md:space-y-0.5">
                       <label className={labelCls}>Date of Incorporation / Commencement</label>
-                      <input type="date" name="incorporationDate" value={formData.incorporationDate} onChange={handleChange} className={inputCls(false)} />
+                      <input type="date" name="incorporationDate" max={new Date().toISOString().split('T')[0]} value={formData.incorporationDate} onChange={handleChange} className={inputCls(fieldErrors.incorporationDate)} />
+                      {fieldErrors.incorporationDate && <p className={errCls}>{fieldErrors.incorporationDate}</p>}
                     </div>
                     <div className="space-y-1 md:space-y-0.5">
                       <label className={labelCls}>Years in Business</label>
@@ -746,7 +781,7 @@ const SellerSignup = () => {
                     </div>
                     <div className="space-y-1 md:space-y-0.5">
                       <label className={labelCls}>PAN</label>
-                      <input type="text" name="panNumber" value={formData.panNumber} onChange={handleChange} placeholder="PAN" className={inputCls(fieldErrors.panNumber)} />
+                      <input type="text" name="panNumber" maxLength={10} autoComplete="off" value={formData.panNumber} onChange={handleChange} placeholder="ABCDE1234F" className={inputCls(fieldErrors.panNumber)} />
                       {fieldErrors.panNumber && <p className={errCls}>{fieldErrors.panNumber}</p>}
                     </div>
                   </div>

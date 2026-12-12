@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   FiArrowLeft, FiUser, FiMail, FiLock, FiEye, FiEyeOff, FiPhone,
@@ -10,6 +10,9 @@ import api from '../../../shared/utils/api';
 import logo from '../../../assets/transparent_logo.png';
 import TermsAgreementModal from '../../../shared/components/TermsAgreementModal';
 import { useUser } from '../../user/data/UserContext';
+import { loadSignupDraft, saveSignupDraft, clearSignupDraft } from '../../../shared/utils/signupDraft';
+
+const DELIVERY_DRAFT_KEY = 'riddha_delivery_signup_draft';
 
 const documentTypes = [
   { key: 'rc',          label: 'RC Book',       icon: FiFileText },
@@ -27,33 +30,51 @@ const DeliverySignupPage = () => {
   const navigate = useNavigate();
   const { login } = useUser();
 
+  const [initialDraft] = useState(() => loadSignupDraft(DELIVERY_DRAFT_KEY));
+
   // ── Login state ──
-  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'success'
+  const [mode, setMode] = useState('signup'); // 'signup' | 'success'
   const [dlId, setDlId] = useState('');
   const [dlPwd, setDlPwd] = useState('');
   const [dlShowPwd, setDlShowPwd] = useState(false);
   const [dlLoading, setDlLoading] = useState(false);
 
   // ── Signup state ──
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     fullName: '', email: '', phone: '',
     password: '', confirmPassword: '',
     vehicleType: 'Bike', vehicleNumber: '',
     referralCode: '',
-  });
-  const [documents, setDocuments] = useState({ rc: '', dl: '', aadhar: '', bankDetails: '', insurance: '', pollution: '' });
+    ...(initialDraft.formData || {}),
+  }));
+  const [documents, setDocuments] = useState(() => ({
+    rc: '', dl: '', aadhar: '', bankDetails: '', insurance: '', pollution: '',
+    ...(initialDraft.documents || {}),
+  }));
   const [uploadingDocs, setUploadingDocs] = useState({ rc: false, dl: false, aadhar: false, bankDetails: false, insurance: false, pollution: false });
   const [uploadErrors, setUploadErrors] = useState({ rc: false, dl: false, aadhar: false, bankDetails: false, insurance: false, pollution: false });
   const [showPwd, setShowPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(Boolean(initialDraft.agreeTerms));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [termsContent, setTermsContent] = useState('');
   const [loadingTerms, setLoadingTerms] = useState(false);
-  const [signatureData, setSignatureData] = useState(null);
+  const [signatureData, setSignatureData] = useState(initialDraft.signatureData || null);
   const vehicleSectionRef = useRef(null);
+
+  useEffect(() => {
+    if (mode === 'success') return;
+    saveSignupDraft(DELIVERY_DRAFT_KEY, {
+      mode,
+      formData,
+      documents,
+      agreeTerms,
+      signatureData,
+    });
+  }, [mode, formData, documents, agreeTerms, signatureData]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -75,8 +96,11 @@ const DeliverySignupPage = () => {
       if (fieldErrors.documents) {
         setFieldErrors(p => ({ ...p, documents: '' }));
       }
-    } catch {
+    } catch (err) {
       setUploadErrors(p => ({ ...p, [docType]: true }));
+      if (!err?.response) {
+        setError('Low network connectivity while uploading document. Please check your connection and retry.');
+      }
     } finally {
       setUploadingDocs(p => ({ ...p, [docType]: false }));
     }
@@ -181,9 +205,14 @@ const DeliverySignupPage = () => {
         termsSignature: signatureData?.signature,
         termsVersion: signatureData?.termsVersion
       });
-      if (data.success) setMode('success');
+      if (data.success) {
+        clearSignupDraft(DELIVERY_DRAFT_KEY);
+        setMode('success');
+      }
     } catch (err) {
-      const serverErr = err.response?.data?.error || 'Registration failed. Please try again.';
+      const serverErr = !err.response
+        ? 'Network error: Please check your internet connection and try again.'
+        : (err.response?.data?.error || 'Registration failed. Please try again.');
       if (serverErr.toLowerCase().includes('referral')) {
         setFieldErrors(p => ({ ...p, referralCode: serverErr }));
       } else {
@@ -223,41 +252,26 @@ const DeliverySignupPage = () => {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
           {/* Header */}
-          <div className="px-8 pt-8 pb-6 border-b border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <img src={logo} alt="Riddha" className="h-9 w-auto object-contain" />
-              <div>
-                <h1 className="text-base font-bold text-slate-800 leading-none">
-                  {mode === 'login' ? 'Delivery Partner Login' : 'Delivery Partner Sign Up'}
+          <div className="px-6 sm:px-8 pt-6 sm:pt-8 pb-5 sm:pb-6 border-b border-gray-100 flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => navigate('/delivery/login')}
+              aria-label="Back to login"
+              className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors shrink-0"
+            >
+              <FiArrowLeft size={16} />
+            </button>
+            <div className="flex items-center gap-3 min-w-0">
+              <img src={logo} alt="Riddha" className="h-9 w-auto object-contain shrink-0" />
+              <div className="min-w-0">
+                <h1 className="text-base font-bold text-slate-800 leading-tight font-sans">
+                  Delivery Partner Sign Up
                 </h1>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {mode === 'login' ? 'Sign in to your account' : 'Create your delivery partner account'}
+                  Create your delivery partner account
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => navigate('/delivery')}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700 font-semibold transition-colors"
-            >
-              <FiArrowLeft size={13} /> Back
-            </button>
-          </div>
-
-          {/* Tab switcher */}
-          <div className="flex border-b border-gray-100">
-            {['login', 'signup'].map(tab => (
-              <button
-                key={tab}
-                onClick={() => { setMode(tab); setError(''); }}
-                className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider transition-colors ${
-                  mode === tab
-                    ? 'text-[#001B4E] border-b-2 border-[#001B4E] bg-[#001B4E]/3'
-                    : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                {tab === 'login' ? 'Log In' : 'Register'}
-              </button>
-            ))}
           </div>
 
           <div className="px-8 py-7">
@@ -363,7 +377,17 @@ const DeliverySignupPage = () => {
                     </div>
                     <div className="md:col-span-2">
                       <label className={LABEL}>Confirm Password *</label>
-                      <input type={showPwd ? 'text' : 'password'} name="confirmPassword" placeholder="Re-enter password" value={formData.confirmPassword} onChange={handleChange} onFocus={handleConfirmPasswordFocus} className={INPUT} required />
+                      <div className="relative">
+                        <input type={showConfirmPwd ? 'text' : 'password'} name="confirmPassword" placeholder="Re-enter password" value={formData.confirmPassword} onChange={handleChange} onFocus={handleConfirmPasswordFocus} className={`${INPUT} pr-10`} required />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPwd(p => !p)}
+                          aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        >
+                          {showConfirmPwd ? <FiEyeOff size={15} /> : <FiEye size={15} />}
+                        </button>
+                      </div>
                       {fieldErrors.confirmPassword && (
                         <p className="text-[10px] text-red-500 font-bold mt-1 uppercase tracking-wider">{fieldErrors.confirmPassword}</p>
                       )}
@@ -443,8 +467,18 @@ const DeliverySignupPage = () => {
                 {/* Terms + Submit */}
                 <div className="pt-1 space-y-4">
                   <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input type="checkbox" checked={agreeTerms} readOnly
-                      className="mt-0.5 accent-[#001B4E] h-3.5 w-3.5 shrink-0 cursor-default" />
+                    <input
+                      type="checkbox"
+                      checked={agreeTerms}
+                      onChange={() => {
+                        if (!agreeTerms) {
+                          setShowTermsModal(true);
+                        } else {
+                          setAgreeTerms(false);
+                        }
+                      }}
+                      className="mt-0.5 accent-[#001B4E] h-3.5 w-3.5 shrink-0 cursor-pointer"
+                    />
                     <span className="text-xs text-slate-500 leading-relaxed">
                       I agree to the{' '}
                       <button
@@ -466,7 +500,7 @@ const DeliverySignupPage = () => {
                   </button>
                   <p className="text-center text-xs text-slate-400">
                     Already registered?{' '}
-                    <button type="button" onClick={() => { setMode('login'); setError(''); }}
+                    <button type="button" onClick={() => navigate('/delivery/login')}
                       className="text-[#001B4E] font-bold hover:underline">Log in here</button>
                   </p>
                 </div>

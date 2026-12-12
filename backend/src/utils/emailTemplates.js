@@ -106,18 +106,64 @@ const getBaseTemplate = (title, bodyContent) => `
 </html>
 `;
 
-exports.getOtpTemplate = (otp) =>
-  getBaseTemplate(
-    "Verify Your Email Address",
-    `
-  <h2>Confirm Your Verification Code</h2>
-  <p>Thank you for choosing Riddha Interior Mart. Use the verification code below to complete your registration or verification request. This code is valid for exactly <strong>10 minutes</strong>.</p>
-  <div class="highlight-box" style="text-align: center;">
-    <span style="font-size: 32px; font-weight: 800; letter-spacing: 0.2em; color: #2b6cb0;">${otp}</span>
-  </div>
-  <p>If you did not request this OTP, please ignore this email or contact support if you suspect unauthorized activity.</p>
-  `,
-  );
+exports.getOtpTemplate = (otp) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify your email - Riddha Interior Mart</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f6f8;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:10px;border:1px solid #e5e7eb;overflow:hidden;">
+          <tr>
+            <td style="padding:24px 32px;border-bottom:1px solid #f1f5f9;text-align:left;">
+              <span style="font-size:18px;font-weight:700;color:#0f766e;letter-spacing:-0.01em;">Riddha Interior Mart</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#111827;">Verify your email address</h1>
+              <p style="margin:0 0 20px 0;font-size:15px;line-height:1.6;color:#4b5563;">
+                Use the verification code below to complete your Riddha Interior Mart account registration. This code expires in 10 minutes.
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;">
+                <tr>
+                  <td align="center" style="background-color:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:18px 24px;">
+                    <span style="font-size:30px;font-weight:700;letter-spacing:6px;color:#0f766e;font-family:'Courier New',Courier,monospace;">${otp}</span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;">
+                If you did not request this verification code, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#f9fafb;border-top:1px solid #f1f5f9;font-size:12px;line-height:1.5;color:#6b7280;">
+              &copy; ${new Date().getFullYear()} Riddha Interior Mart. All rights reserved.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+exports.getOtpText = (otp) =>
+  [
+    'Riddha Interior Mart - Email Verification',
+    '',
+    'Use the verification code below to complete your account registration:',
+    '',
+    `Verification Code: ${otp}`,
+    '',
+    'This code expires in 10 minutes.',
+    'If you did not request this verification code, you can safely ignore this email.',
+  ].join('\n');
 
 exports.getWelcomeTemplate = (fullName) => {
   const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");

@@ -41,7 +41,7 @@ exports.registerUser = async (req, res, next) => {
 
       try {
         const emailService = require('../services/emailService');
-        await emailService.queueEmail(existingUser.email, 'Riddha Mart - Verify Your Email', 'otp', { otp });
+        await emailService.queueEmail(existingUser.email, 'Verify your email - Riddha Interior Mart', 'otp', { otp });
       } catch (err) {
         console.error('Failed to enqueue registration OTP email:', err.message);
       }
@@ -112,7 +112,7 @@ exports.registerUser = async (req, res, next) => {
     // Enqueue transactional verification email job (OTP only)
     try {
       const emailService = require('../services/emailService');
-      await emailService.queueEmail(user.email, 'Riddha Mart - Verify Your Email', 'otp', { otp });
+      await emailService.queueEmail(user.email, 'Verify your email - Riddha Interior Mart', 'otp', { otp });
 
       res.status(201).json({ 
         success: true, 
@@ -338,7 +338,7 @@ exports.resendVerificationOtp = async (req, res, next) => {
     // Enqueue Resend Job
     try {
       const emailService = require('../services/emailService');
-      await emailService.queueEmail(user.email, 'Riddha Mart - Verify Your Email', 'otp', { otp });
+      await emailService.queueEmail(user.email, 'Verify your email - Riddha Interior Mart', 'otp', { otp });
       res.status(200).json({ success: true, message: 'OTP sent' });
     } catch (err) {
       console.error('Failed to enqueue resend OTP job:', err.message);

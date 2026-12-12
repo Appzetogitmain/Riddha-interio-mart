@@ -2,6 +2,7 @@ const nodemailer = require('nodemailer');
 const EmailQueue = require('../models/EmailQueue');
 const templates = require('../utils/emailTemplates');
 const path = require('path');
+const fs = require('fs');
 
 class EmailService {
   constructor() {
@@ -44,29 +45,71 @@ class EmailService {
     console.log('[EmailService] Transporter Pools initialized.');
   }
 
+  resolveSenderConfig() {
+    const fromName = process.env.FROM_NAME || 'Riddha Interior Mart';
+    const smtpUser = (process.env.SMTP_USER || '').trim();
+    const envFrom = (process.env.FROM_EMAIL || '').trim();
+    const angleMatch = envFrom.match(/<([^>]+)>/);
+    const configuredFromEmail = angleMatch ? angleMatch[1].trim() : envFrom;
+    const isSmtpUserEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(smtpUser);
+
+    let senderEmail = configuredFromEmail || (isSmtpUserEmail ? smtpUser : 'noreply@riddhamart.com');
+    if (isSmtpUserEmail && configuredFromEmail) {
+      const smtpDomain = smtpUser.split('@')[1]?.toLowerCase();
+      const fromDomain = configuredFromEmail.split('@')[1]?.toLowerCase();
+      // Keep From aligned with the authenticated SMTP domain to pass SPF/DKIM/DMARC checks
+      if (smtpDomain && fromDomain && smtpDomain !== fromDomain) {
+        senderEmail = smtpUser;
+      }
+    }
+
+    const from = `"${fromName}" <${senderEmail}>`;
+    const explicitReplyTo = (process.env.REPLY_TO_EMAIL || process.env.SUPPORT_EMAIL || '').trim();
+    const replyTo = explicitReplyTo || (!senderEmail.toLowerCase().startsWith('noreply@') ? senderEmail : undefined);
+
+    return { from, fromName, senderEmail, replyTo };
+  }
+
+  buildPlainText(htmlContent) {
+    return String(htmlContent || '')
+      .replace(/<head[\s\S]*?<\/head>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&copy;/gi, '(c)')
+      .replace(/&mdash;/gi, '-')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+
   /**
    * Directly sends mail with primary and fallback transporters
    */
-  async sendMailDirect(to, subject, htmlContent, attachments = []) {
-    const rawFrom = process.env.FROM_EMAIL || process.env.SMTP_USER || 'noreply@riddhamart.com';
-    const fromName = process.env.FROM_NAME || 'Riddha Interior Mart';
-    const from = rawFrom.includes('<') ? rawFrom : `"${fromName}" <${rawFrom}>`;
-    const plainText = String(htmlContent || '')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  async sendMailDirect(to, subject, htmlContent, attachments = [], options = {}) {
+    const { from, fromName, replyTo } = this.resolveSenderConfig();
+    const plainText = options.text || this.buildPlainText(htmlContent);
+    const headers = {
+      'Auto-Submitted': 'auto-generated',
+      'X-Auto-Response-Suppress': 'OOF, AutoReply',
+      ...(options.headers || {}),
+    };
 
     try {
       // Try primary
       await this.primaryTransporter.sendMail({
         from,
-        replyTo: rawFrom,
+        ...(replyTo ? { replyTo } : {}),
         to,
         subject,
         text: plainText,
         html: htmlContent,
-        attachments
+        attachments,
+        headers
       });
       return { success: true, provider: 'primary' };
     } catch (primaryErr) {
@@ -80,7 +123,8 @@ class EmailService {
           subject,
           text: plainText,
           html: htmlContent,
-          attachments
+          attachments,
+          headers
         });
         return { success: true, provider: 'fallback' };
       } catch (fallbackErr) {
@@ -367,9 +411,12 @@ class EmailService {
         try {
           // Resolve template HTML content dynamically
           let html = '';
+          let text = '';
+          let attachments = [];
           switch (job.templateName) {
             case 'otp':
               html = templates.getOtpTemplate(job.templateData.otp);
+              text = templates.getOtpText(job.templateData.otp);
               break;
             case 'welcome':
               html = templates.getWelcomeTemplate(job.templateData.fullName);
@@ -390,15 +437,19 @@ class EmailService {
               html = `<p>${job.subject}</p><pre>${JSON.stringify(job.templateData, null, 2)}</pre>`;
           }
 
-          // Trigger direct SMTP call
-          const logoPath = path.resolve(__dirname, '../../../frontend/public/logo.png');
-          await this.sendMailDirect(job.to, job.subject, html, [
-            {
-              filename: 'logo.png',
-              path: logoPath,
-              cid: 'riddhalogo'
+          if (job.templateName !== 'otp') {
+            const logoPath = path.resolve(__dirname, '../../../frontend/public/logo.png');
+            if (fs.existsSync(logoPath)) {
+              attachments.push({
+                filename: 'logo.png',
+                path: logoPath,
+                cid: 'riddhalogo'
+              });
             }
-          ]);
+          }
+
+          // Trigger direct SMTP call
+          await this.sendMailDirect(job.to, job.subject, html, attachments, { text });
 
           job.status = 'sent';
           await job.save();

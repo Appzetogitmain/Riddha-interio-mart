@@ -80,8 +80,17 @@ exports.loginDelivery = async (req, res, next) => {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ success: false, error: 'Please provide email and password' });
 
-    const delivery = await Delivery.findOne({ email }).select('+password');
-    if (!delivery || !(await delivery.matchPassword(password))) {
+    const rawIdentifier = String(email).trim();
+    const normalizedEmail = rawIdentifier.toLowerCase();
+    const delivery = await Delivery.findOne({
+      $or: [{ email: normalizedEmail }, { phone: rawIdentifier }]
+    }).select('+password');
+
+    if (!delivery) {
+      return res.status(401).json({ success: false, error: 'This email is not registered, please register first then login' });
+    }
+
+    if (!(await delivery.matchPassword(password))) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 

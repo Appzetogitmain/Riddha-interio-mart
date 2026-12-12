@@ -30,7 +30,7 @@ router.post('/register', [
 ], registerDelivery);
 
 router.post('/login', [
-  check('email', 'Please include a valid email').isEmail(),
+  check('email', 'Please provide email or phone number').not().isEmpty(),
   check('password', 'Password is required').exists(),
   validate
 ], loginDelivery);

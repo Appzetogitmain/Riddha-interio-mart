@@ -65,28 +65,29 @@ const AdminLayoutContent = () => {
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
       <div className="flex-1 flex flex-col h-full overflow-hidden w-full relative">
-        <header className="sticky top-0 z-30 h-16 md:h-18 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 md:px-8 flex items-center justify-between transition-all duration-300">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 min-h-[64px] py-2.5 md:py-3 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 md:px-8 flex items-center justify-between gap-2 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setIsSidebarOpen(true);
               }}
-              className="lg:hidden p-1.5 -ml-1 rounded-xl hover:bg-slate-100 active:bg-slate-200 transition-colors text-slate-650 flex items-center justify-center"
+              className="lg:hidden p-1.5 -ml-1 rounded-xl hover:bg-slate-100 active:bg-slate-200 transition-colors text-slate-650 flex items-center justify-center shrink-0"
+              aria-label="Open menu"
             >
               <FiMenu size={20} />
             </button>
-            <div className="flex flex-col justify-center">
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <div className="flex flex-col justify-center min-w-0">
+              <div className="flex items-center gap-1.5 leading-none flex-wrap">
+                <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   Workspace
                 </span>
-                <span className="text-[10px] text-slate-350">/</span>
-                <span className="text-[10px] font-black text-[#189D91] bg-teal-50/60 px-2 py-0.5 rounded-full border border-teal-100">
+                <span className="text-[9px] sm:text-[10px] text-slate-350">/</span>
+                <span className="text-[9px] sm:text-[10px] font-black text-[#189D91] bg-teal-50/60 px-2 py-0.5 rounded-full border border-teal-100 whitespace-nowrap">
                   {role === "admin" ? "Super Admin" : "Assistant"}
                 </span>
               </div>
-              <h2 className="text-2xl md:text-4xl font-bold text-slate-800 tracking-tight mt-1 leading-none">
+              <h2 className="text-base sm:text-2xl md:text-3xl font-bold text-slate-800 tracking-tight mt-1 leading-tight truncate">
                 Riddha Interior Mart
               </h2>
             </div>
@@ -100,14 +101,14 @@ const AdminLayoutContent = () => {
           </div>
 
           {/* Right: Notifications & Profile */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 shrink-0">
             {/* Ask Tejas AI Assistant Quick Header Launch */}
             <button
               onClick={() => {
                 const tejasBtn = document.querySelector('[aria-label="Ask Tejas"]');
                 if (tejasBtn) tejasBtn.click();
               }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#189D91] border border-teal-200/60 font-black text-xs transition-all shadow-sm cursor-pointer"
+              className="flex items-center justify-center gap-2 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#189D91] border border-teal-200/60 font-black text-xs transition-all shadow-sm cursor-pointer shrink-0"
               title="Ask Tejas AI Assistant"
             >
               <img src="/ask tejas final icon.png" alt="Tejas" className="w-5 h-5 rounded-full object-cover" />

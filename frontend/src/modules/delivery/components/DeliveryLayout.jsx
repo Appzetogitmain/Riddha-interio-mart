@@ -25,6 +25,7 @@ import NotificationDropdown from '../../../shared/components/NotificationDropdow
 import api from '../../../shared/utils/api';
 import { connectSocket } from '../../../shared/utils/socket';
 import { isSoundEnabled, playNotificationSound, primeNotificationAudio } from '../../../shared/utils/notificationSound';
+import { registerFCMToken, revokeFCMToken, onForegroundMessage } from '../../../shared/utils/fcmService';
 import { toast } from 'react-hot-toast';
 import AiAssistantWidget from '../../user/components/AiAssistantWidget';
 
@@ -85,6 +86,7 @@ const DeliveryLayout = () => {
 
   const handleLogout = async () => {
     try {
+      await revokeFCMToken(api.delete.bind(api)).catch(() => {});
       await api.post('/auth/logout', { role: 'delivery', refreshToken: activeUser?.refreshToken });
     } catch (err) {
       console.warn('[DeliveryLayout] Logout request error:', err.message);
@@ -169,6 +171,77 @@ const DeliveryLayout = () => {
     return () => window.removeEventListener('pointerdown', onFirstGesture);
   }, []);
 
+  // Check for pending dispatch offers or assigned orders when app opens or resumes
+  const checkPendingAssignments = React.useCallback(async () => {
+    if (!hasValidDeliverySession || activeUser?.role !== 'delivery') return;
+    try {
+      const [offersRes, ordersRes] = await Promise.all([
+        api.get('/dispatch/offers').catch(() => null),
+        api.get('/orders?limit=20').catch(() => null),
+      ]);
+      const liveOffers = offersRes?.data?.data || [];
+      if (liveOffers.length > 0) {
+        const offer = liveOffers[0];
+        const ord = offer.order || {};
+        setAssignmentRequest((prev) => prev || {
+          eventId: offer._id,
+          orderId: ord._id || offer.order,
+          orderNumber: (ord._id || '').toString().slice(-8).toUpperCase(),
+          isDispatchOffer: true,
+          expectedEarning: offer.expectedEarning ?? ord.deliveryFee ?? 50,
+          totalPrice: ord.totalPrice || 0,
+          customerName: ord.businessDetails?.shopName || ord.shippingAddress?.fullName || 'New Delivery Offer',
+          shippingAddress: ord.shippingAddress || { fullAddress: '', city: '' },
+        });
+        return;
+      }
+      const myOrders = ordersRes?.data?.data || [];
+      const pendingAssigned = myOrders.find((o) => o.deliveryStatus === 'Assigned');
+      if (pendingAssigned) {
+        setAssignmentRequest((prev) => prev || {
+          orderId: pendingAssigned._id,
+          expectedEarning: pendingAssigned.expectedEarning ?? pendingAssigned.deliveryFee ?? 50,
+          totalPrice: pendingAssigned.totalPrice || 0,
+          customerName: pendingAssigned.shippingAddress?.fullName || 'Customer',
+          shippingAddress: pendingAssigned.shippingAddress || { fullAddress: '', city: '' },
+        });
+      }
+    } catch {
+      /* non-fatal */
+    }
+  }, [hasValidDeliverySession, activeUser?.role]);
+
+  // Register FCM device token + foreground push listener + hydrate pending assignments
+  React.useEffect(() => {
+    if (!hasValidDeliverySession || activeUser?.role !== 'delivery') return;
+
+    registerFCMToken(api.post.bind(api)).catch(() => {});
+    checkPendingAssignments();
+
+    let unsubscribeFcm = () => {};
+    onForegroundMessage(() => {
+      fetchNotifications();
+      checkPendingAssignments();
+    }).then((unsub) => {
+      if (typeof unsub === 'function') unsubscribeFcm = unsub;
+    });
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+        checkPendingAssignments();
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    return () => {
+      unsubscribeFcm();
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
+  }, [hasValidDeliverySession, activeUser?.role, fetchNotifications, checkPendingAssignments]);
+
   // Socket setup
   React.useEffect(() => {
     if (!hasValidDeliverySession || !activeUser || activeUser?.role !== 'delivery') return;
@@ -177,7 +250,24 @@ const DeliveryLayout = () => {
 
     const onAssigned = (payload) => {
       if (isSoundEnabled()) playNotificationSound();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       setAssignmentRequest(payload);
+    };
+
+    const onDispatchOffer = (payload) => {
+      if (isSoundEnabled()) playNotificationSound();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      setAssignmentRequest({
+        ...payload,
+        isDispatchOffer: true,
+        expectedEarning: payload.expectedEarning ?? payload.deliveryFee ?? 50,
+        totalPrice: payload.totalBill ?? payload.totalPrice ?? 0,
+        customerName: payload.shopName || payload.customerName || 'New Delivery Offer',
+        shippingAddress: payload.shippingAddress || {
+          fullAddress: payload.deliveryAddress || '',
+          city: '',
+        },
+      });
     };
 
     const onApprovalUpdate = (payload) => {
@@ -225,11 +315,13 @@ const DeliveryLayout = () => {
     };
 
     socket.on('delivery:assigned', onAssigned);
+    socket.on('dispatch:offer', onDispatchOffer);
     socket.on('delivery:approval_update', onApprovalUpdate);
     socket.on('notification:new', onNotificationNew);
 
     return () => {
       socket.off('delivery:assigned', onAssigned);
+      socket.off('dispatch:offer', onDispatchOffer);
       socket.off('delivery:approval_update', onApprovalUpdate);
       socket.off('notification:new', onNotificationNew);
     };
@@ -244,15 +336,24 @@ const DeliveryLayout = () => {
 
   const handleResponse = async (responseStatus) => {
     try {
-      const { data } = await api.put(`/orders/${assignmentRequest.orderId}/delivery-response`, { status: responseStatus });
+      let data;
+      if (assignmentRequest?.isDispatchOffer && assignmentRequest?.eventId) {
+        const action = responseStatus === 'Accepted' ? 'accept' : 'reject';
+        const res = await api.post(`/dispatch/offers/${assignmentRequest.eventId}/${action}`);
+        data = res.data;
+      } else {
+        const res = await api.put(`/orders/${assignmentRequest.orderId}/delivery-response`, { status: responseStatus });
+        data = res.data;
+      }
       setAssignmentRequest(null);
       if (data?.success) {
+        window.dispatchEvent(new Event('delivery:assigned'));
         if (responseStatus === 'Accepted') {
           toast.success('Order accepted! Added to My Deliveries.');
+          navigate('/delivery/orders');
         } else {
           toast('Order request declined.');
         }
-        window.dispatchEvent(new Event('delivery:assigned'));
       }
     } catch (err) {
       console.error('Response failed:', err);
@@ -353,7 +454,7 @@ const DeliveryLayout = () => {
                  <div className="flex items-center justify-between">
                     <div>
                        <p className="text-xs font-semibold text-slate-500 mb-1">Expected Earnings</p>
-                       <p className="text-2xl font-bold text-slate-900">₹{Number(assignmentRequest.totalPrice || 0).toLocaleString()}</p>
+                       <p className="text-2xl font-bold text-slate-900">₹{Number(assignmentRequest.expectedEarning ?? assignmentRequest.deliveryFee ?? 50).toLocaleString()}</p>
                     </div>
                     <div className="text-right">
                        <p className="text-xs font-semibold text-slate-500 mb-1">Estimated Time</p>

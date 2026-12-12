@@ -717,9 +717,13 @@ exports.getOrders = async (req, res) => {
       const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
       query.$or = [
-        { deliveryBoy: req.user.id },
-        { 
+        {
+          deliveryBoy: req.user.id,
+          status: { $ne: 'Cancelled' }
+        },
+        {
           deliveryStatus: { $in: ['None', 'Rejected'] },
+          status: { $in: ['Processing', 'Shipped', 'Delivered'] },
           'shippingAddress.pincode': { $in: servicePincodes },
           rejectedBy: {
             $not: {
@@ -731,7 +735,6 @@ exports.getOrders = async (req, res) => {
           }
         }
       ];
-      query.status = { $in: ['Processing', 'Shipped', 'Delivered'] };
       // Delivery partners also shouldn't see unpaid online orders
       query.$and = [
         { 
@@ -856,7 +859,7 @@ exports.updateOrderStatus = async (req, res) => {
       }
       
       // Define valid overall statuses for the Order model
-      const validOverallStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+      const validOverallStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Returned'];
       
       // If the new status is a valid overall status, update it
       if (validOverallStatuses.includes(newStatus)) {

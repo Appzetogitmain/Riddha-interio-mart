@@ -20,6 +20,7 @@ import {
 } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
+import { toast } from 'react-hot-toast';
 
 const initialOrders = [
   {
@@ -73,7 +74,7 @@ const OrderDetailPage = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const availableStatuses = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Returned', 'Cancelled'];
+  const availableStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Returned', 'Cancelled'];
 
   const fetchOrderDetail = async () => {
     try {
@@ -90,18 +91,29 @@ const OrderDetailPage = () => {
   };
 
   const handleStatusUpdate = async (newStatus) => {
-    // Update locally first
+    const prevStatus = order?.status;
     setOrder(prev => ({ ...prev, status: newStatus }));
 
     try {
       const { data } = await api.put(`/orders/${id}/status`, { status: newStatus });
-      if (data.success) {
-        setOrder(data.data);
+      if (data.success && data.data) {
+        setOrder(prev => ({
+          ...prev,
+          status: data.data.status,
+          deliveryStatus: data.data.deliveryStatus,
+          isDelivered: data.data.isDelivered,
+          deliveredAt: data.data.deliveredAt,
+          isPaid: data.data.isPaid,
+          paymentStatus: data.data.paymentStatus,
+        }));
+        toast.success(`Order status updated to ${data.data.status}`);
+      } else {
+        setOrder(prev => ({ ...prev, status: prevStatus }));
+        toast.error(data?.error || data?.message || 'Failed to update status');
       }
     } catch (err) {
-      console.error('Failed to update status:', err);
-      // Keep local update even if API fails
-      console.log('Status updated locally to:', newStatus);
+      setOrder(prev => ({ ...prev, status: prevStatus }));
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to update status');
     }
   };
 

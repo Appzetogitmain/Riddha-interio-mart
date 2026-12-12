@@ -191,6 +191,26 @@ exports.updateReturnStatus = async (req, res, next) => {
       returnReq.sellerComment = comment || returnReq.sellerComment;
     }
 
+    const previousStatus = returnReq.status;
+
+    // Enforce proper reverse-logistics flow: a return cannot be marked Received/Completed
+    // until it has been Approved AND a delivery partner has completed the return pickup & dropoff.
+    if (status === 'Received' || status === 'Completed') {
+      if (!['Approved', 'Received', 'Completed'].includes(previousStatus)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Return request must be Approved before it can be completed.'
+        });
+      }
+      const returnedByPartner = returnReq.deliveryStatus === 'Returned' || previousStatus === 'Received' || previousStatus === 'Completed';
+      if (!returnedByPartner) {
+        const msg = !returnReq.deliveryBoy || ['None', 'Pending', 'Rejected'].includes(returnReq.deliveryStatus)
+          ? 'Cannot complete return: waiting for a delivery partner to be assigned and complete pickup.'
+          : `Cannot complete return yet: delivery partner status is "${returnReq.deliveryStatus}". Wait until the item is returned.`;
+        return res.status(400).json({ success: false, error: msg });
+      }
+    }
+
     returnReq.status = status;
     
     if (status === 'Completed' && dropoffProofImages) {
@@ -206,8 +226,8 @@ exports.updateReturnStatus = async (req, res, next) => {
       await order.save();
     }
 
-    // Process Refund & Stock Restore ONLY when Received or Completed
-    if (status === 'Received' || status === 'Completed') {
+    // Process Refund & Stock Restore ONLY once when transitioning into Received or Completed
+    if ((status === 'Received' || status === 'Completed') && previousStatus !== 'Received' && previousStatus !== 'Completed') {
       // 1. Process Refund
       if (returnReq.refundStatus === 'Pending') {
         if (order.paymentMethod === 'COD' || order.paymentMethod === 'Wallet' || !order.paymentResult?.id) {
@@ -289,8 +309,8 @@ exports.updateReturnStatus = async (req, res, next) => {
       }
     }
 
-    // Queue Refund Confirmation Email
-    if (status === 'Received' || status === 'Completed') {
+    // Queue Refund Confirmation Email (only on initial transition into Received/Completed)
+    if ((status === 'Received' || status === 'Completed') && previousStatus !== 'Received' && previousStatus !== 'Completed') {
       try {
         const User = require('../models/User');
         const customer = await User.findById(returnReq.user);

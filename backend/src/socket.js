@@ -351,23 +351,70 @@ async function notifySellerProductDeleted(sellerId, payload) {
   });
 }
 
+async function getDeliveryFeeRate() {
+  try {
+    const SystemSettings = require('./models/SystemSettings');
+    const settings = await SystemSettings.findOne().select('deliveryCommissionRate').lean();
+    if (settings && typeof settings.deliveryCommissionRate === 'number') {
+      return settings.deliveryCommissionRate;
+    }
+  } catch {
+    /* fallback to default */
+  }
+  return 50;
+}
+
 async function notifyDeliveryAssignment(deliveryBoyId, payload) {
   if (!io) return;
+  const actionUrl = '/delivery/orders';
+  const expectedEarning = payload.expectedEarning ?? payload.deliveryFee ?? await getDeliveryFeeRate();
+  const enrichedPayload = { ...payload, expectedEarning, deliveryFee: expectedEarning };
   const notif = await persistNotification({
     recipient: deliveryBoyId,
     recipientModel: 'Delivery',
     title: 'New Delivery Assignment',
-    message: payload.message || 'You have been assigned a new delivery.',
+    message: enrichedPayload.message || 'You have been assigned a new delivery.',
     type: 'delivery_update',
-    metadata: payload
+    metadata: enrichedPayload,
+    actionUrl
   });
-  io.to(`delivery:${deliveryBoyId}`).emit('delivery:assigned', payload);
+  io.to(`delivery:${deliveryBoyId}`).emit('delivery:assigned', enrichedPayload);
   if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
 
   await maybePushToUser('delivery', deliveryBoyId, 'Delivery', {
     title: 'New Delivery Assignment',
-    body: payload.message || 'You have been assigned a new delivery.',
-    data: { type: 'delivery_update', orderId: String(payload.orderId || '') }
+    body: enrichedPayload.message || 'You have been assigned a new delivery.',
+    data: { type: 'delivery_update', orderId: String(enrichedPayload.orderId || ''), actionUrl }
+  });
+}
+
+async function notifyDeliveryDispatchOffer(deliveryBoyId, payload) {
+  const actionUrl = '/delivery/orders';
+  const expectedEarning = payload.expectedEarning ?? payload.deliveryFee ?? await getDeliveryFeeRate();
+  const enrichedPayload = { ...payload, expectedEarning, deliveryFee: expectedEarning };
+  const message = `New delivery offer for Order #${enrichedPayload.orderNumber || ''} (${enrichedPayload.deliveryAddress || 'Pickup ready'}).`;
+  const notif = await persistNotification({
+    recipient: deliveryBoyId,
+    recipientModel: 'Delivery',
+    title: 'New Delivery Request',
+    message,
+    type: 'delivery_update',
+    metadata: { ...enrichedPayload, link: actionUrl },
+    actionUrl
+  });
+  if (io) {
+    io.to(`delivery:${deliveryBoyId}`).emit('dispatch:offer', enrichedPayload);
+    if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
+  }
+  await maybePushToUser('delivery', deliveryBoyId, 'Delivery', {
+    title: 'New Delivery Request',
+    body: message,
+    data: {
+      type: 'delivery_update',
+      orderId: String(enrichedPayload.orderId || ''),
+      eventId: String(enrichedPayload.eventId || ''),
+      actionUrl
+    }
   });
 }
 
@@ -821,6 +868,7 @@ module.exports = {
   notifySellerAccountSuspended,
   notifySellerProductDeleted,
   notifyDeliveryAssignment,
+  notifyDeliveryDispatchOffer,
   notifySellerDeliveryResponse,
   notifyAdminDeliveryResponse,
   notifySellerOrderResponseEcho,

@@ -50,7 +50,7 @@ const Orders = () => {
       return null;
     }
   });
-  const deliveryUserId = deliveryUser?._id || deliveryUser?.id;
+  const deliveryUserId = deliveryUser?._id || deliveryUser?.id || deliveryUser?.user?._id || deliveryUser?.user?.id;
 
   // Keep tab state synchronized with sidebar navigation changes
   React.useEffect(() => {
@@ -205,9 +205,14 @@ const Orders = () => {
     o.status === 'Processing'
   );
 
-  const myOrders = deliveryUserId
-    ? orders.filter(o => o.deliveryBoy?._id === deliveryUserId || o.deliveryBoy === deliveryUserId)
-    : [];
+  const myOrders = orders.filter((o) => {
+    const assignedId = o.deliveryBoy?._id || o.deliveryBoy;
+    if (!assignedId) return false;
+    if (deliveryUserId) return String(assignedId) === String(deliveryUserId);
+    // Fallback before /delivery/me finishes if riddha_delivery only held token:
+    // GET /api/orders only returns orders assigned to req.user.id or unassigned pool orders
+    return o.deliveryStatus && o.deliveryStatus !== 'None' && o.deliveryStatus !== 'Rejected';
+  });
   
   // Filter for pending pickups (assigned to courier but not yet picked up from merchant)
   const pendingPickups = myOrders.filter(o => o.deliveryStatus === 'Accepted');

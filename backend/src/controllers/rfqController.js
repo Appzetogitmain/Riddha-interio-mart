@@ -282,7 +282,7 @@ exports.createRFQ = async (req, res, next) => {
     // Fire-and-forget: a notification failure must not fail the submission.
     notifier.rfqSubmitted(rfq, {
       sellerIds: routing.newlyRoutedSellerIds,
-      notifyAdmin: routing.routeToAdmin
+      notifyAdmin: true
     }).catch((err) => console.error('[RFQ] submit notification failed:', err.message));
 
     res.status(201).json({

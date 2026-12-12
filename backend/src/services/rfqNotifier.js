@@ -114,11 +114,28 @@ class RFQNotifier {
   /** Broadcast to every admin (internal routing, SLA escalation, high-value RFQs). */
   async notifyAdmins({ event = 'rfq:new', title, message, payload = {} }) {
     try {
-      emit('role:admin', event, { ...payload, title, message });
+      const actionUrl = '/admin/quotation-requests';
+      emit('role:admin', event, { ...payload, title, message, actionUrl });
 
       const admins = await Admin.find({}).select('_id').lean();
+      if (admins.length > 0) {
+        const docs = admins.map((admin) => ({
+          userId: admin._id,
+          type: 'admin_alert',
+          category: 'orders',
+          title,
+          message,
+          channels: { inApp: message },
+          actionUrl,
+          data: { ...payload, actionUrl },
+          isRead: false
+        }));
+        const saved = await Notification.insertMany(docs).catch(() => []);
+        if (saved[0]) emit('role:admin', 'notification:new', saved[0]);
+      }
+
       const data = Object.fromEntries(
-        Object.entries(payload).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)])
+        Object.entries({ ...payload, actionUrl }).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)])
       );
       for (const admin of admins) {
         await sendPushNotificationForUser(admin._id, 'Admin', { title, body: message, data });

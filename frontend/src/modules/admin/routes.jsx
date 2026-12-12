@@ -74,6 +74,7 @@ const ManageTerms = React.lazy(() => import('./pages/ManageTerms'));
 const InvoiceTemplatesPage = React.lazy(() => import('./pages/InvoiceTemplatesPage'));
 const SupportTicketsPage = React.lazy(() => import('./pages/SupportTicketsPage'));
 const BOQSourcingRequestsPage = React.lazy(() => import('./pages/BOQSourcingRequestsPage'));
+const QuotationRequestsPage = React.lazy(() => import('./pages/QuotationRequestsPage'));
 const AdminCampaignBuilderPage = React.lazy(() => import('./pages/AdminCampaignBuilderPage'));
 const AdminRecommendationAnalytics = React.lazy(() => import('./pages/AdminRecommendationAnalytics'));
 const UnifiedRegistryPage = React.lazy(() => import('./pages/UnifiedRegistryPage'));
@@ -89,6 +90,7 @@ const AdminRoutes = () => {
           <Route index element={<DashboardPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/boq-sourcing" element={<BOQSourcingRequestsPage />} />
+          <Route path="/quotation-requests" element={<QuotationRequestsPage />} />
           <Route path="/profile" element={<AdminProfile />} />
           <Route path="/notifications" element={<NotificationsPage />} />
 

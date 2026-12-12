@@ -11,6 +11,22 @@ const generateOTP = () => Math.floor(1000 + Math.random() * 9000).toString();
 // at order creation — see orderController.js), falling back to the given default only when
 // either pair is missing.
 const hasCoords = (c) => c && typeof c.latitude === 'number' && typeof c.longitude === 'number';
+const canAccessOrderTracking = (order, user) => {
+  if (!order || !user) return false;
+  const uid = String(user._id || user.id || '');
+  const role = String(user.role || '').toLowerCase();
+  if (role === 'admin') return true;
+  if (order.user && String(order.user._id || order.user) === uid) return true;
+  if (role === 'seller') {
+    const sellerMatch = order.seller && String(order.seller._id || order.seller) === uid;
+    const itemMatch = Array.isArray(order.orderItems) && order.orderItems.some((i) => i.seller && String(i.seller._id || i.seller) === uid);
+    if (sellerMatch || itemMatch) return true;
+  }
+  if (role === 'delivery' && order.deliveryBoy && String(order.deliveryBoy._id || order.deliveryBoy) === uid) {
+    return true;
+  }
+  return false;
+};
 const getOrderDistanceKm = (order, fallback) => {
   const distanceKm = filterService.calculateDistance(
     hasCoords(order?.sellerCoordinates) ? [order.sellerCoordinates.longitude, order.sellerCoordinates.latitude] : null,
@@ -31,12 +47,11 @@ exports.getOrderTracking = async (req, res, next) => {
       .populate('seller', 'fullName shopName phone shopAddress');
 
     if (!order) {
-      // Create a mock/demo order for instant testing if ID doesn't exist
-      order = await Order.findOne({ user: req.user._id }).sort({ createdAt: -1 });
+      return res.status(404).json({ success: false, message: 'Order tracking record not found' });
     }
 
-    if (!order) {
-      return res.status(404).json({ success: false, message: 'Order tracking record not found' });
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to track this order' });
     }
 
     const isDispatched =
@@ -72,23 +87,6 @@ exports.getOrderTracking = async (req, res, next) => {
         order.deliveryOtp = generateOTP();
       }
       await order.save();
-    } else if (isDispatched && (!order.deliveryPartnerDetails || !order.deliveryPartnerDetails.name)) {
-      let partner = await DeliveryPartner.findOne({ status: 'active' });
-      if (partner) {
-        order.deliveryPartnerDetails = {
-          partnerId: partner._id,
-          name: partner.name,
-          phone: partner.phone,
-          photo: partner.photo,
-          rating: partner.performance?.rating || 4.9,
-          vehicle: partner.vehicle,
-          vehicleNo: partner.vehicleNo
-        };
-        if (!order.proofOfDelivery?.otp && !order.deliveryOtp) {
-          order.deliveryOtp = generateOTP();
-        }
-        await order.save();
-      }
     }
 
     // Generate AI Prediction if missing or older than 15 mins (only once actually dispatched)
@@ -132,6 +130,9 @@ exports.getLiveLocation = async (req, res, next) => {
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to access this order' });
     }
 
     // Dynamic Delivery Partner Resolution
@@ -200,6 +201,9 @@ exports.getStatusHistory = async (req, res, next) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to access this order' });
+    }
 
     res.status(200).json({
       success: true,
@@ -218,6 +222,12 @@ exports.getETAPrediction = async (req, res, next) => {
   try {
     const { orderId } = req.params;
     const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to access this order' });
+    }
 
     const prediction = await trackingService.predictDeliveryTime({
       currentLat: order?.currentLocation?.coordinates?.[1] || 12.9716,
@@ -241,6 +251,12 @@ exports.checkDelays = async (req, res, next) => {
   try {
     const { orderId } = req.params;
     const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to access this order' });
+    }
 
     const delayAnalysis = await trackingService.detectDelays({
       currentLat: order?.currentLocation?.coordinates?.[1] || 12.9716,
@@ -269,6 +285,9 @@ exports.reportDeliveryIssue = async (req, res, next) => {
     const order = await Order.findById(orderId);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to report an issue for this order' });
     }
 
     const aiAnalysis = await trackingService.suggestIssueResolution({
@@ -385,6 +404,9 @@ exports.rateDelivery = async (req, res, next) => {
     const order = await Order.findById(orderId);
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!canAccessOrderTracking(order, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to rate this order' });
     }
 
     order.customerRating = {

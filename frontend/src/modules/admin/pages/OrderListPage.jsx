@@ -105,6 +105,7 @@ const OrderListPage = ({ specificStatus }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSeller, setSelectedSeller] = useState("all");
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [filters, setFilters] = useState({ ...EMPTY_ORDER_FILTERS });
   const [orders, setOrders] = useState([]);
@@ -119,6 +120,36 @@ const OrderListPage = ({ specificStatus }) => {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedSeller, filters, activeTab, urlStatus, specificStatus]);
+
+  const handleAdminStatusChange = async (orderId, newStatus) => {
+    if (!orderId || !newStatus) return;
+    setUpdatingStatusId(orderId);
+    try {
+      const { data } = await api.put(`/orders/${orderId}/status`, { status: newStatus });
+      if (data?.success && data.data) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o._id === orderId
+              ? {
+                  ...o,
+                  status: data.data.status,
+                  deliveryStatus: data.data.deliveryStatus,
+                  isDelivered: data.data.isDelivered,
+                  isPaid: data.data.isPaid,
+                }
+              : o
+          )
+        );
+        toast.success(`Order status updated to ${data.data.status}`);
+      } else {
+        toast.error(data?.error || data?.message || "Failed to update order status");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to update order status");
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
 
   const fetchOrders = async () => {
     try {
@@ -458,11 +489,19 @@ const OrderListPage = ({ specificStatus }) => {
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2">
                                <StatusIcon size={14} className={order.status === 'Returned' ? 'text-purple-600' : 'text-warm-sand'} />
-                               <span className={`text-[10px] font-bold uppercase tracking-widest ${
-                                 order.status === 'Returned' ? 'text-purple-700 font-black' : 'text-deep-espresso/70'
-                               }`}>
-                                 {order.status || 'Pending'}
-                               </span>
+                               <select
+                                 value={order.status || 'Pending'}
+                                 disabled={updatingStatusId === order._id || order.status === 'Cancelled'}
+                                 onChange={(e) => handleAdminStatusChange(order._id, e.target.value)}
+                                 aria-label="Change order status"
+                                 className={`text-[10px] font-bold uppercase tracking-wider bg-white border border-soft-oatmeal rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#189D91]/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                                   order.status === 'Returned' ? 'text-purple-700 font-black' : 'text-deep-espresso'
+                                 }`}
+                               >
+                                 {['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Returned', 'Cancelled'].map((st) => (
+                                   <option key={st} value={st}>{st}</option>
+                                 ))}
+                               </select>
                             </div>
                             {(order.refundStatus === 'Refunded to Wallet' || order.paymentStatus === 'refunded') && (
                               <span className="inline-flex w-fit px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-purple-50 text-purple-700 border border-purple-200">

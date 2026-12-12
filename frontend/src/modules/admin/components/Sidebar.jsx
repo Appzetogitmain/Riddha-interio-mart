@@ -114,6 +114,7 @@ const menuGroups = [
             label: "Pending Orders",
           },
           { path: "/admin/bulk-orders", icon: FiLayers, label: "Bulk Orders", showBadge: true, badgeType: "bulk" },
+          { path: "/admin/quotation-requests", icon: FiFileText, label: "Quotation Requests" },
           { path: "/admin/returns", icon: FiPackage, label: "Return Requests", showBadge: true, badgeType: "return" },
         ],
       },

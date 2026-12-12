@@ -81,6 +81,15 @@ const AdminNotifications = ({ token }) => {
       setActiveNotification({ ...payload, type: 'low_stock' });
     });
 
+    socket.on('rfq:new', (payload) => {
+      playSound();
+      setActiveNotification({
+        ...payload,
+        type: 'request',
+        actionUrl: payload.actionUrl || '/admin/quotation-requests',
+      });
+    });
+
     socket.on('connect_error', (err) => {
       console.error('Admin socket connection error:', err.message);
       if (err.message === 'AUTH_INVALID_TOKEN' || err.message === 'AUTH_TOKEN_REQUIRED' || err.message === 'AUTH_INVALID') {
@@ -99,6 +108,7 @@ const AdminNotifications = ({ token }) => {
       socket.off('batch:new');
       socket.off('admin:request');
       socket.off('product:low_stock');
+      socket.off('rfq:new');
       socket.off('connect');
       socket.off('connect_error');
     };

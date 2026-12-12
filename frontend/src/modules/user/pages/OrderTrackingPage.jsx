@@ -129,8 +129,11 @@ const OrderTrackingPage = () => {
   const fetchTrackingData = async () => {
     try {
       setLoading(true);
-      const targetId = orderId || 'demo-order-1';
-      const res = await trackingService.getOrderTracking(targetId).catch(() => null);
+      if (!orderId) {
+        setOrder(null);
+        return;
+      }
+      const res = await trackingService.getOrderTracking(orderId).catch(() => null);
 
       if (res && res.success && res.data) {
         setOrder(res.data);
@@ -152,48 +155,12 @@ const OrderTrackingPage = () => {
           setDriverLoc({ speed: 0 });
         }
       } else {
-        // Fallback demo order object if backend has no orders yet
-        setOrder({
-          _id: targetId,
-          orderNumber: 'ORD-2026-8912',
-          status: 'out-for-delivery',
-          totalPrice: 48950,
-          shippingAddress: {
-            fullName: 'Ankit Ahirwar',
-            fullAddress: 'Suite 402, Indiranagar 100ft Road, Bengaluru, KA - 560038',
-            mobileNumber: '+91 98765 43210'
-          },
-          orderItems: [
-            { name: 'Modern L-Shaped Sectional Sofa Set', quantity: 1, price: 34990, image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=300&q=80' },
-            { name: 'Warm LED Architectural Floor Lamp', quantity: 2, price: 6980, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=300&q=80' }
-          ],
-          deliveryPartnerDetails: {
-            name: 'Rajesh Meena',
-            phone: '+91 98292 44102',
-            vehicle: 'delivery-van',
-            vehicleNo: 'RJ-14-GC-5892',
-            rating: 4.9,
-            photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'
-          },
-          proofOfDelivery: {
-            otp: '4892'
-          },
-          aiPredictions: {
-            estimatedDeliveryTime: '04:45 PM',
-            confidenceLevel: 'high',
-            factors: ['Optimal route selected', 'Clear traffic flow', 'Top rated driver'],
-            message: 'Your interior furniture items are on track and expected to arrive in 18 minutes.'
-          },
-          statusHistory: [
-            { status: 'placed', timestamp: new Date(Date.now() - 4 * 3600000).toISOString(), notes: 'Order confirmed' },
-            { status: 'processing', timestamp: new Date(Date.now() - 3 * 3600000).toISOString(), notes: 'Items packed at central hub' },
-            { status: 'picked-up', timestamp: new Date(Date.now() - 1 * 3600000).toISOString(), notes: 'Picked up by delivery partner' },
-            { status: 'out-for-delivery', timestamp: new Date(Date.now() - 15 * 60000).toISOString(), notes: 'Out for final delivery' }
-          ]
-        });
-        setRouteProgress(62);
+        setOrder(null);
+        setRouteProgress(0);
+        setDriverLoc({ speed: 0 });
       }
     } catch (e) {
+      setOrder(null);
       toast.error('Failed to load tracking details.');
     } finally {
       setLoading(false);

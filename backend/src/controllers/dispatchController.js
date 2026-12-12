@@ -105,26 +105,18 @@ exports.broadcastNewOrder = async (orderId) => {
 
     console.log(`[Dispatch Engine] Offering Order #${order._id.toString().slice(-8).toUpperCase()} to Partner "${selectedRider.fullName}" (Expires in 60s)`);
 
-    // Emit live Socket.io alert to the courier's room
-    let io;
-    try {
-      io = getIO();
-    } catch (e) {
-      console.warn('[Dispatch Engine] Socket.io not initialized, skipping socket broadcast.');
-    }
-
-    if (io) {
-      io.to(`delivery:${selectedRider._id}`).emit('dispatch:offer', {
-        eventId: event._id,
-        orderId: order._id,
-        orderNumber: order._id.toString().slice(-8).toUpperCase(),
-        shopName: order.businessDetails?.shopName || 'Operations Hub',
-        deliveryAddress: `${order.shippingAddress.fullAddress}, ${order.shippingAddress.city}`,
-        totalBill: order.totalPrice,
-        weight: orderWeight,
-        expiresInSeconds: 60
-      });
-    }
+    // Emit live Socket.io alert + persist notification + send FCM push to the courier's device
+    const { notifyDeliveryDispatchOffer } = require('../socket');
+    await notifyDeliveryDispatchOffer(selectedRider._id, {
+      eventId: event._id,
+      orderId: order._id,
+      orderNumber: order._id.toString().slice(-8).toUpperCase(),
+      shopName: order.businessDetails?.shopName || 'Operations Hub',
+      deliveryAddress: `${order.shippingAddress.fullAddress}, ${order.shippingAddress.city}`,
+      totalBill: order.totalPrice,
+      weight: orderWeight,
+      expiresInSeconds: 60
+    });
 
     // Set auto-expiration timeout (60 seconds)
     setTimeout(async () => {

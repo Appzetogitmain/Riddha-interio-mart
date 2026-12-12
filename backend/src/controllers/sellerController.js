@@ -9,7 +9,7 @@ const sellerNotificationService = require('../services/sellerNotificationService
 // @access  Public
 exports.registerSeller = async (req, res, next) => {
   try {
-    const { fullName, email, phone, shopName, shopAddress, password, gstNumber, panNumber, hsnNumber, termsSignature, termsVersion, sopSignature, sopVersion } = req.body;
+    const { fullName, email, phone, shopName, shopAddress, password, gstNumber, panNumber, hsnNumber, referralCode, termsSignature, termsVersion, sopSignature, sopVersion } = req.body;
 
     // Sent as JSON strings (multipart form fields are always strings).
     let sellingCategories = [];
@@ -48,6 +48,16 @@ exports.registerSeller = async (req, res, next) => {
     const sellerExists = await Seller.findOne({ email });
     if (sellerExists) {
       return res.status(400).json({ success: false, error: 'Seller already exists' });
+    }
+
+    let referredBy = null;
+    if (referralCode && String(referralCode).trim()) {
+      const User = require('../models/User');
+      const referrer = await User.findOne({ referralCode: String(referralCode).trim() });
+      if (!referrer) {
+        return res.status(400).json({ success: false, error: 'Invalid referral code' });
+      }
+      referredBy = referrer._id;
     }
 
     const seller = await Seller.create({

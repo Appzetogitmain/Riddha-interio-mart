@@ -39,7 +39,8 @@ import {
   FiHelpCircle,
   FiBell,
   FiSearch,
-  FiSliders
+  FiSliders,
+  FiFileText
 } from "react-icons/fi";
 import { LuCrown, LuIndianRupee } from "react-icons/lu";
 import logoImage from "../../../assets/transparent_logo.png";

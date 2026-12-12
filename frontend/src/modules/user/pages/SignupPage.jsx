@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
@@ -9,6 +9,7 @@ import LOGIN_BG from '../../../assets/login_bg_fretshop.png';
 import { uploadImage, uploadRegistrationDocument } from '../../../shared/utils/upload';
 import api from '../../../shared/utils/api';
 import logo from '../../../assets/transparent_logo.png';
+import { loadSignupDraft, saveSignupDraft, clearSignupDraft } from '../../../shared/utils/signupDraft';
 
 const documentTypes = [
   { key: 'rc', label: 'RC (Registration)', icon: FiFileText },
@@ -20,10 +21,21 @@ const documentTypes = [
 ];
 
 const SignupPage = () => {
-  const [step, setStep] = useState('signup'); // 'signup' or 'otp'
+  const location = useLocation();
+  const draftRole = location.pathname.startsWith('/admin')
+    ? 'admin'
+    : location.pathname.startsWith('/seller')
+      ? 'seller'
+      : location.pathname.startsWith('/delivery')
+        ? 'delivery'
+        : 'user';
+  const draftKey = `riddha_signup_draft_${draftRole}`;
+  const [initialDraft] = useState(() => loadSignupDraft(draftKey));
+
+  const [step, setStep] = useState(() => (initialDraft.step && initialDraft.step !== 'success' ? initialDraft.step : 'signup')); // 'signup' or 'otp'
   const [otp, setOtp] = useState('');
-  const [registeredEmail, setRegisteredEmail] = useState('');
-  const [formData, setFormData] = useState({
+  const [registeredEmail, setRegisteredEmail] = useState(() => initialDraft.registeredEmail || '');
+  const [formData, setFormData] = useState(() => ({
     fullName: '',
     email: '',
     phone: '',
@@ -36,15 +48,17 @@ const SignupPage = () => {
     shopAddress: '',
     vehicleType: 'Bike',
     vehicleNumber: '',
-  });
-  const [documents, setDocuments] = useState({
+    ...(initialDraft.formData || {}),
+  }));
+  const [documents, setDocuments] = useState(() => ({
     rc: '',
     dl: '',
     aadhar: '',
     bankDetails: '',
     insurance: '',
     pollution: '',
-  });
+    ...(initialDraft.documents || {}),
+  }));
   const [uploadingDocs, setUploadingDocs] = useState({
     rc: false,
     dl: false,
@@ -82,13 +96,13 @@ const SignupPage = () => {
     }
   };
 
-  const [userType, setUserType] = useState('customer');
+  const [userType, setUserType] = useState(() => initialDraft.userType || 'customer');
   const [showPassword, setShowPassword] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(() => Boolean(initialDraft.agreeTerms));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
   const { login } = useUser();
 
   const [fieldErrors, setFieldErrors] = useState({});
@@ -127,7 +141,22 @@ const SignupPage = () => {
   };
 
   // Delivery: login-first, then slide up signup (default to signup if path is specifically /signup)
-  const [showSignupForm, setShowSignupForm] = useState(() => location.pathname.endsWith('/signup'));
+  const [showSignupForm, setShowSignupForm] = useState(() =>
+    initialDraft.showSignupForm !== undefined ? Boolean(initialDraft.showSignupForm) : location.pathname.endsWith('/signup')
+  );
+
+  useEffect(() => {
+    if (step === 'success') return;
+    saveSignupDraft(draftKey, {
+      step,
+      registeredEmail,
+      formData,
+      documents,
+      userType,
+      agreeTerms,
+      showSignupForm,
+    });
+  }, [draftKey, step, registeredEmail, formData, documents, userType, agreeTerms, showSignupForm]);
   const [dlId, setDlId] = useState('');
   const [dlPwd, setDlPwd] = useState('');
   const [dlShowPwd, setDlShowPwd] = useState(false);
@@ -256,6 +285,7 @@ const SignupPage = () => {
 
       if (response.data.success) {
         if (role === 'delivery') {
+          clearSignupDraft(draftKey);
           setStep('success');
         } else {
           setRegisteredEmail(formData.email);
@@ -293,6 +323,7 @@ const SignupPage = () => {
       });
 
       if (response.data.success) {
+        clearSignupDraft(draftKey);
         navigate(getLoginPath());
       }
     } catch (err) {
@@ -746,12 +777,13 @@ const SignupPage = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                       <div className="space-y-1.5 relative group">
                         <label className="block text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 ml-0.5">Password</label>
-                        <input type={showPassword ? "text" : "password"} name="password" placeholder="Password" value={formData.password} onChange={handleChange} className="w-full px-4 py-2.5 bg-slate-50/85 border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#189D91] focus:ring-[#189D91]/5 focus:outline-none text-xs font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-semibold shadow-sm transition-all" />
-                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-9 text-slate-450 hover:text-slate-600 transition-colors">{showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}</button>
+                        <input type={showPassword ? "text" : "password"} name="password" placeholder="Password" value={formData.password} onChange={handleChange} className="w-full pl-4 pr-10 py-2.5 bg-slate-50/85 border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#189D91] focus:ring-[#189D91]/5 focus:outline-none text-xs font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-semibold shadow-sm transition-all" />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-4 top-9 text-slate-450 hover:text-slate-600 transition-colors">{showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}</button>
                       </div>
                       <div className="space-y-1.5 relative group">
                         <label className="block text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 ml-0.5">Confirm Password</label>
-                        <input type={showPassword ? "text" : "password"} name="confirmPassword" placeholder="Confirm" value={formData.confirmPassword} onChange={handleChange} onFocus={handleConfirmPasswordFocus} className="w-full px-4 py-2.5 bg-slate-50/85 border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#189D91] focus:ring-[#189D91]/5 focus:outline-none text-xs font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-semibold shadow-sm transition-all" />
+                        <input type={showConfirmPassword ? "text" : "password"} name="confirmPassword" placeholder="Confirm" value={formData.confirmPassword} onChange={handleChange} onFocus={handleConfirmPasswordFocus} className="w-full pl-4 pr-10 py-2.5 bg-slate-50/85 border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#189D91] focus:ring-[#189D91]/5 focus:outline-none text-xs font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-semibold shadow-sm transition-all" />
+                        <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} className="absolute right-4 top-9 text-slate-450 hover:text-slate-600 transition-colors">{showConfirmPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}</button>
                       </div>
                       <div ref={referralRef} className="space-y-1.5 relative group md:col-span-2">
                         <label className="block text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 ml-0.5">Referral Code (Optional)</label>

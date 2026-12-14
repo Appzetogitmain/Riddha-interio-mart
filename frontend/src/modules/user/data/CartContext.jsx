@@ -94,6 +94,8 @@ export const CartProvider = ({ children }) => {
       setLoading(true);
       const response = await api.get('/cart');
       if (response.data.success) {
+        const normalizedType = String(user?.userType || '').toLowerCase().trim();
+        const isB2bUser = normalizedType === 'enterpriser' || normalizedType === 'enterprise';
         // Map backend structure (product object) to frontend structure
         const mappedCart = response.data.data.items
           .filter(item => item.product != null)
@@ -101,8 +103,12 @@ export const CartProvider = ({ children }) => {
             const variant = item.variantId
               ? (item.product.variants || []).find(v => String(v._id) === String(item.variantId))
               : null;
+            const baseItem = applyVariant(item.product, variant);
+            const b2bMinQty = Number(item.product.b2bMinQty) || 1;
+            const useB2bPrice = isB2bUser && Number(item.product.b2bPrice) > 0 && item.quantity >= b2bMinQty;
             return {
-              ...applyVariant(item.product, variant),
+              ...baseItem,
+              price: useB2bPrice ? Number(item.product.b2bPrice) : baseItem.price,
               variantId: item.variantId || null,
               quantity: item.quantity,
               _id: item.product._id // Ensure _id is clear

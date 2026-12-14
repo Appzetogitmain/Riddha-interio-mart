@@ -61,10 +61,11 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
     let displayPrice = originalPrice;
     
     // Check if eligible for B2B pricing
-    const b2bMinQty = product.b2bMinQty || 1;
-    const isB2bEligible = userType === 'enterpriser' && 
-                          product.b2bPrice && 
-                          product.b2bPrice > 0 && 
+    const normalizedUserType = String(userType || '').toLowerCase().trim();
+    const isEnterpriseUser = normalizedUserType === 'enterpriser' || normalizedUserType === 'enterprise';
+    const b2bMinQty = Number(product.b2bMinQty) || 1;
+    const isB2bEligible = isEnterpriseUser &&
+                          Number(product.b2bPrice) > 0 &&
                           qty >= b2bMinQty;
 
     if (isB2bEligible) {

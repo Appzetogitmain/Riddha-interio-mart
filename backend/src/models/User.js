@@ -99,7 +99,6 @@ const UserSchema = new mongoose.Schema({
   subscription: {
     planId: {
       type: String,
-      enum: ['silver', 'gold', 'platinum', 'diamond', null],
       default: null
     },
     planName: {

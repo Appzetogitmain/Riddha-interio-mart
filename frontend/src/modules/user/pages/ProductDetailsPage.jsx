@@ -425,9 +425,14 @@ const ProductDetailsPage = () => {
     });
   }
 
-  const isB2bEligible = user?.userType === 'enterpriser' && product?.b2bPrice && Number(product.b2bPrice) > 0;
+  const normalizedUserType = String(user?.userType || '').toLowerCase().trim();
+  const isEnterpriseUser = normalizedUserType === 'enterpriser' || normalizedUserType === 'enterprise';
+  const b2bMinQty = Number(product?.b2bMinQty) || 1;
+  const isB2bEligible = isEnterpriseUser && product?.b2bPrice && Number(product.b2bPrice) > 0 && quantity >= b2bMinQty;
   
-  const displayPrice = currentVariant ? (currentVariant.discountPrice || currentVariant.price) : (isB2bEligible ? product.b2bPrice : (product?._displayPrice ?? product?.price));
+  const displayPrice = currentVariant && !isB2bEligible
+    ? (currentVariant.discountPrice || currentVariant.price)
+    : (isB2bEligible ? product.b2bPrice : (product?._displayPrice ?? product?.price));
   const displayBasePrice = currentVariant ? currentVariant.price : product?.price;
   const hasDiscount = currentVariant ? !!currentVariant.discountPrice : (isB2bEligible ? true : product?._hasDiscount);
   const displaySku = currentVariant ? currentVariant.sku : product?.sku;

@@ -35,7 +35,15 @@ import { uploadImage } from '../../../shared/utils/upload';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 
-const SellerProfile = () => {
+const STORE_SECTIONS = [
+  { id: 'store-profile', label: 'Store Profile', path: '/seller/profile' },
+  { id: 'business-info', label: 'Business Information', path: '/seller/store/business-info' },
+  { id: 'kyc', label: 'KYC', path: '/seller/store/kyc' },
+  { id: 'gst-pan', label: 'GST & PAN', path: '/seller/store/gst-pan' },
+  { id: 'policies', label: 'Store Policies', path: '/seller/store/policies' },
+];
+
+const SellerProfile = ({ activeSection = 'store-profile' }) => {
   const navigate = useNavigate();
   const { sellerLogout, seller: currentUser, setSeller: setUser } = useSeller();
   const avatarInputRef = useRef(null);
@@ -60,6 +68,15 @@ const SellerProfile = () => {
     shopAddress: "",
     gstNumber: "",
     panNumber: "",
+    hsnNumber: "",
+    gstDoc: "",
+    panDoc: "",
+    shopDoc: "",
+    status: "pending",
+    verificationStatus: "unverified",
+    region: "pan_india",
+    location: {},
+    deliveryCapabilities: {},
     tier: "Standard Seller",
     rating: 0,
     joinDate: "N/A"
@@ -95,6 +112,15 @@ const SellerProfile = () => {
           shopAddress: s.shopAddress || "",
           gstNumber: s.gstNumber || "",
           panNumber: s.panNumber || "",
+          hsnNumber: s.hsnNumber || "",
+          gstDoc: s.gstDoc || "",
+          panDoc: s.panDoc || "",
+          shopDoc: s.shopDoc || "",
+          status: s.status || "pending",
+          verificationStatus: s.verificationStatus || "unverified",
+          region: s.region || "pan_india",
+          location: s.location || {},
+          deliveryCapabilities: s.deliveryCapabilities || {},
           tier: s.isVerified ? "Premium Seller" : "Standard Seller",
           rating: 4.8, 
           joinDate: s.createdAt ? new Date(s.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : "N/A"
@@ -137,7 +163,8 @@ const SellerProfile = () => {
         phone: profileData.phone,
         avatar: profileData.avatar,
         gstNumber: profileData.gstNumber,
-        panNumber: profileData.panNumber
+        panNumber: profileData.panNumber,
+        hsnNumber: profileData.hsnNumber
       });
       if (data.success && data.data) {
         setIsEditing(false);
@@ -227,6 +254,53 @@ const SellerProfile = () => {
     }
   };
 
+  const [isEditingKyc, setIsEditingKyc] = useState(false);
+  const [isEditingGstPan, setIsEditingGstPan] = useState(false);
+  const [isEditingBusiness, setIsEditingBusiness] = useState(false);
+  const [uploadingDocField, setUploadingDocField] = useState(null);
+
+  const handleDocUpload = async (field, file) => {
+    if (!file) return;
+    setUploadingDocField(field);
+    try {
+      const url = await uploadImage(file);
+      setProfileData(prev => ({ ...prev, [field]: url }));
+      const { data } = await api.put('/auth/seller/profile', { [field]: url });
+      if (data?.success) {
+        toast.success('Document updated successfully');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to upload document');
+    } finally {
+      setUploadingDocField(null);
+    }
+  };
+
+  const renderDocPreview = (url, label) => {
+    if (!url) {
+      return <p className="text-xs text-slate-400 italic mt-2">No {label} uploaded</p>;
+    }
+    const isPdf = /\.pdf(\?|$)/i.test(url);
+    return isPdf ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-seller-primary hover:bg-slate-50"
+      >
+        <FileText size={14} /> View {label} (PDF)
+      </a>
+    ) : (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 block group">
+        <img
+          src={url}
+          alt={label}
+          className="w-full max-w-[260px] h-40 object-cover rounded-xl border border-slate-200 bg-white group-hover:ring-2 group-hover:ring-seller-primary transition-all"
+        />
+      </a>
+    );
+  };
+
   if (loading) {
     return (
       <PageWrapper>
@@ -238,87 +312,703 @@ const SellerProfile = () => {
     );
   }
 
-  return (
-    <PageWrapper>
-      <div className="w-full space-y-8 pb-20 px-4 md:px-0">
-        
-        {/* Profile Header Card */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[2rem] md:rounded-[2.5rem] overflow-hidden shadow-2xl shadow-slate-200/50 border border-slate-100 relative"
-        >
-          <div className="h-32 md:h-48 relative overflow-hidden">
-             <img src={sellerBanner} className="absolute inset-0 w-full h-full object-cover" alt="Banner" />
-             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
-          </div>
-          
-          <div className="px-5 md:px-10 pb-6 md:pb-8 -mt-12 md:-mt-16 relative z-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-              <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
-                <div className="relative">
-                  <div className="h-28 w-28 md:h-40 md:w-40 rounded-[2rem] md:rounded-[2.5rem] bg-white p-1.5 shadow-2xl ring-4 ring-white">
-                    <div className="h-full w-full rounded-[1.6rem] md:rounded-[2.1rem] overflow-hidden bg-slate-50 flex items-center justify-center relative">
-                      {profileData.avatar ? (
-                        <img src={profileData.avatar} alt="Shop Avatar" className="w-full h-full object-cover" />
-                      ) : (
-                        <Store size={40} className="text-slate-200" />
-                      )}
+  if (activeSection === 'business-info') {
+    return (
+      <PageWrapper>
+        <div className="w-full space-y-6 pb-12">
+          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                <h1 className="text-2xl font-bold text-slate-900 mt-1">Business Information</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditingBusiness((v) => !v)}
+                className="px-4 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors"
+              >
+                {isEditingBusiness ? 'Cancel' : 'Edit Business Info'}
+              </button>
+            </div>
+            {isEditingBusiness ? (
+              <form
+                onSubmit={async (e) => {
+                  await handleSave(e);
+                  setIsEditingBusiness(false);
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+              >
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Shop Name</label>
+                  <input type="text" value={profileData.shopName} onChange={(e) => setProfileData({ ...profileData, shopName: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Owner / Full Name</label>
+                  <input type="text" value={profileData.fullName} onChange={(e) => setProfileData({ ...profileData, fullName: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Business Email</label>
+                  <input type="email" value={profileData.email} onChange={(e) => setProfileData({ ...profileData, email: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Phone</label>
+                  <input type="text" value={profileData.phone} onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Store Address</label>
+                  <input type="text" value={profileData.shopAddress} onChange={(e) => setProfileData({ ...profileData, shopAddress: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="sm:col-span-2 flex justify-end">
+                  <button type="submit" disabled={isSaving} className="px-5 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark disabled:opacity-50">
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  {[
+                    { label: 'Store / Shop Name', value: profileData.shopName || '—' },
+                    { label: 'Owner / Contact Name', value: profileData.fullName || '—' },
+                    { label: 'Business Email', value: profileData.email || '—' },
+                    { label: 'Contact Phone', value: profileData.phone || '—' },
+                    { label: 'Store Address', value: profileData.shopAddress || profileData.location?.address || '—' },
+                    { label: 'City / State / Pincode', value: [profileData.location?.city, profileData.location?.state, profileData.location?.zipCode].filter(Boolean).join(', ') || '—' },
+                    { label: 'Service Region', value: String(profileData.region || 'pan_india').replace(/_/g, ' ').toUpperCase() },
+                    { label: 'Seller Tier', value: profileData.tier },
+                  ].map((field) => (
+                    <div key={field.label} className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{field.label}</p>
+                      <p className="text-sm font-semibold text-slate-900 mt-1 break-words">{field.value}</p>
                     </div>
-                  </div>
-                  <label className="absolute -bottom-1 -right-1 h-9 w-9 bg-seller-primary text-white rounded-xl flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-all z-20 border-2 border-white">
-                    <ImagePlus size={14} />
-                    <input
-                      ref={avatarInputRef}
-                      type="file"
-                      className="hidden"
-                      onChange={handleAvatarChange}
-                      accept=".jpg,.jpeg,.png,.webp,.heic,.heif"
-                    />
-                  </label>
+                  ))}
                 </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-700 mb-2">Delivery Capabilities</p>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(profileData.deliveryCapabilities || {}).filter(([, v]) => Boolean(v)).length > 0 ? (
+                      Object.entries(profileData.deliveryCapabilities)
+                        .filter(([, v]) => Boolean(v))
+                        .map(([k]) => (
+                          <span key={k} className="px-3 py-1 rounded-full bg-teal-50 text-[#189D91] border border-teal-100 text-xs font-semibold capitalize">
+                            {k.replace(/([A-Z])/g, ' $1').trim()}
+                          </span>
+                        ))
+                    ) : (
+                      <span className="text-xs text-slate-400">Standard Delivery enabled</span>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
 
-                <div className="text-center md:text-left space-y-0.5 md:space-y-1 pb-1 flex-1">
-                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="px-2.5 py-0.5 bg-seller-primary/10 text-seller-primary text-[8px] md:text-[9px] font-semibold uppercase tracking-widest rounded-lg border border-seller-primary/10">
-                      {profileData.tier}
-                    </span>
-                    <span className="flex items-center gap-1 px-2.5 py-0.5 bg-slate-900 text-white text-[8px] md:text-[9px] font-semibold uppercase tracking-widest rounded-lg">
-                      <CheckCircle2 size={10} /> Verified
-                    </span>
+  if (activeSection === 'kyc') {
+    return (
+      <PageWrapper>
+        <div className="w-full space-y-6 pb-12">
+          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                <h1 className="text-2xl font-bold text-slate-900 mt-1">KYC &amp; Bank Verification</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditingKyc((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors"
+              >
+                <Pencil size={13} />
+                {isEditingKyc ? 'Close Edit' : 'Edit KYC'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Approval Status</p>
+                <p className="text-sm font-bold text-slate-900 capitalize mt-1">{profileData.status}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vendor Verification Badge</p>
+                <p className="text-sm font-bold text-slate-900 capitalize mt-1">
+                  {String(profileData.verificationStatus || 'unverified').replace(/_/g, ' ')}
+                </p>
+              </div>
+            </div>
+
+            {/* Bank Details KYC */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Bank Account KYC Details</p>
+              {isEditingKyc ? (
+                <form
+                  onSubmit={async (e) => {
+                    await handleSaveBank(e);
+                    setIsEditingKyc(false);
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                >
+                  <input
+                    type="text"
+                    placeholder="Account Holder Name"
+                    value={bankData.accountHolderName}
+                    onChange={(e) => setBankData({ ...bankData, accountHolderName: e.target.value })}
+                    className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Bank Name"
+                    value={bankData.bankName}
+                    onChange={(e) => setBankData({ ...bankData, bankName: e.target.value })}
+                    className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Account Number"
+                    value={bankData.accountNumber}
+                    onChange={(e) => setBankData({ ...bankData, accountNumber: e.target.value })}
+                    className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                  <input
+                    type="text"
+                    placeholder="IFSC Code"
+                    value={bankData.ifscCode}
+                    onChange={(e) => setBankData({ ...bankData, ifscCode: e.target.value.toUpperCase() })}
+                    className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                  <div className="sm:col-span-2 flex justify-end">
+                    <button type="submit" disabled={isSavingBank} className="px-5 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark disabled:opacity-50">
+                      {isSavingBank ? 'Saving...' : 'Save Bank KYC'}
+                    </button>
                   </div>
-                  <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tighter leading-none">{profileData.shopName}</h1>
-                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-4 text-slate-400 font-semibold text-[9px] md:text-[10px] uppercase tracking-widest">
-                    <p className="flex items-center gap-1.5">
-                       <User size={12} className="text-seller-primary" /> {profileData.fullName}
-                    </p>
-                    <p className="flex items-center gap-1.5">
-                       <MapPin size={12} className="text-seller-primary" /> {profileData.shopAddress.split(',')[0] || 'Warehouse'}
-                    </p>
+                </form>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <span className="text-xs text-slate-400">Account Holder:</span>
+                    <p className="font-semibold text-slate-900">{bankData.accountHolderName || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400">Bank Name:</span>
+                    <p className="font-semibold text-slate-900">{bankData.bankName || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400">Account Number:</span>
+                    <p className="font-semibold text-slate-900">{bankData.accountNumber || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400">IFSC Code:</span>
+                    <p className="font-semibold text-slate-900">{bankData.ifscCode || '—'}</p>
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* KYC Documents */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Shop Registration Document</p>
+                  {isEditingKyc && (
+                    <label className="text-xs font-semibold text-seller-primary cursor-pointer hover:underline">
+                      {uploadingDocField === 'shopDoc' ? 'Uploading...' : 'Upload / Replace'}
+                      <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => handleDocUpload('shopDoc', e.target.files?.[0])} />
+                    </label>
+                  )}
+                </div>
+                {renderDocPreview(profileData.shopDoc, 'Shop Document')}
               </div>
 
-              <div className="flex flex-col gap-2 w-full md:w-auto md:pb-1">
-                  <button 
-                    onClick={() => setIsEditing(!isEditing)}
-                    className={`px-8 py-3 rounded-xl font-semibold text-[9px] md:text-[10px] uppercase tracking-widest transition-all border shadow-lg ${isEditing ? 'bg-slate-50 text-slate-500 border-slate-200 shadow-slate-100' : 'bg-seller-primary text-white border-seller-primary hover:bg-seller-dark active:scale-95'}`}
-                  >
-                    {isEditing ? 'Discard' : 'Manage Profile'}
-                  </button>
-                 <p className="text-[8px] md:text-[9px] font-semibold text-slate-400 text-center md:text-right uppercase tracking-widest opacity-60">
-                    <Calendar size={10} className="inline mr-1" /> Member Since {profileData.joinDate}
-                 </p>
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Authorized Signature</p>
+                  {isEditingKyc && (
+                    <label className="text-xs font-semibold text-seller-primary cursor-pointer hover:underline">
+                      {isSaving ? 'Uploading...' : 'Upload / Replace'}
+                      <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp" onChange={handleSignatureChange} />
+                    </label>
+                  )}
+                </div>
+                {renderDocPreview(profileData.signatureImage, 'Signature')}
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
+      </PageWrapper>
+    );
+  }
 
-        {/* Content Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-          
-          {/* Main Info / Form */}
-          <div className="lg:col-span-2 space-y-6 md:space-y-8">
+  if (activeSection === 'gst-pan') {
+    return (
+      <PageWrapper>
+        <div className="w-full space-y-6 pb-12">
+          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                <h1 className="text-2xl font-bold text-slate-900 mt-1">GST &amp; PAN Details</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditingGstPan((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors"
+              >
+                <Pencil size={13} />
+                {isEditingGstPan ? 'Close Edit' : 'Edit GST & PAN'}
+              </button>
+            </div>
+
+            {isEditingGstPan ? (
+              <form
+                onSubmit={async (e) => {
+                  await handleSave(e);
+                  setIsEditingGstPan(false);
+                }}
+                className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+              >
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">GSTIN Number</label>
+                  <input
+                    type="text"
+                    value={profileData.gstNumber}
+                    onChange={(e) => setProfileData({ ...profileData, gstNumber: e.target.value.toUpperCase() })}
+                    placeholder="e.g. 22AAAAA0000A1Z5"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">PAN Number</label>
+                  <input
+                    type="text"
+                    value={profileData.panNumber}
+                    onChange={(e) => setProfileData({ ...profileData, panNumber: e.target.value.toUpperCase() })}
+                    placeholder="e.g. ABCDE1234F"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Primary HSN Code</label>
+                  <input
+                    type="text"
+                    value={profileData.hsnNumber}
+                    onChange={(e) => setProfileData({ ...profileData, hsnNumber: e.target.value })}
+                    placeholder="e.g. 9403"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                  />
+                </div>
+                <div className="sm:col-span-3 flex justify-end">
+                  <button type="submit" disabled={isSaving} className="px-5 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark disabled:opacity-50">
+                    {isSaving ? 'Saving...' : 'Save GST & PAN'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">GSTIN Number</p>
+                  <p className="text-sm font-bold text-slate-900 mt-1">{profileData.gstNumber || 'Not Provided'}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">PAN Number</p>
+                  <p className="text-sm font-bold text-slate-900 mt-1">{profileData.panNumber || 'Not Provided'}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Primary HSN Code</p>
+                  <p className="text-sm font-bold text-slate-900 mt-1">{profileData.hsnNumber || 'Configured per product'}</p>
+                </div>
+              </div>
+            )}
+
+            {/* GST & PAN Document Images */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">GST Certificate Image</p>
+                  {isEditingGstPan && (
+                    <label className="text-xs font-semibold text-seller-primary cursor-pointer hover:underline">
+                      {uploadingDocField === 'gstDoc' ? 'Uploading...' : 'Upload / Replace'}
+                      <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => handleDocUpload('gstDoc', e.target.files?.[0])} />
+                    </label>
+                  )}
+                </div>
+                {renderDocPreview(profileData.gstDoc, 'GST Certificate')}
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">PAN Card Image</p>
+                  {isEditingGstPan && (
+                    <label className="text-xs font-semibold text-seller-primary cursor-pointer hover:underline">
+                      {uploadingDocField === 'panDoc' ? 'Uploading...' : 'Upload / Replace'}
+                      <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => handleDocUpload('panDoc', e.target.files?.[0])} />
+                    </label>
+                  )}
+                </div>
+                {renderDocPreview(profileData.panDoc, 'PAN Card')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  if (activeSection === 'policies') {
+    return (
+      <PageWrapper>
+        <div className="w-full space-y-6 pb-12">
+          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                <h1 className="text-2xl font-bold text-slate-900 mt-1">Store Policies</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/seller/terms')}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                View Seller Terms
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              {[
+                {
+                  title: 'Return & Inspection Policy',
+                  desc: 'Approved returns are picked up by assigned delivery partners and inspected before stock restoration and refund release.',
+                },
+                {
+                  title: 'Shipping & Dispatch Policy',
+                  desc: 'Orders should be packed and marked Ready for Dispatch promptly using in-app, seller-managed, or courier delivery.',
+                },
+                {
+                  title: 'Payout & Settlement Policy',
+                  desc: 'Order earnings move from pending settlement to withdrawable wallet balance once delivered and past the return window.',
+                },
+              ].map((item) => (
+                <div key={item.title} className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-sm font-bold text-slate-900">{item.title}</p>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  return (
+    <PageWrapper>
+      <div className="w-full pb-20 px-4 md:px-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column (col-4): Compact Store Profile Card + Merchant Hub */}
+          <div className="lg:col-span-4 space-y-6">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white rounded-2xl overflow-hidden shadow-lg shadow-slate-200/50 border border-slate-100 relative"
+            >
+              <div className="h-24 relative overflow-hidden">
+                <img src={sellerBanner} className="absolute inset-0 w-full h-full object-cover" alt="Banner" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+              </div>
+
+              <div className="px-5 pb-5 -mt-10 relative z-10 space-y-4">
+                <div className="flex items-end justify-between gap-3">
+                  <div className="relative">
+                    <div className="h-20 w-20 rounded-lg bg-white p-1 shadow-lg ring-2 ring-white">
+                      <div className="h-full w-full rounded-md overflow-hidden bg-slate-50 flex items-center justify-center relative">
+                        {profileData.avatar ? (
+                          <img src={profileData.avatar} alt="Shop Avatar" className="w-full h-full object-cover" />
+                        ) : (
+                          <Store size={28} className="text-slate-300" />
+                        )}
+                      </div>
+                    </div>
+                    <label className="absolute -bottom-1 -right-1 h-7 w-7 bg-seller-primary text-white rounded-lg flex items-center justify-center shadow-md cursor-pointer hover:scale-105 transition-all z-20 border-2 border-white">
+                      <ImagePlus size={12} />
+                      <input
+                        ref={avatarInputRef}
+                        type="file"
+                        className="hidden"
+                        onChange={handleAvatarChange}
+                        accept=".jpg,.jpeg,.png,.webp,.heic,.heif"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                    <span className="px-2 py-0.5 bg-seller-primary/10 text-seller-primary text-[9px] font-semibold uppercase tracking-wider rounded-md border border-seller-primary/10">
+                      {profileData.tier}
+                    </span>
+                    <span className="flex items-center gap-1 px-2 py-0.5 bg-slate-900 text-white text-[9px] font-semibold uppercase tracking-wider rounded-md">
+                      <CheckCircle2 size={10} /> Verified
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <h1 className="text-lg font-bold text-slate-900 tracking-tight leading-snug">{profileData.shopName}</h1>
+                  <div className="space-y-1 text-slate-500 font-medium text-xs">
+                    <p className="flex items-center gap-1.5">
+                      <User size={12} className="text-seller-primary shrink-0" />
+                      <span className="truncate">{profileData.fullName}</span>
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <MapPin size={12} className="text-seller-primary shrink-0" />
+                      <span className="truncate">{profileData.shopAddress.split(',')[0] || 'Warehouse'}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <button
+                    onClick={() => setIsEditing(!isEditing)}
+                    className={`w-full py-2.5 rounded-xl font-semibold text-xs uppercase tracking-wider transition-all border ${isEditing ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-seller-primary text-white border-seller-primary hover:bg-seller-dark active:scale-95 shadow-sm'}`}
+                  >
+                    {isEditing ? 'Discard Changes' : 'Manage Profile'}
+                  </button>
+                  <p className="text-[10px] font-medium text-slate-400 text-center">
+                    <Calendar size={10} className="inline mr-1" /> Member Since {profileData.joinDate}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Quick Actions Sidebar */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-5">
+              <div className="space-y-0.5">
+                <h3 className="text-base font-semibold text-slate-900 tracking-tight">Merchant Hub</h3>
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">System Control</p>
+              </div>
+              <div className="grid grid-cols-1 gap-1.5">
+                {[
+                  { label: 'Analytics', icon: <BarChart3 size={16} />, path: '/seller/reports/sales', color: 'bg-blue-50 text-blue-600' },
+                  { label: 'Finances', icon: <CreditCard size={16} />, path: '/seller/wallet', color: 'bg-emerald-50 text-emerald-600' },
+                  { label: 'Settings', icon: <Settings size={16} />, path: '/seller/profile', color: 'bg-slate-50 text-slate-600' },
+                  { label: 'System', icon: <Bell size={16} />, path: '/seller/notifications', color: 'bg-rose-50 text-rose-600' },
+                ].map((tool, i) => (
+                  <button
+                    key={i}
+                    onClick={() => navigate(tool.path)}
+                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/50 hover:bg-white border border-transparent hover:border-slate-100 transition-all group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-lg ${tool.color} flex items-center justify-center transition-transform group-hover:scale-110`}>
+                        {tool.icon}
+                      </div>
+                      <span className="text-[10px] font-semibold text-slate-700 uppercase tracking-widest">{tool.label}</span>
+                    </div>
+                    <ChevronRight size={14} className="text-slate-300 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => logout()}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 text-white hover:bg-slate-700 transition-all font-semibold text-[10px] uppercase tracking-widest shadow-sm"
+              >
+                <LogOut size={14} /> Terminate Session
+              </button>
+            </div>
+          </div>
+
+          {/* Right Column (col-8): Main Info / Form */}
+          <div className="lg:col-span-8 space-y-6">
+            {activeSection === 'business-info' && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                    <h3 className="text-lg font-bold text-slate-900 mt-0.5">Business Information</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { navigate('/seller/profile'); setIsEditing(true); }}
+                    className="px-4 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors"
+                  >
+                    Edit Details
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  {[
+                    { label: 'Store / Shop Name', value: profileData.shopName || '—' },
+                    { label: 'Owner / Contact Name', value: profileData.fullName || '—' },
+                    { label: 'Business Email', value: profileData.email || '—' },
+                    { label: 'Contact Phone', value: profileData.phone || '—' },
+                    { label: 'Store Address', value: profileData.shopAddress || profileData.location?.address || '—' },
+                    { label: 'City / State / Pincode', value: [profileData.location?.city, profileData.location?.state, profileData.location?.zipCode].filter(Boolean).join(', ') || '—' },
+                    { label: 'Service Region', value: String(profileData.region || 'pan_india').replace(/_/g, ' ').toUpperCase() },
+                    { label: 'Seller Tier', value: profileData.tier },
+                  ].map((field) => (
+                    <div key={field.label} className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{field.label}</p>
+                      <p className="text-sm font-semibold text-slate-900 mt-1 break-words">{field.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2">
+                  <p className="text-xs font-bold text-slate-700 mb-2">Delivery Capabilities</p>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(profileData.deliveryCapabilities || {}).filter(([, v]) => Boolean(v)).length > 0 ? (
+                      Object.entries(profileData.deliveryCapabilities)
+                        .filter(([, v]) => Boolean(v))
+                        .map(([k]) => (
+                          <span key={k} className="px-3 py-1 rounded-full bg-teal-50 text-[#189D91] border border-teal-100 text-xs font-semibold capitalize">
+                            {k.replace(/([A-Z])/g, ' $1').trim()}
+                          </span>
+                        ))
+                    ) : (
+                      <span className="text-xs text-slate-400">Standard Delivery enabled</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeSection === 'kyc' && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm space-y-6">
+                <div className="border-b border-slate-100 pb-4">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                  <h3 className="text-lg font-bold text-slate-900 mt-0.5">KYC &amp; Verification</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Approval Status</p>
+                    <p className="text-sm font-bold text-slate-900 capitalize mt-1">{profileData.status}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vendor Verification Badge</p>
+                    <p className="text-sm font-bold text-slate-900 capitalize mt-1">
+                      {String(profileData.verificationStatus || 'unverified').replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bank Account KYC</p>
+                    <p className="text-sm font-bold text-slate-900 mt-1">
+                      {hasBankDetails ? `${bankData.bankName || 'Bank'} •••• ${bankData.accountNumber.slice(-4)}` : 'Not Added Yet'}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shop Registration Document</p>
+                    {profileData.shopDoc ? (
+                      <a href={profileData.shopDoc} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-seller-primary hover:underline mt-1 inline-block">
+                        View Uploaded Document
+                      </a>
+                    ) : (
+                      <p className="text-xs text-slate-400 mt-1">No shop document uploaded</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeSection === 'gst-pan' && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm space-y-6">
+                <div className="border-b border-slate-100 pb-4">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                  <h3 className="text-lg font-bold text-slate-900 mt-0.5">GST &amp; PAN Details</h3>
+                </div>
+                <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600">GSTIN Number</label>
+                    <input
+                      type="text"
+                      value={profileData.gstNumber}
+                      onChange={(e) => setProfileData({ ...profileData, gstNumber: e.target.value.toUpperCase() })}
+                      placeholder="e.g. 22AAAAA0000A1Z5"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600">PAN Number</label>
+                    <input
+                      type="text"
+                      value={profileData.panNumber}
+                      onChange={(e) => setProfileData({ ...profileData, panNumber: e.target.value.toUpperCase() })}
+                      placeholder="e.g. ABCDE1234F"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary"
+                    />
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Primary HSN Code</p>
+                    <p className="text-sm font-semibold text-slate-900 mt-1">{profileData.hsnNumber || 'Configured per product'}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tax Certificates</p>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      {profileData.gstDoc ? (
+                        <a href={profileData.gstDoc} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-seller-primary hover:underline">
+                          GST Certificate
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">No GST Doc</span>
+                      )}
+                      {profileData.panDoc ? (
+                        <a href={profileData.panDoc} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-seller-primary hover:underline">
+                          PAN Card
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">No PAN Doc</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2 flex justify-end pt-2">
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="px-5 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors disabled:opacity-50"
+                    >
+                      {isSaving ? 'Saving...' : 'Save GST & PAN'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {activeSection === 'policies' && (
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">Store Management</p>
+                    <h3 className="text-lg font-bold text-slate-900 mt-0.5">Store Policies</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/seller/terms')}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    View Seller Terms
+                  </button>
+                </div>
+                <div className="space-y-3 text-sm">
+                  {[
+                    {
+                      title: 'Return & Inspection Policy',
+                      desc: 'Approved returns are picked up by assigned delivery partners and inspected before stock restoration and refund release.',
+                    },
+                    {
+                      title: 'Shipping & Dispatch Policy',
+                      desc: 'Orders should be packed and marked Ready for Dispatch promptly using in-app, seller-managed, or courier delivery.',
+                    },
+                    {
+                      title: 'Payout & Settlement Policy',
+                      desc: 'Order earnings move from pending settlement to withdrawable wallet balance once delivered and past the return window.',
+                    },
+                  ].map((item) => (
+                    <div key={item.title} className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                      <p className="text-sm font-bold text-slate-900">{item.title}</p>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeSection === 'store-profile' && (
             <AnimatePresence mode="wait">
               {isEditing ? (
                 <motion.div 
@@ -451,6 +1141,7 @@ const SellerProfile = () => {
                 </motion.div>
               )}
             </AnimatePresence>
+            )}
 
             {/* Bank Account Details Card — always visible */}
             <div className="bg-white p-6 md:p-8 rounded-[2rem] md:rounded-[2.5rem] border border-slate-100 shadow-sm space-y-6">
@@ -599,46 +1290,6 @@ const SellerProfile = () => {
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-
-          {/* Quick Actions Sidebar */}
-          <div className="space-y-6">
-            <div className="bg-white p-6 md:p-8 rounded-[2rem] md:rounded-[2.2rem] border border-slate-100 shadow-xl shadow-slate-200/20 space-y-6">
-               <div className="space-y-0.5">
-                 <h3 className="text-base md:text-lg font-semibold text-slate-900 tracking-tight">Merchant Hub</h3>
-                 <p className="text-[8px] md:text-[9px] font-semibold text-slate-400 uppercase tracking-widest">System Control</p>
-               </div>
-               
-               <div className="grid grid-cols-1 gap-1.5">
-                  {[
-                    { label: 'Analytics', icon: <BarChart3 size={16} />, path: '/seller/reports/sales', color: 'bg-blue-50 text-blue-600' },
-                    { label: 'Finances', icon: <CreditCard size={16} />, path: '/seller/wallet', color: 'bg-emerald-50 text-emerald-600' },
-                    { label: 'Settings', icon: <Settings size={16} />, path: '/seller/profile', color: 'bg-slate-50 text-slate-600' },
-                    { label: 'System', icon: <Bell size={16} />, path: '/seller/notifications', color: 'bg-rose-50 text-rose-600' },
-                  ].map((tool, i) => (
-                    <button 
-                      key={i}
-                      onClick={() => navigate(tool.path)}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50/50 hover:bg-white border border-transparent hover:border-slate-100 transition-all group"
-                    >
-                       <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-lg ${tool.color} flex items-center justify-center transition-transform group-hover:scale-110`}>
-                             {tool.icon}
-                          </div>
-                          <span className="text-[9px] md:text-[10px] font-semibold text-slate-700 uppercase tracking-widest">{tool.label}</span>
-                       </div>
-                       <ChevronRight size={14} className="text-slate-300 group-hover:translate-x-1 transition-transform" />
-                    </button>
-                  ))}
-               </div>
-               
-               <button 
-                 onClick={() => logout()}
-                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-800 text-white hover:bg-slate-700 transition-all font-semibold text-[9px] uppercase tracking-widest mt-2 shadow-xl shadow-slate-900/10"
-               >
-                <LogOut size={14} /> Terminate Session
-               </button>
             </div>
           </div>
         </div>

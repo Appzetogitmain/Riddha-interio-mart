@@ -98,15 +98,14 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
       }
     }
 
-    const effectiveMrp = Math.max(originalPrice, displayPrice);
+    const effectiveMrp = isB2bEligible ? displayPrice : Math.max(originalPrice, displayPrice);
     const lineOriginal = effectiveMrp * qty;
     const lineDiscount = Math.max(0, (effectiveMrp - displayPrice) * qty);
     const lineSellingTotal = displayPrice * qty;
 
-    // Mathematical reverse-calculated inclusive GST:
-    // Tax Amount = Selling Price - (Selling Price / (1 + gstRate/100))
-    const gstFactor = 1 + (gstRate / 100);
-    const lineTax = lineSellingTotal - (lineSellingTotal / gstFactor);
+    // Exclusive GST added on top of both B2B and B2C selling prices:
+    // Tax Amount = Selling Total * (gstRate / 100)
+    const lineTax = (lineSellingTotal * gstRate) / 100;
 
     subtotal += lineOriginal;
     discountAmount += lineDiscount;
@@ -141,7 +140,7 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
     shippingPrice = 50;
   }
 
-  const grandTotal = sellingTotal + shippingPrice;
+  const grandTotal = sellingTotal + taxAmount + shippingPrice;
 
   return {
     subtotal: Number(subtotal.toFixed(2)),

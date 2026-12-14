@@ -26,7 +26,26 @@ import ProductFilterBar from '../../../shared/components/ProductFilterBar';
 import { EMPTY_PRODUCT_FILTERS, matchesProductFilters } from '../../../shared/utils/productListFilters';
 import Pagination from '../../../shared/components/Pagination';
 
-const MyProducts = () => {
+const STATUS_PAGE_META = {
+  all: {
+    title: 'All Products',
+    subtitle: 'Manage all your product listings and approval status',
+  },
+  pending: {
+    title: 'Pending Approval',
+    subtitle: 'Products currently awaiting admin review and approval',
+  },
+  approved: {
+    title: 'Approved Products',
+    subtitle: 'Approved listings live on the marketplace',
+  },
+  rejected: {
+    title: 'Rejected Products',
+    subtitle: 'Listings rejected during review — review the reason, edit, and resubmit',
+  },
+};
+
+const MyProducts = ({ statusFilter = 'all' }) => {
   const navigate = useNavigate();
   const [filters, setFilters] = useState({ ...EMPTY_PRODUCT_FILTERS });
   const [categories, setCategories] = useState([]);
@@ -44,7 +63,7 @@ const MyProducts = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filters, searchTerm]);
+  }, [filters, searchTerm, statusFilter]);
 
   const fetchProducts = async () => {
     try {
@@ -67,9 +86,17 @@ const MyProducts = () => {
 
   const brandOptions = useMemo(() => [...new Set(products.map(p => p.brand?.name).filter(Boolean))].sort(), [products]);
 
-  const filteredProducts = products.filter(p =>
-    matchesProductFilters(p, searchTerm, filters, x => Number(x.sellerPrice || x.price) || 0)
-  );
+  const filteredProducts = products
+    .filter(p => {
+      if (statusFilter === 'all') return true;
+      const st = (p.approvalStatus || 'pending').toLowerCase();
+      return st === statusFilter;
+    })
+    .filter(p =>
+      matchesProductFilters(p, searchTerm, filters, x => Number(x.sellerPrice || x.price) || 0)
+    );
+
+  const pageMeta = STATUS_PAGE_META[statusFilter] || STATUS_PAGE_META.all;
 
   const totalItems = filteredProducts.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
@@ -155,17 +182,20 @@ const MyProducts = () => {
         {/* Header & Primary Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900">Inventory Management</h1>
-            <p className="text-sm font-medium text-slate-500 mt-1">Manage your product listings and tracking</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">
+              Products • {pageMeta.title}
+            </p>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 mt-0.5">{pageMeta.title}</h1>
+            <p className="text-sm font-medium text-slate-500 mt-1">{pageMeta.subtitle}</p>
           </div>
           
           <div className="flex items-center gap-3">
              <button 
-               onClick={() => window.location.href='/seller/add-product'}
+               onClick={() => navigate('/seller/add-product')}
                className="flex items-center gap-2 px-5 py-3 bg-seller-primary text-white rounded-xl font-bold text-sm hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20 active:scale-95"
              >
                <Plus size={18} />
-               Add New Product
+               Add Product
              </button>
           </div>
         </div>

@@ -35,14 +35,29 @@ import Pagination, { usePagination } from '../../../shared/components/Pagination
 import OrderFilterBar from '../../../shared/components/OrderFilterBar';
 import { EMPTY_ORDER_FILTERS, matchesOrderFilters } from '../../../shared/utils/orderListFilters';
 
-const Orders = () => {
+const ORDER_VIEW_META = {
+  All: { title: 'All Orders', subtitle: 'Manage all partner transactions' },
+  Pending: { title: 'New Orders', subtitle: 'Incoming orders awaiting acceptance' },
+  Processing: { title: 'Processing Orders', subtitle: 'Orders currently being prepared' },
+  Packed: { title: 'Ready for Dispatch', subtitle: 'Packed orders ready for pickup & shipping' },
+  Shipped: { title: 'Shipped Orders', subtitle: 'Orders currently in transit to customers' },
+  Delivered: { title: 'Delivered Orders', subtitle: 'Successfully fulfilled orders' },
+  Cancelled: { title: 'Cancelled Orders', subtitle: 'Cancelled and voided orders' },
+  Details: { title: 'Order Details', subtitle: 'Select an order to inspect full invoice, items & tracking' },
+};
+
+const Orders = ({ statusFilter = 'All', isDetailsHub = false }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedOrderForAssign, setSelectedOrderForAssign] = useState(null);
   const [assignmentMode, setAssignmentMode] = useState('select-type');
-  const [activeTab, setActiveTab] = useState('All');
+  const [activeTab, setActiveTab] = useState(statusFilter || 'All');
+
+  useEffect(() => {
+    setActiveTab(statusFilter || 'All');
+  }, [statusFilter]);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [showRangeModal, setShowRangeModal] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -188,18 +203,23 @@ const Orders = () => {
     return matchesSearch && matchesTab && matchesDate;
   });
 
-  const tabs = ['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+  const tabs = ['All', 'Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
 
   const getStatusStyles = (status) => {
     switch (status) {
       case 'Pending': return 'bg-amber-50 text-amber-600 border-amber-100';
       case 'Processing': return 'bg-blue-50 text-blue-600 border-blue-100';
+      case 'Packed': return 'bg-indigo-50 text-indigo-600 border-indigo-100';
       case 'Shipped': return 'bg-purple-50 text-purple-600 border-purple-100';
       case 'Delivered': return 'bg-emerald-50 text-emerald-600 border-emerald-100';
       case 'Cancelled': return 'bg-red-50 text-red-600 border-red-100';
       default: return 'bg-slate-50 text-slate-600 border-slate-100';
     }
   };
+
+  const viewMeta = isDetailsHub
+    ? ORDER_VIEW_META.Details
+    : (ORDER_VIEW_META[activeTab] || ORDER_VIEW_META.All);
 
   const { pageItems: pagedFilteredOrders, paginationProps: pagerFilteredOrders } = usePagination(filteredOrders, 10, JSON.stringify([filters, searchTerm, activeTab, startDate, endDate]));
   return (
@@ -209,8 +229,11 @@ const Orders = () => {
         {/* Header Section - Compact */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Orders</h1>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Manage partner transactions</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">
+              Orders • {viewMeta.title}
+            </p>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">{viewMeta.title}</h1>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{viewMeta.subtitle}</p>
           </div>
           
           <div className="flex items-center gap-2">

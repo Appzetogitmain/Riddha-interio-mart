@@ -51,6 +51,14 @@ const Earnings = () => {
     fetchFinancials();
   }, []);
 
+  // Extract Ledger (Earnings History) from wallet transactions before early return so hook order stays constant
+  const ledger = (wallet?.transactions || [])
+    .filter(t => t.type === 'delivery_fee_credit')
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 50); // Get last 50 deliveries
+
+  const { pageItems: pagedLedger, paginationProps: pagerLedger } = usePagination(ledger, 10);
+
   if (loading) {
     return (
       <PageWrapper>
@@ -73,12 +81,6 @@ const Earnings = () => {
   // Derived stats
   const todayIncome = chartData.length > 0 ? chartData[chartData.length - 1].income : 0;
   const weeklyIncome = chartData.reduce((sum, curr) => sum + curr.income, 0);
-
-  // Extract Ledger (Earnings History) from wallet transactions
-  const ledger = (wallet?.transactions || [])
-    .filter(t => t.type === 'delivery_fee_credit')
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, 50); // Get last 50 deliveries
 
   const handleExport = () => {
     if (ledger.length === 0) {
@@ -105,7 +107,6 @@ const Earnings = () => {
     toast.success('Report exported successfully');
   };
 
-  const { pageItems: pagedLedger, paginationProps: pagerLedger } = usePagination(ledger, 10);
   return (
     <PageWrapper>
       <div className="max-w-[1600px] mx-auto space-y-4 pb-8">

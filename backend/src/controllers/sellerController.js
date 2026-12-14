@@ -291,7 +291,7 @@ exports.getSellerMe = async (req, res, next) => {
 // @desc    Update Seller Profile
 exports.updateSellerProfile = async (req, res, next) => {
   try {
-    const { fullName, email, phone, shopName, shopAddress, avatar, gstNumber, panNumber, hsnNumber, bankDetails, signatureImage, sellingCategories } = req.body;
+    const { fullName, email, phone, shopName, shopAddress, avatar, gstNumber, panNumber, hsnNumber, gstDoc, panDoc, shopDoc, bankDetails, signatureImage, sellingCategories } = req.body;
 
     const seller = await Seller.findById(req.user.id);
     if (!seller) return res.status(404).json({ success: false, error: 'Seller not found' });
@@ -314,6 +314,9 @@ exports.updateSellerProfile = async (req, res, next) => {
       gstNumber: gstNumber !== undefined ? gstNumber : seller.gstNumber,
       panNumber: panNumber !== undefined ? panNumber : seller.panNumber,
       hsnNumber: hsnNumber !== undefined ? hsnNumber : seller.hsnNumber,
+      gstDoc: gstDoc !== undefined ? gstDoc : seller.gstDoc,
+      panDoc: panDoc !== undefined ? panDoc : seller.panDoc,
+      shopDoc: shopDoc !== undefined ? shopDoc : seller.shopDoc,
       signatureImage: signatureImage !== undefined ? signatureImage : seller.signatureImage
     };
 

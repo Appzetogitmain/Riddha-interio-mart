@@ -56,7 +56,12 @@ const CheckoutPage = () => {
   const deliveryCharges= pricingBreakdown?.shippingPrice|| 0;
   const baseDiscount   = pricingBreakdown?.discountAmount|| 0;
   const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
-  const grandTotal     = Math.max(0, subtotal - baseDiscount + deliveryCharges - couponDiscount);
+  const gstRates = (pricingBreakdown?.enrichedItems || [])
+    .map((x) => x.gstRate)
+    .filter((r) => r !== undefined && r !== null);
+  const uniqueGstRates = [...new Set(gstRates)];
+  const gstLabel = uniqueGstRates.length === 1 ? `GST (${uniqueGstRates[0]}%)` : 'GST';
+  const grandTotal     = Math.max(0, subtotal - baseDiscount + gstAmount + deliveryCharges - couponDiscount);
 
   const handleProceedToPayment = () => {
     if (overCapItem) {
@@ -265,13 +270,13 @@ const CheckoutPage = () => {
 
               <div className="px-5 py-4 space-y-3">
                 <PriceLine label="Subtotal" value={`₹${subtotal.toLocaleString('en-IN')}`} />
-                {gstAmount > 0 && <PriceLine label="GST (incl.)" value={`₹${gstAmount.toLocaleString('en-IN')}`} muted />}
+                {baseDiscount > 0 && <PriceLine label="Discount" value={`-₹${baseDiscount.toLocaleString('en-IN')}`} valueClass="text-emerald-600 font-black" />}
+                {gstAmount > 0 && <PriceLine label={gstLabel} value={`+₹${gstAmount.toLocaleString('en-IN')}`} />}
                 <PriceLine
                   label="Shipping"
                   value={deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges}`}
                   valueClass={deliveryCharges === 0 ? 'text-[#189D91] font-black' : ''}
                 />
-                {baseDiscount > 0 && <PriceLine label="Discount" value={`-₹${baseDiscount.toLocaleString('en-IN')}`} valueClass="text-emerald-600 font-black" />}
                 <AnimatePresence>
                   {appliedCoupon && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">

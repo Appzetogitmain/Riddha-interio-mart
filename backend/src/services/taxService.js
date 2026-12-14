@@ -61,13 +61,12 @@ class TaxService {
         }
       }
 
-      // 3. Selling price and calculations
+      // 3. Selling price and exclusive GST calculations
       const qty = item.quantity || 1;
       const lineSellingTotal = item.price * qty;
 
-      const gstFactor = 1 + (gstRate / 100);
-      const lineTax = lineSellingTotal - (lineSellingTotal / gstFactor);
-      const lineTaxable = lineSellingTotal / gstFactor;
+      const lineTax = (lineSellingTotal * gstRate) / 100;
+      const lineTaxable = lineSellingTotal;
 
       // 4. Intra-State (CGST + SGST) vs Inter-State (IGST) split
       const isIntraState = sellerState.toLowerCase() === shippingState.toLowerCase();

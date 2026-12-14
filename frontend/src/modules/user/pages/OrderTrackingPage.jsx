@@ -1047,12 +1047,17 @@ const OrderTrackingPage = () => {
                   <span>Items price</span>
                   <span className="font-semibold text-slate-800">₹{(order.itemsPrice ?? order.totalPrice ?? 0).toLocaleString('en-IN')}</span>
                 </div>
-                {order.taxAmount > 0 && (
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span>GST / Tax</span>
-                    <span className="font-semibold text-slate-800">₹{order.taxAmount.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
+                {order.taxAmount > 0 && (() => {
+                  const rates = (order.orderItems || []).map((i) => i.gstRate).filter((r) => r !== undefined && r !== null);
+                  const uniq = [...new Set(rates)];
+                  const gstText = uniq.length === 1 ? `GST (${uniq[0]}%)` : 'GST / Tax';
+                  return (
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>{gstText}</span>
+                      <span className="font-semibold text-slate-800">+₹{order.taxAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                  );
+                })()}
                 <div className="flex items-center justify-between text-slate-600">
                   <span>Shipping</span>
                   <span className="font-semibold text-slate-800">{order.shippingPrice > 0 ? `₹${order.shippingPrice.toLocaleString('en-IN')}` : 'FREE'}</span>

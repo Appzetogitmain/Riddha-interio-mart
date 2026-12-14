@@ -8,13 +8,65 @@ import PageWrapper from '../components/PageWrapper';
 import ReturnInspectionModal from '../components/ReturnInspectionModal';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
-const ReturnOrders = () => {
+const RETURN_MODE_META = {
+  requests: {
+    title: 'Return Requests',
+    subtitle: 'Review incoming customer return requests — approve or reject',
+  },
+  approved: {
+    title: 'Approved Returns',
+    subtitle: 'Approved return requests awaiting delivery partner pickup or dropoff',
+  },
+  'in-transit': {
+    title: 'Return In Transit',
+    subtitle: 'Approved returns currently assigned to or moving with delivery partners',
+  },
+  returned: {
+    title: 'Returned Products',
+    subtitle: 'Items physically returned to your store and restocked',
+  },
+  inspection: {
+    title: 'Return Inspection',
+    subtitle: 'Inspect returned items, upload dropoff proof & finalize restock/refund',
+  },
+  charges: {
+    title: 'Return Charges',
+    subtitle: 'Refund amounts, reverse-logistics status & order charge breakdown',
+  },
+  'refund-history': {
+    title: 'Refund History',
+    subtitle: 'Track processed, pending, and failed customer refunds across returns',
+  },
+  replacement: {
+    title: 'Replacement Requests',
+    subtitle: 'Damaged, defective, wrong-item, or missing-parts return claims',
+  },
+  disputes: {
+    title: 'Return Disputes',
+    subtitle: 'Rejected returns, delivery partner rejections, and failed refund cases',
+  },
+  all: {
+    title: 'Manage Returns',
+    subtitle: 'Review and process all customer return requests',
+  },
+};
+
+const REPLACEMENT_REASONS = [
+  'Defective or Damaged',
+  'Wrong Item Delivered',
+  'Missing Parts or Accessories',
+];
+
+const ReturnOrders = ({ mode = 'requests' }) => {
   const [returns, setReturns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [processingId, setProcessingId] = useState(null);
   const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
   const [selectedReturn, setSelectedReturn] = useState(null);
   const [viewReturn, setViewReturn] = useState(null);
+
+  const meta = RETURN_MODE_META[mode] || RETURN_MODE_META.all;
 
   const fetchReturns = async () => {
     try {
@@ -78,23 +130,126 @@ const ReturnOrders = () => {
     }
   };
 
-  const { pageItems: pagedReturns, paginationProps: pagerReturns } = usePagination(returns, 10);
+  const filteredReturns = React.useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return returns
+      .filter((ret) => {
+        if (mode === 'requests') return ret.status === 'Pending';
+        if (mode === 'approved') return ret.status === 'Approved';
+        if (mode === 'in-transit') {
+          return (
+            ret.status === 'Approved' &&
+            ['Pending', 'Accepted', 'Picked', 'Out for Return Delivery'].includes(ret.deliveryStatus)
+          );
+        }
+        if (mode === 'returned') {
+          return ret.status === 'Received' || ret.status === 'Completed' || ret.deliveryStatus === 'Returned';
+        }
+        if (mode === 'inspection') {
+          return (
+            (ret.status === 'Approved' && ret.deliveryStatus === 'Returned') ||
+            ret.status === 'Received' ||
+            ret.status === 'Completed'
+          );
+        }
+        if (mode === 'replacement') {
+          return REPLACEMENT_REASONS.includes(ret.reason);
+        }
+        if (mode === 'disputes') {
+          return (
+            ret.status === 'Rejected' ||
+            ret.refundStatus === 'Failed' ||
+            ret.deliveryStatus === 'Rejected'
+          );
+        }
+        return true; // charges, refund-history, all
+      })
+      .filter((ret) => {
+        if (!q) return true;
+        const orderId = String(ret.order?._id || ret.order || '').toLowerCase();
+        const productName = String(ret.product?.name || '').toLowerCase();
+        const customerName = String(ret.user?.fullName || '').toLowerCase();
+        const reason = String(ret.reason || '').toLowerCase();
+        return orderId.includes(q) || productName.includes(q) || customerName.includes(q) || reason.includes(q);
+      });
+  }, [returns, mode, searchTerm]);
+
+  const refundStats = React.useMemo(() => {
+    const processed = returns.filter((r) => r.refundStatus === 'Processed');
+    const pending = returns.filter((r) => !r.refundStatus || r.refundStatus === 'Pending');
+    const failed = returns.filter((r) => r.refundStatus === 'Failed');
+    return {
+      totalRefunded: processed.reduce((s, r) => s + Number(r.refundAmount || 0), 0),
+      pendingAmount: pending.reduce((s, r) => s + Number(r.refundAmount || 0), 0),
+      failedCount: failed.length,
+      processedCount: processed.length,
+    };
+  }, [returns]);
+
+  const { pageItems: pagedReturns, paginationProps: pagerReturns } = usePagination(
+    filteredReturns,
+    10,
+    `${mode}-${searchTerm}`
+  );
   return (
     <PageWrapper>
-      <div className="w-full font-sans">
-        <div className="flex justify-between items-end mb-8">
+      <div className="w-full font-sans space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900">Manage Returns</h1>
-            <p className="text-gray-500 text-sm mt-1">Review and process customer return requests.</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">
+              Returns &amp; Refunds • {meta.title}
+            </p>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900 mt-1">{meta.title}</h1>
+            <p className="text-gray-500 text-sm mt-0.5">{meta.subtitle}</p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <input
+              type="text"
+              placeholder="Search order, product, customer..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 outline-none focus:border-seller-primary w-56"
+            />
+            <button
+              type="button"
+              onClick={fetchReturns}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <FiRefreshCcw size={13} /> Refresh
+            </button>
           </div>
         </div>
+
+        {(mode === 'refund-history' || mode === 'charges') && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Refunds Processed</p>
+              <p className="text-xl font-bold text-emerald-600 mt-1">
+                ₹{refundStats.totalRefunded.toLocaleString('en-IN')}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">{refundStats.processedCount} completed refunds</p>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pending Refunds</p>
+              <p className="text-xl font-bold text-amber-600 mt-1">
+                ₹{refundStats.pendingAmount.toLocaleString('en-IN')}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">Awaiting inspection / completion</p>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Failed / Disputed Refunds</p>
+              <p className="text-xl font-bold text-rose-600 mt-1">{refundStats.failedCount}</p>
+              <p className="text-xs text-slate-500 mt-0.5">Requires attention</p>
+            </div>
+          </div>
+        )}
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="overflow-x-auto">
             {loading ? (
               <div className="p-4"><TableSkeleton /></div>
-            ) : returns.length === 0 ? (
-              <div className="p-12 text-center text-gray-500 font-medium">No returns found.</div>
+            ) : filteredReturns.length === 0 ? (
+              <div className="p-12 text-center text-gray-500 font-medium">No records found for {meta.title}.</div>
             ) : (
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase tracking-wider font-bold text-gray-500">
@@ -102,6 +257,7 @@ const ReturnOrders = () => {
                     <th className="px-6 py-4">Product</th>
                     <th className="px-6 py-4">Customer</th>
                     <th className="px-6 py-4">Reason</th>
+                    <th className="px-6 py-4">Refund</th>
                     <th className="px-6 py-4">Status</th>
                     <th className="px-6 py-4 text-right">Action</th>
                   </tr>
@@ -145,6 +301,18 @@ const ReturnOrders = () => {
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-gray-900">₹{Number(ret.refundAmount || 0).toLocaleString('en-IN')}</p>
+                        <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ret.refundStatus === 'Processed'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : ret.refundStatus === 'Failed'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}>
+                          {ret.refundStatus || 'Pending'}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
@@ -329,6 +497,19 @@ const ReturnOrders = () => {
                     {viewReturn.pickupProofImages.map((imgUrl, idx) => (
                       <a key={idx} href={imgUrl} target="_blank" rel="noopener noreferrer" className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white block">
                         <img src={imgUrl} alt={`Pickup proof ${idx + 1}`} className="w-full h-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {viewReturn.dropoffProofImages?.length > 0 && (
+                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/70 space-y-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Seller Inspection / Dropoff Proof</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {viewReturn.dropoffProofImages.map((imgUrl, idx) => (
+                      <a key={idx} href={imgUrl} target="_blank" rel="noopener noreferrer" className="w-20 h-20 rounded-xl overflow-hidden border border-emerald-200 bg-white block">
+                        <img src={imgUrl} alt={`Dropoff proof ${idx + 1}`} className="w-full h-full object-cover" />
                       </a>
                     ))}
                   </div>

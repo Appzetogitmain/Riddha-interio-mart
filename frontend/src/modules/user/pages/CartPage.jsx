@@ -46,6 +46,11 @@ const CartPage = () => {
   const deliveryCharges = pricingBreakdown?.shippingPrice || 0;
   const gstAmount = pricingBreakdown?.taxAmount || 0;
   const totalPrice = pricingBreakdown?.totalPrice || 0;
+  const gstRates = (pricingBreakdown?.enrichedItems || [])
+    .map((x) => x.gstRate)
+    .filter((r) => r !== undefined && r !== null);
+  const uniqueGstRates = [...new Set(gstRates)];
+  const gstLabel = uniqueGstRates.length === 1 ? `GST (${uniqueGstRates[0]}%)` : 'GST';
 
   const getVariantBadges = (item) => {
     const lineAttrs = getLinePricing(item)?.variantAttributes;
@@ -242,20 +247,19 @@ const CartPage = () => {
               {/* Price Breakdown */}
               <div className="space-y-4">
                 <div className="flex justify-between text-[15px]">
-                  <div>
-                    <span className="text-gray-500 font-medium">{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
-                    {gstAmount > 0 && (
-                      <p className="text-[11px] text-gray-400 font-medium mt-0.5">
-                        Incl. GST ₹{gstAmount?.toLocaleString('en-IN')}
-                      </p>
-                    )}
-                  </div>
+                  <span className="text-gray-500 font-medium">{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
                   <span className="text-gray-900 font-bold">₹{mrpValue?.toLocaleString('en-IN')}</span>
                 </div>
                 {discountOnMRP > 0 && (
                   <div className="flex justify-between text-[15px]">
                     <span className="text-gray-500 font-medium">Discount &amp; offers</span>
                     <span className="text-emerald-600 font-bold">-₹{discountOnMRP?.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                {gstAmount > 0 && (
+                  <div className="flex justify-between text-[15px]">
+                    <span className="text-gray-500 font-medium">{gstLabel}</span>
+                    <span className="text-gray-900 font-bold">+₹{gstAmount?.toLocaleString('en-IN')}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[15px]">
@@ -391,14 +395,15 @@ const CartPage = () => {
         {/* Mobile Price Summary */}
         <div className="px-5 py-6 space-y-3 border-b border-gray-100 bg-white">
           <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
-            <div>
-              <span>{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
-              {gstAmount > 0 && (
-                <p className="text-[11px] text-gray-400 mt-0.5">Incl. GST ₹{gstAmount?.toLocaleString('en-IN')}</p>
-              )}
-            </div>
+            <span>{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
             <span className="font-semibold text-gray-900">₹{mrpValue?.toLocaleString('en-IN')}</span>
           </div>
+          {gstAmount > 0 && (
+            <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
+              <span>{gstLabel}</span>
+              <span className="font-semibold text-gray-900">+₹{gstAmount?.toLocaleString('en-IN')}</span>
+            </div>
+          )}
           <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
             <span>Shipping</span>
             <span className={deliveryCharges === 0 ? 'font-semibold text-[#189D91]' : 'font-semibold text-gray-900'}>

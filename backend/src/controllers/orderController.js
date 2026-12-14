@@ -306,6 +306,9 @@ exports.addOrderItems = async (req, res) => {
       const resolvedShippingCoords = shippingCoords || { latitude: 26.9124, longitude: 75.7873 };
       const resolvedSellerCoords = sellerCoords || { latitude: 26.9230, longitude: 75.7950 };
       
+      const itemsPriceAfterCoupon = Number((groupPricing.subtotal - groupPricing.discountAmount - couponDiscount).toFixed(2));
+      const finalOrderTotal = Number((itemsPriceAfterCoupon + taxCalculation.totalTax + groupPricing.shippingPrice).toFixed(2));
+
       const order = new Order({
         orderItems: group.items,
         user: req.user.id,
@@ -313,7 +316,7 @@ exports.addOrderItems = async (req, res) => {
         sellerType: group.sellerType,
         shippingAddress,
         paymentMethod,
-        itemsPrice: Number((groupPricing.subtotal - groupPricing.discountAmount - couponDiscount).toFixed(2)),
+        itemsPrice: itemsPriceAfterCoupon,
         shippingPrice: groupPricing.shippingPrice,
         taxAmount: taxCalculation.totalTax,
         cgst: taxCalculation.cgst,
@@ -329,9 +332,9 @@ exports.addOrderItems = async (req, res) => {
           igst: taxCalculation.igst,
           shippingPrice: groupPricing.shippingPrice,
           discountAmount: groupPricing.discountAmount + couponDiscount,
-          totalPrice: Number((groupPricing.totalPrice - couponDiscount).toFixed(2))
+          totalPrice: finalOrderTotal
         },
-        totalPrice: Number((groupPricing.totalPrice - couponDiscount).toFixed(2)),
+        totalPrice: finalOrderTotal,
         isPaid: isWallet ? true : false,
         paidAt: isWallet ? new Date() : undefined,
         paymentStatus: isWallet ? 'paid' : 'pending',
@@ -448,11 +451,11 @@ exports.addOrderItems = async (req, res) => {
           cgst: savedOrder.cgst,
           sgst: savedOrder.sgst,
           igst: savedOrder.igst,
-          taxableAmount: Number((savedOrder.totalPrice - savedOrder.taxAmount).toFixed(2)),
+          taxableAmount: Number((savedOrder.itemsPrice ?? (savedOrder.totalPrice - savedOrder.taxAmount - (savedOrder.shippingPrice || 0))).toFixed(2)),
           items: savedOrder.orderItems.map(item => {
             const isIntraState = savedOrder.taxType === 'intra-state';
-            const gstFactor = 1 + ((item.gstRate || 18) / 100);
-            const lineTax = (item.price * item.quantity) - ((item.price * item.quantity) / gstFactor);
+            const rate = item.gstRate ?? 18;
+            const lineTax = (item.price * item.quantity * rate) / 100;
             return {
               product: item.product,
               name: item.name,
@@ -760,7 +763,8 @@ exports.getOrders = async (req, res) => {
         }
       },
       { path: 'deliveryBoy', select: 'fullName email phone' },
-      { path: 'assignedStaff', select: 'name phone vehicleNumber' }
+      { path: 'assignedStaff', select: 'name phone vehicleNumber' },
+      { path: 'orderItems.product', select: 'category subCategory' }
     ];
 
     const result = await paginate(Order, query, req, populateOptions);

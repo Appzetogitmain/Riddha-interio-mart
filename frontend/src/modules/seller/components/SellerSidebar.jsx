@@ -23,7 +23,12 @@ import {
   Truck,
   ShoppingBag,
   Sparkles,
-  Percent
+  Percent,
+  RotateCcw,
+  Store,
+  Landmark,
+  TrendingUp,
+  FileText
 } from "lucide-react";
 import { useSeller } from "../data/SellerContext";
 import api from "../../../shared/utils/api";
@@ -36,18 +41,31 @@ import {
 } from "../../../shared/constants/featureVisibility";
 
 const menuItems = [
-  { path: "/seller/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  {
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    path: "/seller/dashboard",
+    children: [
+      { path: "/seller/dashboard", label: "Overview", end: true },
+      { path: "/seller/dashboard/sales-analytics", label: "Sales Analytics" },
+      { path: "/seller/dashboard/business-performance", label: "Business Performance" },
+      { path: "/seller/dashboard/upcoming-settlements", label: "Upcoming Settlements" },
+      { path: "/seller/dashboard/recent-activity", label: "Recent Activity" },
+    ],
+  },
   { path: "/seller/content-generator", icon: Sparkles, label: "AI Copywriter Studio", featureId: "content-generator" },
   {
     label: "Products",
     icon: Package,
     path: "/seller/my-products",
     children: [
-      { path: "/seller/my-products", label: "All Products" },
-      { path: "/seller/add-product", label: "Add New Product" },
-      { path: "/seller/content-generator", label: "AI Content Generator", featureId: "content-generator" },
-      { path: "/seller/bulk-upload", label: "Bulk Upload" },
-      { path: "/seller/catalog", label: "Browse Catalog" },
+      { path: "/seller/my-products", label: "All Products", end: true },
+      { path: "/seller/add-product", label: "Add Product" },
+      { path: "/seller/products/pending", label: "Pending Approval" },
+      { path: "/seller/products/approved", label: "Approved Products" },
+      { path: "/seller/products/rejected", label: "Rejected Products" },
+      { path: "/seller/stock-management", label: "Inventory" },
+      { path: "/seller/products/stock-alerts", label: "Stock Alerts" },
     ],
   },
   {
@@ -55,30 +73,111 @@ const menuItems = [
     icon: ShoppingCart,
     path: "/seller/orders",
     children: [
-      { path: "/seller/orders",       label: "All Orders"   },
-      { path: "/seller/bulk-orders",  label: "Bulk Orders"  },
-      { path: "/seller/return",       label: "Return Orders" },
-      // Requirement A — B2B quote & sample queues
-      { path: "/seller/rfqs",         label: "Quotation Requests" },
-      { path: "/seller/boq-requests", label: "BOQ Sourcing Requests" },
-      { path: "/seller/samples",      label: "Sample Requests" },
+      { path: "/seller/orders", label: "All Orders", end: true },
+      { path: "/seller/orders/new", label: "New Orders" },
+      { path: "/seller/orders/processing", label: "Processing" },
+      { path: "/seller/orders/ready-for-dispatch", label: "Ready for Dispatch" },
+      { path: "/seller/orders/shipped", label: "Shipped" },
+      { path: "/seller/orders/delivered", label: "Delivered" },
+      { path: "/seller/orders/cancelled", label: "Cancelled" },
+      { path: "/seller/orders/details", label: "Order Details" },
     ]
   },
-  { path: "/seller/stock-management", icon: Boxes, label: "Inventory" },
   {
-    label: "Delivery & Partners",
+    label: "Delivery & Shipping",
     icon: Truck,
-    path: "/seller/assign-delivery",
+    path: "/seller/delivery/pending-dispatch",
     children: [
-      { path: "/seller/assign-delivery", label: "Assign Delivery" },
-      { path: "/seller/delivery-staff", label: "Delivery Staff & History" },
+      { path: "/seller/delivery/pending-dispatch", label: "Pending Dispatch" },
+      { path: "/seller/delivery/shipping-details", label: "Shipping Details" },
+      { path: "/seller/orders/track", label: "Tracking" },
+      { path: "/seller/delivery/history", label: "Delivery History" },
+      { path: "/seller/delivery/failed", label: "Failed Delivery" },
+      { path: "/seller/delivery/proof-of-delivery", label: "Proof of Delivery" },
+    ],
+  },
+  {
+    label: "Returns & Refunds",
+    icon: RotateCcw,
+    path: "/seller/return",
+    children: [
+      { path: "/seller/return", label: "Return Requests", end: true },
+      { path: "/seller/returns/approved", label: "Approved Returns" },
+      { path: "/seller/returns/in-transit", label: "Return In Transit" },
+      { path: "/seller/returns/returned", label: "Returned Products" },
+      { path: "/seller/returns/inspection", label: "Inspection" },
+      { path: "/seller/returns/charges", label: "Return Charges" },
+      { path: "/seller/returns/refund-history", label: "Refund History" },
+      { path: "/seller/returns/replacement", label: "Replacement" },
+      { path: "/seller/returns/disputes", label: "Disputes" },
+    ],
+  },
+  {
+    label: "My Earnings & Payments",
+    icon: Wallet,
+    path: "/seller/earnings/overview",
+    children: [
+      { path: "/seller/earnings/overview", label: "Earnings Overview" },
+      { path: "/seller/earnings/orders", label: "Order-wise Earnings" },
+      { path: "/seller/earnings/pending", label: "Pending Earnings" },
+      { path: "/seller/earnings/eligible", label: "Eligible Earnings" },
+      { path: "/seller/earnings/on-hold", label: "On Hold" },
+      { path: "/seller/earnings/commission", label: "Commission & Fees" },
+      { path: "/seller/earnings/return-deductions", label: "Return Deductions" },
+      { path: "/seller/earnings/loss-recovery", label: "Loss Recovery" },
+      { path: "/seller/earnings/adjustments", label: "Adjustments" },
+      { path: "/seller/earnings/payment-history", label: "Payment History" },
+    ],
+  },
+  {
+    label: "Settlement & Payouts",
+    icon: Landmark,
+    path: "/seller/settlements/overview",
+    children: [
+      { path: "/seller/settlements/overview", label: "Settlement Overview" },
+      { path: "/seller/settlements/upcoming", label: "Upcoming Settlements" },
+      { path: "/seller/settlements/history", label: "Settlement History" },
+      { path: "/seller/settlements/details", label: "Settlement Details" },
+      { path: "/seller/settlements/payout-history", label: "Payout History" },
+      { path: "/seller/settlements/receipts", label: "Receipts" },
+      { path: "/seller/settlements/failed", label: "Failed Payments" },
+      { path: "/seller/settlements/bank-details", label: "Bank Details" },
+    ],
+  },
+  {
+    label: "Profit & Loss",
+    icon: TrendingUp,
+    path: "/seller/pnl/gross-sales",
+    children: [
+      { path: "/seller/pnl/gross-sales", label: "Gross Sales" },
+      { path: "/seller/pnl/net-sales", label: "Net Sales" },
+      { path: "/seller/pnl/commission", label: "Commission" },
+      { path: "/seller/pnl/returns-losses", label: "Returns & Losses" },
+      { path: "/seller/pnl/product-cost", label: "Product Cost" },
+      { path: "/seller/pnl/expenses", label: "Expenses" },
+      { path: "/seller/pnl/net-profit", label: "Net Profit" },
+      { path: "/seller/pnl/monthly", label: "Monthly P&L" },
+    ],
+  },
+  {
+    label: "Reports & Documents",
+    icon: FileText,
+    path: "/seller/reports/sales",
+    children: [
+      { path: "/seller/reports/sales", label: "Sales Reports" },
+      { path: "/seller/reports/earnings", label: "Earnings Reports" },
+      { path: "/seller/reports/settlements", label: "Settlement Reports" },
+      { path: "/seller/reports/deductions", label: "Deduction Reports" },
+      { path: "/seller/reports/returns", label: "Return Reports" },
+      { path: "/seller/reports/tax", label: "Tax Reports" },
+      { path: "/seller/reports/invoices", label: "Invoices" },
+      { path: "/seller/reports/statements", label: "Download Statements" },
     ],
   },
   { path: "/seller/customers", icon: Users, label: "Customers" },
   { path: "/seller/reports/sales", icon: BarChart3, label: "Analytics" },
   { path: "/seller/wallet", icon: Wallet, label: "Wallet & Transactions" },
   { path: "/seller/account", icon: BarChart3, label: "My Account & P&L" },
-  { path: "/seller/reviews", icon: Star, label: "Reviews" },
   {
     label: "Marketing",
     icon: Megaphone,
@@ -100,9 +199,34 @@ const menuItems = [
       ...OFFER_TYPES.map(t => ({ path: `/seller/offers/type/${t.slug}`, label: t.label }))
     ]
   },
-  { path: "/seller/notifications", icon: Bell, label: "Notifications" },
-  { path: "/seller/profile", icon: Settings, label: "Settings" },
-  { path: "/seller/help", icon: HelpCircle, label: "Help & Support" },
+  {
+    label: "Store Management",
+    icon: Store,
+    path: "/seller/profile",
+    children: [
+      { path: "/seller/profile", label: "Store Profile", end: true },
+      { path: "/seller/store/business-info", label: "Business Information" },
+      { path: "/seller/store/kyc", label: "KYC" },
+      { path: "/seller/store/gst-pan", label: "GST & PAN" },
+      { path: "/seller/store/policies", label: "Store Policies" },
+      { path: "/seller/reviews", label: "Reviews" },
+      { path: "/seller/notifications", label: "Notifications" },
+    ],
+  },
+  {
+    label: "Support & Settings",
+    icon: HelpCircle,
+    path: "/seller/help",
+    children: [
+      { path: "/seller/support/raise-ticket", label: "Raise Ticket" },
+      { path: "/seller/support/payment-complaints", label: "Payment Complaints" },
+      { path: "/seller/support/return-complaints", label: "Return Complaints" },
+      { path: "/seller/support/financial-disputes", label: "Financial Disputes" },
+      { path: "/seller/help", label: "Help Center", end: true },
+      { path: "/seller/support/account-security", label: "Account Security" },
+      { path: "#logout", label: "Logout", isLogout: true },
+    ],
+  },
 ];
 
 const SellerSidebar = ({ isOpen, onClose }) => {
@@ -140,7 +264,11 @@ const SellerSidebar = ({ isOpen, onClose }) => {
 
   React.useEffect(() => {
     const activeMenu = menuItems.find((item) =>
-      item.children?.some((child) => location.pathname.startsWith(child.path)),
+      item.children?.some((child) =>
+        child.end
+          ? location.pathname === child.path || (child.path === "/seller/dashboard" && location.pathname === "/seller")
+          : location.pathname.startsWith(child.path)
+      ),
     );
     if (activeMenu) {
       setOpenMenus((prev) => ({ ...prev, [activeMenu.label]: true }));
@@ -237,6 +365,7 @@ const SellerSidebar = ({ isOpen, onClose }) => {
             const isMenuOpen = openMenus[item.label];
             const isActive =
               location.pathname === item.path ||
+              (item.path === "/seller/dashboard" && location.pathname === "/seller") ||
               item.children?.some((c) => location.pathname === c.path);
 
             if (hasChildren) {
@@ -280,9 +409,23 @@ const SellerSidebar = ({ isOpen, onClose }) => {
                         className="overflow-hidden ml-4 border-l border-slate-100 pl-2 mt-0.5 space-y-0.5"
                       >
                         {item.children.map((child) => (
+                          child.isLogout ? (
+                            <button
+                              key={child.label}
+                              type="button"
+                              onClick={() => {
+                                if (window.innerWidth < 1024) onClose();
+                                handleLogout();
+                              }}
+                              className="w-full text-left flex items-center gap-3 p-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                            >
+                              {child.label}
+                            </button>
+                          ) : (
                           <NavLink
                             key={child.path}
                             to={child.path}
+                            end={Boolean(child.end)}
                             onClick={() => {
                               if (window.innerWidth < 1024) onClose();
                             }}
@@ -293,6 +436,7 @@ const SellerSidebar = ({ isOpen, onClose }) => {
                           >
                             {child.label}
                           </NavLink>
+                          )
                         ))}
                       </motion.div>
                     )}

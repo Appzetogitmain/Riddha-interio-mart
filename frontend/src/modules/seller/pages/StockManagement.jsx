@@ -26,17 +26,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
-const StockManagement = () => {
+const StockManagement = ({ alertsOnly = false }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const targetProductId = searchParams.get('productId') || '';
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all'); // all, in, low, out
-  const [sortBy, setSortBy] = useState('default'); // default | most_ordered | best_selling | low_stock
+  const [filter, setFilter] = useState(alertsOnly ? 'alerts' : 'all'); // all, alerts, in, low, out
+  const [sortBy, setSortBy] = useState(alertsOnly ? 'low_stock' : 'default'); // default | most_ordered | best_selling | low_stock
   const [activeView, setActiveView] = useState('table'); // 'table' | 'report'
   const [stockEdit, setStockEdit] = useState({ id: null, value: '' }); // inline stock edit
+
+  useEffect(() => {
+    setFilter(alertsOnly ? 'alerts' : 'all');
+    setSortBy(alertsOnly ? 'low_stock' : 'default');
+  }, [alertsOnly]);
 
   useEffect(() => {
     fetchStockData();
@@ -88,6 +93,7 @@ const StockManagement = () => {
       const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                            p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
       
+      if (filter === 'alerts') return matchesSearch && p.countInStock <= 10;
       if (filter === 'in') return matchesSearch && p.countInStock > 10;
       if (filter === 'low') return matchesSearch && p.countInStock > 0 && p.countInStock <= 10;
       if (filter === 'out') return matchesSearch && p.countInStock === 0;
@@ -157,8 +163,17 @@ const StockManagement = () => {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Stock Management &amp; Product Sales</h1>
-            <p className="text-sm font-medium text-slate-500">Track available stock, orders received, sold quantities, out-of-stock items, and demand reports</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">
+              Products • {alertsOnly ? 'Stock Alerts' : 'Inventory'}
+            </p>
+            <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+              {alertsOnly ? 'Stock Alerts' : 'Inventory Management'}
+            </h1>
+            <p className="text-sm font-medium text-slate-500">
+              {alertsOnly
+                ? 'Monitor low-stock (1–10 units) and out-of-stock products requiring immediate restock'
+                : 'Track available stock, orders received, sold quantities, out-of-stock items, and demand reports'}
+            </p>
           </div>
           
           <div className="flex flex-wrap items-center gap-2.5">
@@ -438,14 +453,14 @@ const StockManagement = () => {
               <table className="w-full text-left">
                 <thead className="bg-slate-50/50 border-b border-slate-100">
                   <tr>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Product Details</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Category</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Orders Received</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Sold Qty</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Sales Revenue</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center">Status</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Available Stock</th>
-                    <th className="px-6 py-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
+                    <th className="px-5 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Product Details</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Category</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Orders</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Sold Qty</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Sales Revenue</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Available Stock</th>
+                    <th className="px-5 py-4 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -455,71 +470,73 @@ const StockManagement = () => {
 
                     return (
                       <tr key={product._id} className="hover:bg-slate-50/50 transition-colors group">
-                        <td className="px-8 py-6">
-                          <div className="flex items-center gap-5">
-                            <div className="w-14 h-14 rounded-2xl overflow-hidden border border-slate-200 shadow-sm shrink-0">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shadow-sm shrink-0">
                               <img 
                                 src={product.images?.[0] || 'https://via.placeholder.com/150'} 
                                 alt={product.name} 
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                               />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 max-w-[220px]">
                               <p className="text-sm font-semibold text-slate-900 group-hover:text-seller-primary transition-colors truncate">{product.name}</p>
-                              <div className="flex items-center gap-2 mt-1.5">
-                                <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200">
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
                                   {product.sku || 'N/A'}
                                 </span>
-                                <span className="text-[10px] font-semibold text-slate-400 italic truncate">
+                                <span className="text-[11px] font-medium text-slate-400 truncate">
                                   {product.brand?.name || 'Store Brand'}
                                 </span>
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-6">
-                          <span className="text-xs font-semibold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg">{product.category}</span>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="text-xs font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg">{product.category}</span>
                         </td>
-                        <td className="px-6 py-6 text-center">
-                          <span className="text-sm font-bold text-slate-900">{product.orderCount || 0}</span>
+                        <td className="px-4 py-4 text-center whitespace-nowrap">
+                          <span className="text-sm font-semibold text-slate-900">{product.orderCount || 0}</span>
                         </td>
-                        <td className="px-6 py-6 text-center">
-                          <span className="text-sm font-bold text-slate-800">{product.unitsSold || 0}</span>
+                        <td className="px-4 py-4 text-center whitespace-nowrap">
+                          <span className="text-sm font-semibold text-slate-800">{product.unitsSold || 0}</span>
                         </td>
-                        <td className="px-6 py-6 text-right">
-                          <span className="text-sm font-bold text-[#189D91]">
+                        <td className="px-4 py-4 text-right whitespace-nowrap">
+                          <span className="text-sm font-semibold text-[#189D91]">
                             ₹{Number(product.salesRevenue || 0).toLocaleString('en-IN')}
                           </span>
                         </td>
-                        <td className="px-8 py-6 text-center">
+                        <td className="px-4 py-4 text-center whitespace-nowrap">
                           <div className="flex justify-center">
                             {isOut ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-red-100">
-                                <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-full text-xs font-semibold border border-red-100 whitespace-nowrap shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
                                 Out of Stock
                               </span>
                             ) : isLow ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-600 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-amber-100">
-                                <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-600 rounded-full text-xs font-semibold border border-amber-100 whitespace-nowrap shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                                 Low Stock
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-semibold uppercase tracking-wider border border-emerald-100">
-                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                Healthy
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-xs font-semibold border border-emerald-100 whitespace-nowrap shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                In Stock
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-8 py-6 text-right">
-                          <div className={`text-2xl font-semibold tracking-tight ${isOut ? 'text-red-600' : isLow ? 'text-amber-500' : 'text-slate-900'}`}>
-                            {product.countInStock}
-                            <span className="text-[11px] font-semibold text-slate-400 ml-2 uppercase tracking-widest">Units</span>
+                        <td className="px-4 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-baseline gap-1.5">
+                            <span className={`text-base font-bold tracking-tight ${isOut ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-slate-900'}`}>
+                              {product.countInStock}
+                            </span>
+                            <span className="text-xs font-medium text-slate-400">units</span>
                           </div>
-                          {isLow && <p className="text-[10px] font-semibold text-amber-600/70 mt-1 uppercase">Needs Restock</p>}
-                          {isOut && <p className="text-[10px] font-semibold text-red-600 mt-1 uppercase">Sold Out</p>}
+                          {isLow && <p className="text-[11px] font-medium text-amber-600 mt-0.5 whitespace-nowrap">Needs Restock</p>}
+                          {isOut && <p className="text-[11px] font-medium text-red-600 mt-0.5 whitespace-nowrap">Sold Out</p>}
                         </td>
-                        <td className="px-8 py-6 text-right">
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
                           {stockEdit.id === product._id ? (
                             <div className="flex items-center justify-end gap-1.5">
                               <input
@@ -529,21 +546,21 @@ const StockManagement = () => {
                                 onChange={e => setStockEdit(s => ({ ...s, value: e.target.value }))}
                                 onKeyDown={e => { if (e.key === 'Enter') handleStockUpdate(product._id); if (e.key === 'Escape') setStockEdit({ id: null, value: '' }); }}
                                 autoFocus
-                                className="w-20 px-2 py-1.5 text-sm font-bold text-slate-900 bg-slate-50 border border-seller-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-seller-primary/20 text-right"
+                                className="w-20 px-2.5 py-1.5 text-sm font-semibold text-slate-900 bg-slate-50 border border-seller-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-seller-primary/20 text-right"
                               />
-                              <button onClick={() => handleStockUpdate(product._id)} className="p-1.5 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-colors">
-                                <Check size={13} />
+                              <button onClick={() => handleStockUpdate(product._id)} className="p-1.5 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-colors shrink-0">
+                                <Check size={14} />
                               </button>
-                              <button onClick={() => setStockEdit({ id: null, value: '' })} className="p-1.5 bg-slate-100 text-slate-500 rounded-lg hover:bg-slate-200 transition-colors">
-                                <X size={13} />
+                              <button onClick={() => setStockEdit({ id: null, value: '' })} className="p-1.5 bg-slate-100 text-slate-500 rounded-lg hover:bg-slate-200 transition-colors shrink-0">
+                                <X size={14} />
                               </button>
                             </div>
                           ) : (
                             <button
                               onClick={() => setStockEdit({ id: product._id, value: String(product.countInStock) })}
-                              className="flex items-center gap-1.5 ml-auto px-3 py-1.5 bg-teal-50 text-[#189D91] border border-teal-100 rounded-lg hover:bg-[#189D91] hover:text-white transition-all text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                              className="inline-flex items-center gap-1.5 ml-auto px-3.5 py-2 bg-teal-50 text-[#189D91] border border-teal-100 rounded-xl hover:bg-[#189D91] hover:text-white transition-all text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                             >
-                              <Plus size={12} /> Update Stock
+                              <Plus size={14} className="shrink-0" /> Update Stock
                             </button>
                           )}
                         </td>

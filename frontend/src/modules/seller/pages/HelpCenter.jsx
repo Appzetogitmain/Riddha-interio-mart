@@ -31,23 +31,40 @@ import { useNavigate } from 'react-router-dom';
 import { uploadImage } from '../../../shared/utils/upload';
 import api from '../../../shared/utils/api';
 
-const HelpCenter = () => {
+const SUPPORT_MODE_CONFIG = {
+  'help-center': { tab: 'faqs', category: 'Orders', openModal: false },
+  'raise-ticket': { tab: 'tickets', category: 'Orders', openModal: true },
+  'payment-complaints': { tab: 'tickets', category: 'Payments', openModal: false },
+  'return-complaints': { tab: 'tickets', category: 'Returns', openModal: false },
+  'financial-disputes': { tab: 'tickets', category: 'Payments', openModal: false },
+  'account-security': { tab: 'security', category: 'Account', openModal: false },
+};
+
+const HelpCenter = ({ mode = 'help-center' }) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('faqs');
+  const modeCfg = SUPPORT_MODE_CONFIG[mode] || SUPPORT_MODE_CONFIG['help-center'];
+  const [activeTab, setActiveTab] = useState(modeCfg.tab);
   const [searchQuery, setSearchQuery] = useState('');
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(false);
   
   // Modal states
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(Boolean(modeCfg.openModal));
   const [isUploading, setIsUploading] = useState(false);
   const [newTicketForm, setNewTicketForm] = useState({
     subject: '',
-    category: 'Orders',
+    category: modeCfg.category || 'Orders',
     priority: 'Low',
     description: '',
     attachments: []
   });
+
+  useEffect(() => {
+    const cfg = SUPPORT_MODE_CONFIG[mode] || SUPPORT_MODE_CONFIG['help-center'];
+    setActiveTab(cfg.tab);
+    setNewTicketForm((prev) => ({ ...prev, category: cfg.category || 'Orders' }));
+    setIsCreateModalOpen(Boolean(cfg.openModal));
+  }, [mode]);
 
   // Drawer states for active chat thread
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -329,6 +346,68 @@ const HelpCenter = () => {
     active: tickets.filter(t => t.status === 'Open' || t.status === 'In Progress').length,
     resolved: tickets.filter(t => t.status === 'Resolved').length
   };
+
+  if (mode === 'account-security') {
+    return (
+      <PageWrapper>
+        <div className="w-full space-y-6 pb-12">
+          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-seller-primary">
+                  Support &amp; Settings
+                </p>
+                <h1 className="text-2xl font-bold text-slate-900 mt-1">Account Security</h1>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  Manage your seller account protection, verification, and active sessions.
+                </p>
+              </div>
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <Shield size={22} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">OTP &amp; Email Verification</p>
+                <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-emerald-600" /> Active on Seller Account
+                </p>
+                <p className="text-xs text-slate-500">
+                  Login and sensitive actions are verified via your registered email/phone OTP.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Session &amp; Access</p>
+                <p className="text-sm font-bold text-slate-900">Protected Cookie &amp; Token Session</p>
+                <p className="text-xs text-slate-500">
+                  Always sign out from shared devices and keep your store credentials private.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate('/seller/profile')}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Review Store Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/seller/support/raise-ticket')}
+                className="px-4 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark"
+              >
+                Report Security Issue
+              </button>
+            </div>
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
 
   return (
     <PageWrapper>

@@ -428,8 +428,8 @@ const ProductDetailsPage = () => {
   const normalizedUserType = String(user?.userType || '').toLowerCase().trim();
   const isEnterpriseUser = normalizedUserType === 'enterpriser' || normalizedUserType === 'enterprise';
   const b2bMinQty = Number(product?.b2bMinQty) || 1;
-  const effectiveQty = currentQuantity > 0 ? currentQuantity : b2bMinQty;
-  const isB2bEligible = isEnterpriseUser && product?.b2bPrice && Number(product.b2bPrice) > 0 && effectiveQty >= b2bMinQty;
+  const activeQty = currentQuantity > 0 ? currentQuantity : 1;
+  const isB2bEligible = isEnterpriseUser && product?.b2bPrice && Number(product.b2bPrice) > 0 && activeQty >= b2bMinQty;
   
   const displayPrice = currentVariant && !isB2bEligible
     ? (currentVariant.discountPrice || currentVariant.price)
@@ -677,6 +677,11 @@ const ProductDetailsPage = () => {
                 </>
               )}
             </div>
+            {isEnterpriseUser && Number(product?.b2bPrice) > 0 && !isB2bEligible && (
+              <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 border border-teal-100 text-[11px] font-semibold text-[#189D91]">
+                B2B price ₹{Number(product.b2bPrice).toLocaleString('en-IN')} applies on {b2bMinQty}+ {product.unit || 'pcs'}
+              </div>
+            )}
             {product.appliedOffer && <OfferTag offer={product.appliedOffer} price={product.price} discountPrice={product.discountPrice} variant="banner" className="mt-3" />}
             {displaySku && (
               <div className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mt-1">

@@ -1448,13 +1448,14 @@ exports.checkCodEligibility = async (req, res) => {
 // @route   POST /api/orders/calculate-pricing
 // @access  Private
 exports.calculateOrderPricing = async (req, res, next) => {
-  const { orderItems } = req.body;
+  const { orderItems, userType } = req.body;
   if (!orderItems || orderItems.length === 0) {
     return res.status(400).json({ success: false, message: 'No cart items provided for pricing calculation' });
   }
 
   try {
-    const pricing = await pricingService.calculateCartPricing(orderItems);
+    const resolvedUserType = req.user?.userType || userType;
+    const pricing = await pricingService.calculateCartPricing(orderItems, resolvedUserType);
     return res.status(200).json({
       success: true,
       data: pricing
@@ -1918,7 +1919,7 @@ exports.validateCoupon = async (req, res, next) => {
     }
 
     // Secure backend calculation of all items
-    const checkoutPricing = await pricingService.calculateCartPricing(orderItems);
+    const checkoutPricing = await pricingService.calculateCartPricing(orderItems, req.user?.userType);
 
     // Group items by Seller
     const groupedItems = {};
@@ -1944,7 +1945,8 @@ exports.validateCoupon = async (req, res, next) => {
     // Calculate exact pricing details for this seller order group
     const group = groupedItems[couponSellerId];
     const groupPricing = await pricingService.calculateCartPricing(
-      group.items.map(i => ({ product: i.product, variantId: i.variantId, quantity: i.quantity }))
+      group.items.map(i => ({ product: i.product, variantId: i.variantId, quantity: i.quantity })),
+      req.user?.userType
     );
 
     const groupSellingTotal = groupPricing.subtotal - groupPricing.discountAmount;

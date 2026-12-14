@@ -98,8 +98,9 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
       }
     }
 
-    const lineOriginal = originalPrice * qty;
-    const lineDiscount = Math.max(0, (originalPrice - displayPrice) * qty);
+    const effectiveMrp = Math.max(originalPrice, displayPrice);
+    const lineOriginal = effectiveMrp * qty;
+    const lineDiscount = Math.max(0, (effectiveMrp - displayPrice) * qty);
     const lineSellingTotal = displayPrice * qty;
 
     // Mathematical reverse-calculated inclusive GST:

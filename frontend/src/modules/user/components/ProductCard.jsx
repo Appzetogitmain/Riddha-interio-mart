@@ -90,13 +90,18 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
   
   let displayPrice = validDiscount ? parsedDiscount : originalPrice;
   
-  // Apply B2B pricing logic
-  const isB2bEligible = user?.userType === 'enterpriser' && 
-                        product.b2bPrice && 
-                        Number(product.b2bPrice) > 0;
-  
+  // Apply B2B pricing logic (matches pricingService: requires qty >= b2bMinQty)
+  const normalizedUserType = String(user?.userType || '').toLowerCase().trim();
+  const isEnterpriseUser = normalizedUserType === 'enterpriser' || normalizedUserType === 'enterprise';
+  const b2bMinQty = Number(product.b2bMinQty) || 1;
+  const activeQty = quantity > 0 ? quantity : 1;
+  const b2bPriceNum = Number(product.b2bPrice || 0);
+  const isB2bEligible = isEnterpriseUser &&
+                        b2bPriceNum > 0 &&
+                        activeQty >= b2bMinQty;
+
   if (isB2bEligible) {
-    displayPrice = Number(product.b2bPrice);
+    displayPrice = b2bPriceNum;
   }
 
   const displayPriceString = displayPrice != null ? Number(displayPrice).toLocaleString() : '0';
@@ -201,6 +206,11 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
                     <span className="text-[10px] md:text-[11px] font-bold text-[#B71C1C] italic whitespace-nowrap">({discountPercent}% off)</span>
                   )}
                 </div>
+              )}
+              {isEnterpriseUser && b2bPriceNum > 0 && !isB2bEligible && (
+                <span className="text-[10px] font-semibold text-[#189D91] whitespace-nowrap">
+                  B2B: ₹{b2bPriceNum.toLocaleString('en-IN')} on {b2bMinQty}+ pcs
+                </span>
               )}
             </div>
             <OfferTag offer={product.appliedOffer} price={originalPrice} discountPrice={product.discountPrice} className="mt-1" />

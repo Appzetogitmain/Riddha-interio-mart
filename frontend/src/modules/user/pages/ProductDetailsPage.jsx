@@ -428,7 +428,8 @@ const ProductDetailsPage = () => {
   const normalizedUserType = String(user?.userType || '').toLowerCase().trim();
   const isEnterpriseUser = normalizedUserType === 'enterpriser' || normalizedUserType === 'enterprise';
   const b2bMinQty = Number(product?.b2bMinQty) || 1;
-  const isB2bEligible = isEnterpriseUser && product?.b2bPrice && Number(product.b2bPrice) > 0 && quantity >= b2bMinQty;
+  const effectiveQty = currentQuantity > 0 ? currentQuantity : b2bMinQty;
+  const isB2bEligible = isEnterpriseUser && product?.b2bPrice && Number(product.b2bPrice) > 0 && effectiveQty >= b2bMinQty;
   
   const displayPrice = currentVariant && !isB2bEligible
     ? (currentVariant.discountPrice || currentVariant.price)

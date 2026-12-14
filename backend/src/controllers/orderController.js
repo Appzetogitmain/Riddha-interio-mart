@@ -485,6 +485,13 @@ exports.addOrderItems = async (req, res) => {
             notifySellerNewOrder(savedOrder.seller, payload);
             notifyAdminNewOrder(null, payload); // Also notify admin for seller orders
           }
+          if (savedOrder.user) {
+            notifyUserOrderStatus(savedOrder.user, {
+              orderId: String(savedOrder._id),
+              status: savedOrder.status,
+              message: `Order #${savedOrder.orderId || String(savedOrder._id).slice(-8).toUpperCase()} placed successfully!`
+            });
+          }
         } catch (e) {
           console.error('Socket notify failed:', e.message);
         }
@@ -725,6 +732,10 @@ exports.getOrders = async (req, res) => {
           deliveryStatus: { $in: ['None', 'Rejected'] },
           status: { $in: ['Processing', 'Shipped', 'Delivered'] },
           'shippingAddress.pincode': { $in: servicePincodes },
+          $or: [
+            { paymentMethod: 'COD' },
+            { isPaid: true }
+          ],
           rejectedBy: {
             $not: {
               $elemMatch: {
@@ -733,15 +744,6 @@ exports.getOrders = async (req, res) => {
               }
             }
           }
-        }
-      ];
-      // Delivery partners also shouldn't see unpaid online orders
-      query.$and = [
-        { 
-          $or: [
-            { paymentMethod: 'COD' },
-            { isPaid: true }
-          ]
         }
       ];
     }
@@ -1079,7 +1081,7 @@ exports.assignOrderToDeliveryBoy = async (req, res) => {
         orderId: order._id,
         totalPrice: order.totalPrice,
         shippingAddress: order.shippingAddress,
-        customerName: req.user.fullName
+        customerName: order.shippingAddress?.fullName || 'Customer'
       });
 
       res.status(200).json({ success: true, data: order });
@@ -1363,6 +1365,15 @@ exports.respondToNewOrder = async (req, res) => {
       };
       notifyAdminOrderResponse(null, responsePayload);
       notifySellerOrderResponseEcho(updatedOrder.seller, responsePayload);
+      if (updatedOrder.user) {
+        notifyUserOrderStatus(updatedOrder.user, {
+          orderId: String(updatedOrder._id),
+          status: updatedOrder.status,
+          message: updatedOrder.sellerResponse === 'Accepted'
+            ? `Your order #${updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} has been accepted by the seller.`
+            : `Your order #${updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} was declined by the seller.`
+        });
+      }
     } catch (e) {
       console.error('Socket notify failed in respondToNewOrder:', e.message);
     }
@@ -1553,6 +1564,13 @@ exports.verifyPayment = async (req, res) => {
         } else {
           notifySellerNewOrder(order.seller, payload);
           notifyAdminNewOrder(null, payload); // Also notify admin for seller orders
+        }
+        if (order.user) {
+          notifyUserOrderStatus(order.user, {
+            orderId: String(order._id),
+            status: order.status,
+            message: `Payment confirmed! Order #${order.orderId || String(order._id).slice(-8).toUpperCase()} is now being processed.`
+          });
         }
       } catch (e) {
         console.error('Socket notify failed in verifyPayment:', e.message);

@@ -171,7 +171,10 @@ const Navbar = () => {
   const isInitPath = currentPath.includes('/splash') || currentPath.includes('/onboarding');
   const isCartPage = currentPath === "/cart";
 
-  const [pincode, setPincode] = useState('700016');
+  const [pincode, setPincode] = useState(() => {
+    const saved = localStorage.getItem('userPincode');
+    return saved && saved !== 'default' ? saved : '452018';
+  });
   const [showMoreCategories, setShowMoreCategories] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
@@ -210,14 +213,18 @@ const Navbar = () => {
     }
     localStorage.setItem('userPincode', tempPincode);
     setPincode(tempPincode);
+    window.dispatchEvent(new Event('pincodeUpdated'));
     setIsPincodeModalOpen(false);
   };
 
   useEffect(() => {
-    const savedPincode = localStorage.getItem('userPincode');
-    if (savedPincode && savedPincode !== 'default') {
-      setPincode(savedPincode);
-    }
+    const syncPincode = () => {
+      const savedPincode = localStorage.getItem('userPincode');
+      setPincode(savedPincode && savedPincode !== 'default' ? savedPincode : '452018');
+    };
+    syncPincode();
+    window.addEventListener('pincodeUpdated', syncPincode);
+    window.addEventListener('storage', syncPincode);
 
     // Fetch categories for mega menu
     const fetchCategories = async () => {
@@ -241,6 +248,11 @@ const Navbar = () => {
       }
     };
     fetchCategories();
+
+    return () => {
+      window.removeEventListener('pincodeUpdated', syncPincode);
+      window.removeEventListener('storage', syncPincode);
+    };
   }, []);
 
   // Scroll detection for mobile navbar background
@@ -1147,7 +1159,7 @@ const Navbar = () => {
               <div className="p-4 border-t border-gray-100 bg-gray-50/50 mt-auto shrink-0">
                 {user ? (
                   <button
-                    onClick={() => { logout(); navigate('/'); closeMobile(); }}
+                    onClick={() => { logout(); navigate('/login'); closeMobile(); }}
                     className="w-full py-2.5 px-4 rounded-lg bg-white border border-red-100 text-red-600 font-bold text-[13px] flex items-center justify-center gap-2 hover:bg-red-50 hover:border-red-200 shadow-sm transition-all"
                   >
                     <FiLogOut size={16} /> Logout Account

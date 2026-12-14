@@ -57,13 +57,22 @@ exports.requestReturn = async (req, res, next) => {
     } catch (_) {}
 
     try {
-      require('../socket').notifyAdminRequest({
+      const socketSvc = require('../socket');
+      socketSvc.notifyAdminRequest({
         kind: 'return',
         title: 'New Return Request',
         message: `A customer requested a return (${reason || 'no reason given'}).`,
         actionUrl: '/admin/returns',
         metadata: { returnId: String(returnRequest._id), orderId: String(orderId) }
       });
+      if (item.seller) {
+        socketSvc.notifySellerReturnRequest(item.seller, {
+          returnId: String(returnRequest._id),
+          orderId: String(orderId),
+          reason: reason || '',
+          message: `Return requested for ${item.name || 'an item'} (${reason || 'no reason given'}).`
+        });
+      }
     } catch (_) { /* notification failure must never break the request */ }
 
     res.status(201).json({
@@ -292,6 +301,19 @@ exports.updateReturnStatus = async (req, res, next) => {
           : 'Refunded to Source';
         order.refundAmount = (order.refundAmount || 0) + returnReq.refundAmount;
         await order.save();
+
+        try {
+          const isWalletRefund = order.paymentMethod === 'COD' || order.paymentMethod === 'Wallet' || !order.paymentResult?.id;
+          const formattedAmount = Number(returnReq.refundAmount || 0).toLocaleString('en-IN');
+          require('../socket').notifyUserOrderStatus(returnReq.user, {
+            orderId: String(order._id),
+            status: order.status,
+            refundAmount: returnReq.refundAmount,
+            message: `Refund of ₹${formattedAmount} has been credited to your ${isWalletRefund ? 'Riddha Wallet' : 'original payment method'} for Order #${String(order._id).slice(-8).toUpperCase()}.`
+          });
+        } catch (notifyErr) {
+          console.error('Failed to send refund notification:', notifyErr.message);
+        }
       } catch (refundErr) {
         console.error('Failed to log wallet refund operations:', refundErr.message);
       }

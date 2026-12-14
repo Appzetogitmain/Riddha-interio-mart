@@ -195,7 +195,9 @@ const ReferralManagement = () => {
                                     <span className="text-slate-850 font-bold">{log.referredUser?.fullName || 'User'}</span> joined using code <span className="font-bold text-[var(--color-accent-pink)]">{log.referrer?.referralCode || 'N/A'}</span> (referred by {log.referrer?.fullName || 'User'})
                                   </p>
                                   <div className="flex items-center gap-2 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                    <span className="text-[var(--color-primary)]">Status: {log.rewardStatus}</span>
+                                    <span className="text-[var(--color-primary)]">
+                                      Status: {log.rewardStatus === 'rewarded' ? 'Completed' : (log.signupRewarded || log.referredUser?.isEmailVerified) ? 'Registered' : log.rewardStatus}
+                                    </span>
                                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
                                     <span>{new Date(log.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</span>
                                   </div>
@@ -264,9 +266,23 @@ const ReferralManagement = () => {
                                <td className="px-4 py-2.5 font-bold text-[var(--color-accent-pink)] tracking-wider text-xs uppercase">{user.referrer?.referralCode || 'N/A'}</td>
                                <td className="px-4 py-2.5 font-semibold text-slate-500 text-xs">{user.referrer?.fullName || 'Deleted User'}</td>
                                <td className="px-4 py-2.5">
-                                  <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border tracking-wider ${user.rewardStatus === 'rewarded' ? 'bg-emerald-50 text-emerald-600 border-emerald-100/50' : user.rewardStatus === 'pending' ? 'bg-amber-50 text-amber-600 border-amber-100/50' : 'bg-red-50 text-red-650 border-red-100/50'}`}>
-                                    {user.rewardStatus}
-                                  </span>
+                                  {(() => {
+                                    const isCompleted = user.rewardStatus === 'rewarded';
+                                    const isRegistered = !isCompleted && (user.signupRewarded || user.referredUser?.isEmailVerified);
+                                    const badgeClass = isCompleted
+                                      ? 'bg-emerald-50 text-emerald-600 border-emerald-100/50'
+                                      : isRegistered
+                                        ? 'bg-teal-50 text-[#189D91] border-teal-100/60'
+                                        : user.rewardStatus === 'pending'
+                                          ? 'bg-amber-50 text-amber-600 border-amber-100/50'
+                                          : 'bg-red-50 text-red-650 border-red-100/50';
+                                    const label = isCompleted ? 'Completed' : isRegistered ? 'Registered' : user.rewardStatus;
+                                    return (
+                                      <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border tracking-wider ${badgeClass}`}>
+                                        {label}
+                                      </span>
+                                    );
+                                  })()}
                                </td>
                                <td className="px-4 py-2.5 font-bold text-slate-400 text-[10px]">
                                  {new Date(user.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}

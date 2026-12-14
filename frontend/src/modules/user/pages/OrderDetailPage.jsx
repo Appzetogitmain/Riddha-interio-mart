@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   FiArrowLeft, FiCheck, FiChevronRight, FiChevronDown, FiChevronUp,
-  FiDownload, FiMessageSquare, FiRefreshCw, FiStar, FiMapPin, FiUser, FiTruck
+  FiDownload, FiMessageSquare, FiRefreshCw, FiStar, FiMapPin, FiUser, FiTruck, FiPrinter
 } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
 import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
@@ -21,6 +21,41 @@ const OrderDetailPage = () => {
   const [reviews, setReviews] = useState([]);
   const [deliveryOpen, setDeliveryOpen] = useState(true);
   const [priceOpen, setPriceOpen] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleDownloadInvoicePdf = async () => {
+    if (!order?._id || downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const res = await api.get(`/invoices/orders/${order._id}/invoice/customer`, {
+        responseType: 'blob',
+      });
+      const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
+      const header = await blob.slice(0, 5).text().catch(() => '');
+      if (!header.startsWith('%PDF-')) {
+        let msg = 'Invoice is not available yet for this order.';
+        try {
+          const parsed = JSON.parse(await blob.text());
+          msg = parsed?.message || parsed?.error || msg;
+        } catch {}
+        toast.error(msg, { id: 'order-invoice-dl', duration: 3000 });
+        return;
+      }
+      const pdfUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = pdfUrl;
+      a.download = `Invoice_${String(order._id).slice(-8).toUpperCase()}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+      toast.success('Invoice PDF downloaded!', { id: 'order-invoice-dl', duration: 3000 });
+    } catch {
+      toast.error('Unable to download invoice PDF right now.', { id: 'order-invoice-dl', duration: 3000 });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   // Review modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -88,7 +123,7 @@ const OrderDetailPage = () => {
     );
   }
 
-  const orderCode = order.orderNumber || `ORD-${order._id.slice(-8).toUpperCase()}`;
+  const orderCode = order.orderId || order.orderNumber || `#${order._id.slice(-8).toUpperCase()}`;
   const items = order.orderItems || [];
   const primaryItem = items[0];
   const sellerName =
@@ -441,14 +476,24 @@ const OrderDetailPage = () => {
                   </div>
 
                   {!isCancelled && (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/order/invoice/${order._id}`)}
-                      className="w-full py-2.5 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
-                    >
-                      <FiDownload size={14} className="text-[#189D91]" />
-                      Download Invoice
-                    </button>
+                    <div className="space-y-2 print:hidden">
+                      <button
+                        type="button"
+                        disabled={downloadingPdf}
+                        onClick={handleDownloadInvoicePdf}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                      >
+                        <FiDownload size={14} />
+                        {downloadingPdf ? 'Downloading...' : 'Download PDF'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/order/invoice/${order._id}`)}
+                        className="w-full py-2 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-slate-600 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        View Full Invoice
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

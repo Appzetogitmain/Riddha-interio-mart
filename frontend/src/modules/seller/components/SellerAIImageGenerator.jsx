@@ -87,17 +87,17 @@ const SellerAIImageGenerator = ({ sourceImage, remainingSlots = 0, onGenerated }
       )}
 
       <div className={locked ? "opacity-50 pointer-events-none select-none space-y-3" : "space-y-3"}>
-        <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+        <div className="flex flex-col gap-2 text-[10px] font-bold text-slate-600">
           <span>Number of images</span>
-          <div className="flex gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
+          <div className="grid grid-cols-6 gap-1 bg-white p-1 rounded-lg border border-slate-200 w-full">
             {[1, 2, 3, 5, 7, 10].map((n) => (
               <button
                 key={n}
                 type="button"
                 disabled={locked}
                 onClick={() => setCount(n)}
-                className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
-                  count === n ? "bg-seller-primary text-white" : "text-slate-500"
+                className={`py-1 rounded-md text-[10px] font-bold text-center transition-colors ${
+                  count === n ? "bg-seller-primary text-white" : "text-slate-500 hover:bg-slate-50"
                 }`}
               >
                 {n}

@@ -162,15 +162,15 @@ const ProductListPage = ({ status }) => {
   }, [searchTerm, selectedSeller, products, status, filters]);
 
   const draftCount = useMemo(() => products.filter(p => p.approvalStatus === 'draft').length, [products]);
-  const visibleDraftIds = useMemo(
-    () => filteredProducts.filter(p => p.approvalStatus === 'draft').map(p => p._id),
+  const visibleProductIds = useMemo(
+    () => filteredProducts.map(p => p._id),
     [filteredProducts]
   );
-  const allVisibleDraftsSelected = visibleDraftIds.length > 0 && visibleDraftIds.every(id => selectedIds.has(id));
-  const toggleAllVisibleDrafts = () => setSelectedIds(prev => {
+  const allVisibleProductsSelected = visibleProductIds.length > 0 && visibleProductIds.every(id => selectedIds.has(id));
+  const toggleAllVisibleProducts = () => setSelectedIds(prev => {
     const next = new Set(prev);
-    if (allVisibleDraftsSelected) visibleDraftIds.forEach(id => next.delete(id));
-    else visibleDraftIds.forEach(id => next.add(id));
+    if (allVisibleProductsSelected) visibleProductIds.forEach(id => next.delete(id));
+    else visibleProductIds.forEach(id => next.add(id));
     return next;
   });
   // Only drafts that still exist can stay selected (e.g. after a refresh / publish)
@@ -306,13 +306,13 @@ const ProductListPage = ({ status }) => {
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50/70">
                     <th className="pl-4 pr-0 py-3 w-8">
-                      {visibleDraftIds.length > 0 && (
+                      {visibleProductIds.length > 0 && (
                         <input
                           type="checkbox"
-                          aria-label="Select all drafts"
-                          title="Select all drafts on this list"
-                          checked={allVisibleDraftsSelected}
-                          onChange={toggleAllVisibleDrafts}
+                          aria-label="Select all products"
+                          title="Select all products on this list"
+                          checked={allVisibleProductsSelected}
+                          onChange={toggleAllVisibleProducts}
                           className="w-4 h-4 rounded border-gray-300 text-emerald-600 cursor-pointer"
                         />
                       )}
@@ -332,15 +332,13 @@ const ProductListPage = ({ status }) => {
                     <tr key={product._id} className="hover:bg-gray-50/60 transition-colors group">
 
                       <td className="pl-4 pr-0 py-3 w-8">
-                        {product.approvalStatus === 'draft' && (
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${product.name}`}
-                            checked={selectedIds.has(product._id)}
-                            onChange={() => toggleSelected(product._id)}
-                            className="w-4 h-4 rounded border-gray-300 text-emerald-600 cursor-pointer"
-                          />
-                        )}
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${product.name}`}
+                          checked={selectedIds.has(product._id)}
+                          onChange={() => toggleSelected(product._id)}
+                          className="w-4 h-4 rounded border-gray-300 text-emerald-600 cursor-pointer"
+                        />
                       </td>
 
                       {/* Product & Seller */}

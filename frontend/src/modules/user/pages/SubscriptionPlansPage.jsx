@@ -127,6 +127,11 @@ const SubscriptionPlansPage = () => {
     setModalOpen(true);
   };
 
+  const handleOpenAllPlans = () => {
+    setSelectedPlanId(null);
+    setModalOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#E6F6F5]/60 via-slate-50 to-white pb-24">
       {/* Hero Header */}
@@ -149,12 +154,14 @@ const SubscriptionPlansPage = () => {
 
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 text-white text-xs font-black uppercase tracking-wider mb-4 backdrop-blur-sm">
             <LuCrown className="w-4 h-4 text-[#FFC93C]" />
-            B2C UPGRADE TO PRO PLAN
-            <span className="bg-white text-[#189D91] text-[9px] font-black px-2 py-0.5 rounded-full ml-1">UPGRADE AVAILABLE</span>
+            {isB2CActive ? 'B2C UPGRADE TO PRO PLAN' : 'B2C PRO SUBSCRIPTION'}
+            <span className="bg-white text-[#189D91] text-[9px] font-black px-2 py-0.5 rounded-full ml-1">
+              {isB2CActive ? 'UPGRADE AVAILABLE' : 'SUBSCRIBE NOW'}
+            </span>
           </div>
 
           <h1 className="text-3xl md:text-4xl font-sans font-black tracking-tight text-white drop-shadow mb-3">
-            Upgrade to Pro Plan for B2C users
+            {isB2CActive ? 'Upgrade to Pro Plan for B2C users' : 'Subscribe to Pro Plan for B2C users'}
           </h1>
           <p className="text-white/90 font-medium text-sm md:text-base max-w-xl">
             Unlock Fastest Delivery, EMI options, and Hire verified Designer, Contractor & Architect professionals for your interior project.
@@ -305,7 +312,7 @@ const SubscriptionPlansPage = () => {
                         ) : (
                           <>
                             <FiZap className="w-3.5 h-3.5 shrink-0" />
-                            Upgrade to {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}
+                            {isB2CActive ? 'Upgrade to' : 'Subscribe to'} {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}
                           </>
                         )}
                       </motion.button>
@@ -419,11 +426,11 @@ const SubscriptionPlansPage = () => {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.5, type: 'spring', stiffness: 200 }}
-          onClick={() => setModalOpen(true)}
+          onClick={handleOpenAllPlans}
           className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#189D91] via-[#2F7FA0] to-[#4F5DAA] text-white font-black text-sm rounded-2xl shadow-2xl shadow-[#189D91]/30 hover:shadow-3xl hover:scale-105 active:scale-95 transition-all"
         >
           <LuCrown className="w-5 h-5 text-[#FFC93C]" />
-          Upgrade to Pro Plan
+          {isB2CActive ? 'Upgrade to Pro Plan' : 'Subscribe to Pro Plan'}
           <FiZap className="w-5 h-5 text-white" />
         </motion.button>
       </div>
@@ -432,7 +439,8 @@ const SubscriptionPlansPage = () => {
       <B2CSubscriptionModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        defaultPlanId={selectedPlanId}
+        defaultPlanId={selectedPlanId || 'b2c-gold'}
+        onlySelectedPlan={Boolean(selectedPlanId)}
       />
     </div>
   );

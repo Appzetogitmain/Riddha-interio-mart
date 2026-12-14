@@ -112,7 +112,15 @@ exports.broadcastNewOrder = async (orderId) => {
       orderId: order._id,
       orderNumber: order._id.toString().slice(-8).toUpperCase(),
       shopName: order.businessDetails?.shopName || 'Operations Hub',
-      deliveryAddress: `${order.shippingAddress.fullAddress}, ${order.shippingAddress.city}`,
+      customerName: order.shippingAddress?.fullName || 'Customer',
+      shippingAddress: order.shippingAddress,
+      deliveryAddress: [
+        order.shippingAddress?.fullAddress,
+        order.shippingAddress?.landmark,
+        order.shippingAddress?.city,
+        order.shippingAddress?.state,
+        order.shippingAddress?.pincode
+      ].filter(Boolean).join(', '),
       totalBill: order.totalPrice,
       weight: orderWeight,
       expiresInSeconds: 60

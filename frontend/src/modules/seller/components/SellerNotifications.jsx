@@ -388,13 +388,17 @@ const SellerNotifications = ({ token }) => {
     };
 
     const onOrderNew = (payload) => {
+      const incomingId = String(payload?.orderId || payload?._id || '');
       setOrderQueue(q => {
+        if (incomingId && q.some(o => String(o.orderId) === incomingId)) {
+          return q;
+        }
         const wasEmpty = q.length === 0;
         if (wasEmpty) {
           setIsMinimized(false);
           setResolvedAs(null);
         }
-        return [...q, payload];
+        return [...q, { ...payload, orderId: incomingId || payload.orderId }];
       });
       startSoundLoop();
       // Let any currently-open Orders page (or other listeners) know to refresh
@@ -421,17 +425,13 @@ const SellerNotifications = ({ token }) => {
     };
   }, [token, startSoundLoop, stopSoundLoop, removeOrderFromQueue]);
 
-  // Catch-up: the live socket listener above only ever catches an order that arrives
-  // while this component is already mounted+connected. A seller who logs in (or just
-  // reloads the tab) after an order already landed would otherwise never see it —
-  // it'd just sit there Pending with nothing to surface it. So on mount, pull any of
-  // this seller's own orders that are still awaiting a response and seed the queue
-  // with them too, exactly as if they'd just arrived live.
+  // Catch-up & fallback polling: surface any pending orders that arrived while offline,
+  // before mount, or if a socket event was missed.
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
 
-    (async () => {
+    const fetchPendingOrders = async () => {
       try {
         const { data } = await api.get('/orders?status=Pending');
         if (cancelled || !data?.success) return;
@@ -451,19 +451,35 @@ const SellerNotifications = ({ token }) => {
 
         if (catchUp.length === 0) return;
 
+        let addedNew = false;
         setOrderQueue(q => {
-          const existingIds = new Set(q.map(o => o.orderId));
+          const existingIds = new Set(q.map(o => String(o.orderId)));
           const toAdd = catchUp.filter(o => !existingIds.has(o.orderId));
-          return toAdd.length ? [...q, ...toAdd] : q;
+          if (toAdd.length > 0) {
+            addedNew = true;
+            return [...q, ...toAdd];
+          }
+          return q;
         });
-        setIsMinimized(false);
-        startSoundLoop();
+        if (addedNew) {
+          setIsMinimized(false);
+          startSoundLoop();
+        }
       } catch (err) {
         console.error('Failed to fetch pending orders for catch-up:', err.message);
       }
-    })();
+    };
 
-    return () => { cancelled = true; };
+    fetchPendingOrders();
+    const poll = setInterval(fetchPendingOrders, 20000);
+    const socket = connectSocket({ token });
+    socket.on('connect', fetchPendingOrders);
+
+    return () => {
+      cancelled = true;
+      clearInterval(poll);
+      socket.off('connect', fetchPendingOrders);
+    };
   }, [token, startSoundLoop]);
 
   // Auto-dismiss the batch/bulk toast queue after 9 seconds (unrelated to new-order modal)

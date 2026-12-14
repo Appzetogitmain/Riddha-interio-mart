@@ -64,9 +64,10 @@ const JourneyPage = () => {
   }
 
   // Steps the user hasn't done yet become the "try this" suggestions.
-  const untried = (path?.path || [])
-    .filter((p) => !status.steps.find((s) => s.featureId === p.featureId && s.completed))
-    .map((p) => ({ id: p.featureId, label: p.label, blurb: p.blurb, route: p.route, icon: 'sparkles' }));
+  const stepsList = Array.isArray(status?.steps) ? status.steps : [];
+  const untried = (Array.isArray(path?.path) ? path.path : [])
+    .filter((p) => p && !stepsList.find((s) => s.featureId === p.featureId && s.completed))
+    .map((p) => ({ id: p.featureId, label: p.label, blurb: p.blurb, route: p.route || '/products', icon: 'sparkles' }));
 
   return (
     <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 pb-16 pt-4">
@@ -141,7 +142,7 @@ const JourneyPage = () => {
                 )}
                 {help.suggestedFeature && (
                   <Link
-                    to={help.suggestedFeature.route}
+                    to={help.suggestedFeature.route || '/journey'}
                     className="mt-3 inline-block text-[11px] font-bold text-[#189D91] hover:underline"
                   >
                     Open {help.suggestedFeature.label} →

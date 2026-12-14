@@ -62,7 +62,7 @@ const ReturnInspectionModal = ({ isOpen, onClose, returnItem, onConfirm, isSubmi
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100 font-sans"
+          className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-slate-100 font-sans"
         >
           {/* Header */}
           <div className="px-6 py-5 bg-gradient-to-r from-slate-50 to-teal-50/40 border-b border-slate-100 flex items-center justify-between">
@@ -88,7 +88,7 @@ const ReturnInspectionModal = ({ isOpen, onClose, returnItem, onConfirm, isSubmi
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
             {/* Return Item Summary Card */}
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center gap-3.5">
               <img
@@ -101,7 +101,7 @@ const ReturnInspectionModal = ({ isOpen, onClose, returnItem, onConfirm, isSubmi
                   {returnItem.product?.name || 'Returned Product'}
                 </p>
                 <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                  <span>Order: #{orderId ? orderId.slice(-6).toUpperCase() : 'N/A'}</span>
+                  <span>Order: #{orderId ? orderId.slice(-8).toUpperCase() : 'N/A'}</span>
                   <span>•</span>
                   <span>Customer: {returnItem.user?.fullName || 'Customer'}</span>
                 </div>
@@ -111,6 +111,41 @@ const ReturnInspectionModal = ({ isOpen, onClose, returnItem, onConfirm, isSubmi
                 </div>
               </div>
             </div>
+
+            {/* Customer Return Description & Images */}
+            {(returnItem.description || (returnItem.images && returnItem.images.length > 0)) && (
+              <div className="p-3.5 bg-amber-50/60 border border-amber-200/70 rounded-2xl space-y-2.5">
+                <p className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
+                  Customer Return Details
+                </p>
+                {returnItem.description && (
+                  <p className="text-xs text-slate-700 leading-relaxed bg-white/80 p-2.5 rounded-xl border border-amber-100">
+                    {returnItem.description}
+                  </p>
+                )}
+                {returnItem.images?.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                      Customer Uploaded Photos ({returnItem.images.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {returnItem.images.map((imgUrl, idx) => (
+                        <a
+                          key={idx}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-16 h-16 rounded-xl overflow-hidden border border-amber-200 bg-white block hover:ring-2 hover:ring-[#189D91] transition-all"
+                          title="Click to view full photo"
+                        >
+                          <img src={imgUrl} alt={`Customer return ${idx + 1}`} className="w-full h-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Restock & Refund Notification */}
             <div className="p-3.5 bg-teal-50/60 border border-teal-200/60 rounded-2xl flex items-start gap-3">

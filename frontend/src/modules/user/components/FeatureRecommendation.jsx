@@ -42,7 +42,7 @@ const FeatureRecommendation = ({ features = [], title = 'Things you might find u
           return (
             <Link
               key={feature.id || feature.featureId}
-              to={feature.route}
+              to={feature.route || '/products'}
               className="group bg-white border border-gray-100 rounded-2xl p-4 hover:shadow-md hover:border-[#189D91]/30 transition-all flex items-start gap-3"
             >
               <span className="w-9 h-9 rounded-xl bg-[#189D91]/10 text-[#189D91] flex items-center justify-center shrink-0">

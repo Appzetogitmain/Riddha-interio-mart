@@ -186,7 +186,7 @@ const OrderListPage = ({ specificStatus }) => {
     try {
       const XLSX = await import('xlsx');
       const dataToExport = filteredOrders.map(order => ({
-        'Order ID': order.orderId || (order._id ? `ORD-${order._id.slice(-6).toUpperCase()}` : 'ORD-NEW'),
+        'Order ID': order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW'),
         'Customer Name': order.user?.fullName || 'Guest User',
         'Seller': order.sellerType === 'Admin' ? 'Riddha Mart' : (order.seller?.shopName || order.seller?.fullName || "Mart Direct"),
         'Total Price (₹)': order.totalPrice || 0,
@@ -456,7 +456,7 @@ const OrderListPage = ({ specificStatus }) => {
                 ) : paginatedOrders.length > 0 ? (
                   paginatedOrders.map((order) => {
                     const StatusIcon = statusIcons[order.status] || LuClipboardList;
-                    const orderDisplayId = order.orderId || (order._id ? `ORD-${order._id.slice(-6).toUpperCase()}` : 'ORD-NEW');
+                    const orderDisplayId = order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW');
                     
                     return (
                       <tr
@@ -606,7 +606,7 @@ const OrderListPage = ({ specificStatus }) => {
                   </div>
                   <div>
                     <p className="text-[10px] font-black text-red-800 uppercase tracking-widest">Selected Order</p>
-                    <p className="text-lg font-bold text-deep-espresso">{selectedOrder.orderId || `ORD-${selectedOrder._id?.slice(-6).toUpperCase()}`}</p>
+                    <p className="text-lg font-bold text-deep-espresso">{selectedOrder.orderId || `#${selectedOrder._id?.slice(-8).toUpperCase()}`}</p>
                   </div>
                 </div>
               )}

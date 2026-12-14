@@ -213,6 +213,7 @@ export const UserProvider = ({ children }) => {
       console.error('[UserContext] Failed to call API logout:', err.message);
     } finally {
       localStorage.removeItem('riddha_user');
+      sessionStorage.removeItem('riddha_signup_draft_user');
       setUser(null);
       setIsLoggedIn(false);
       setAddress(null);

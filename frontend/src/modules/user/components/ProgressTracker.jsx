@@ -35,7 +35,7 @@ const ProgressTracker = ({ status, compact = false }) => {
         {steps.map((step) => (
           <li key={step.featureId} className={compact ? 'shrink-0' : ''}>
             <Link
-              to={step.route}
+              to={step.route || '/journey'}
               className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
                 step.completed
                   ? 'bg-[#189D91]/5 border-[#189D91]/20'

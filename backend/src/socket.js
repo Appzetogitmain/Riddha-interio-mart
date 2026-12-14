@@ -39,10 +39,10 @@ function initSocket(httpServer) {
       const cookies = parseCookies(socket.handshake.headers?.cookie);
       
       let token =
-        cookies.access_token ||
         socket.handshake.auth?.token ||
         bearerToken ||
-        socket.handshake.query?.token;
+        socket.handshake.query?.token ||
+        cookies.access_token;
 
       // Handle case where token itself might have "Bearer " prefix from frontend
       if (token && token.startsWith('Bearer ')) {
@@ -232,6 +232,27 @@ async function notifySellerNewOrder(sellerId, payload) {
   });
 }
 
+async function notifySellerReturnRequest(sellerId, payload) {
+  if (!io || !sellerId) return;
+  const notif = await persistNotification({
+    recipient: sellerId,
+    recipientModel: 'Seller',
+    title: 'New Return Request',
+    message: payload.message || 'A customer requested a return.',
+    type: 'order_update',
+    metadata: payload,
+    actionUrl: '/seller/returns'
+  });
+  io.to(`seller:${sellerId}`).emit('return:new', payload);
+  if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
+
+  await maybePushToUser('seller', sellerId, 'Seller', {
+    title: 'New Return Request',
+    body: payload.message || 'A customer requested a return.',
+    data: { type: 'order_update', returnId: String(payload.returnId || ''), orderId: String(payload.orderId || ''), actionUrl: '/seller/returns' }
+  });
+}
+
 async function notifyAdminNewOrder(adminId, payload) {
   if (!io) return;
   if (adminId) {
@@ -365,7 +386,6 @@ async function getDeliveryFeeRate() {
 }
 
 async function notifyDeliveryAssignment(deliveryBoyId, payload) {
-  if (!io) return;
   const actionUrl = '/delivery/orders';
   const expectedEarning = payload.expectedEarning ?? payload.deliveryFee ?? await getDeliveryFeeRate();
   const enrichedPayload = { ...payload, expectedEarning, deliveryFee: expectedEarning };
@@ -378,8 +398,10 @@ async function notifyDeliveryAssignment(deliveryBoyId, payload) {
     metadata: enrichedPayload,
     actionUrl
   });
-  io.to(`delivery:${deliveryBoyId}`).emit('delivery:assigned', enrichedPayload);
-  if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
+  if (io) {
+    io.to(`delivery:${deliveryBoyId}`).emit('delivery:assigned', enrichedPayload);
+    if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
+  }
 
   await maybePushToUser('delivery', deliveryBoyId, 'Delivery', {
     title: 'New Delivery Assignment',
@@ -558,22 +580,78 @@ async function notifyAdminNewSeller(payload) {
 }
 
 async function notifyDeliveryApproval(deliveryBoyId, payload) {
-  if (!io) return;
+  const status = payload.status || 'Approved';
+  const title =
+    status === 'Approved'
+      ? 'Account Approved'
+      : status === 'Rejected'
+      ? 'Account Rejected'
+      : status === 'Suspended'
+      ? 'Account Suspended'
+      : 'Account Status Updated';
+  const message = payload.message || 'Your delivery account status has been updated.';
+
   const notif = await persistNotification({
     recipient: deliveryBoyId,
     recipientModel: 'Delivery',
-    title: 'Account Approved',
-    message: payload.message || 'Your delivery account has been approved.',
+    title,
+    message,
     type: 'admin_alert',
-    metadata: payload
+    metadata: payload,
+    actionUrl: '/delivery/dashboard'
   });
-  io.to(`delivery:${deliveryBoyId}`).emit('delivery:approval_update', payload);
-  if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
+
+  if (io) {
+    io.to(`delivery:${deliveryBoyId}`).emit('delivery:approval_update', payload);
+    if (notif) io.to(`delivery:${deliveryBoyId}`).emit('notification:new', notif);
+  }
 
   await maybePushToUser('delivery', deliveryBoyId, 'Delivery', {
-    title: 'Account Approved',
-    body: payload.message || 'Your delivery account has been approved.',
-    data: { type: 'admin_alert' }
+    title,
+    body: message,
+    data: {
+      type: 'delivery_approval',
+      status: String(status),
+      actionUrl: '/delivery/dashboard'
+    }
+  });
+}
+
+async function notifySellerApproval(sellerId, payload) {
+  const status = String(payload.status || 'approved').toLowerCase();
+  const title =
+    status === 'approved'
+      ? 'Seller Account Approved'
+      : status === 'rejected'
+      ? 'Seller Application Rejected'
+      : status === 'suspended'
+      ? 'Seller Account Suspended'
+      : 'Seller Account Updated';
+  const message = payload.message || 'Your seller account status has been updated.';
+
+  const notif = await persistNotification({
+    recipient: sellerId,
+    recipientModel: 'Seller',
+    title,
+    message,
+    type: 'seller_approval',
+    metadata: payload,
+    actionUrl: '/seller/dashboard'
+  });
+
+  if (io) {
+    io.to(`seller:${sellerId}`).emit('seller:approval_update', payload);
+    if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);
+  }
+
+  await maybePushToUser('seller', sellerId, 'Seller', {
+    title,
+    body: message,
+    data: {
+      type: 'seller_approval',
+      status: String(status),
+      actionUrl: '/seller/dashboard'
+    }
   });
 }
 
@@ -862,6 +940,7 @@ module.exports = {
   getIO,
   isUserOnline,
   notifySellerNewOrder,
+  notifySellerReturnRequest,
   notifyAdminNewOrder,
   notifyAdminNewProduct,
   notifySellerProductApproval,
@@ -876,6 +955,7 @@ module.exports = {
   notifyAdminNewDelivery,
   notifyAdminNewSeller,
   notifyDeliveryApproval,
+  notifySellerApproval,
   notifyUserOrderStatus,
   notifyLowStock,
   notifyAdminNewBatch,

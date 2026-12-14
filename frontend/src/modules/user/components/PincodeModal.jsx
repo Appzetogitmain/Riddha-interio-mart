@@ -1,9 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { FiMapPin, FiTruck, FiChevronRight } from 'react-icons/fi';
+import { FiMapPin, FiTruck, FiChevronRight, FiX } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const SERVING_CITIES = [
+  { name: 'Bengaluru', pincode: '560001' },
+  { name: 'Chennai', pincode: '600001' },
+  { name: 'Hyderabad', pincode: '500001' },
+  { name: 'Mysore', pincode: '570001' },
+  { name: 'Warangal', pincode: '506001' },
+];
+
 const PincodeModal = ({ onComplete }) => {
-  const [pincode, setPincode] = useState('');
+  const [pincode, setPincode] = useState(() => {
+    const saved = localStorage.getItem('userPincode');
+    return saved && saved !== 'default' ? saved : '';
+  });
   const [error, setError] = useState('');
   const [isServiceable, setIsServiceable] = useState(null);
 
@@ -40,6 +51,22 @@ const PincodeModal = ({ onComplete }) => {
     onComplete();
   };
 
+  const handleClose = () => {
+    if (!localStorage.getItem('userPincode')) {
+      localStorage.setItem('userPincode', 'default');
+      window.dispatchEvent(new Event('pincodeUpdated'));
+    }
+    onComplete();
+  };
+
+  const handleSelectCity = (cityPincode) => {
+    setPincode(cityPincode);
+    setError('');
+    setIsServiceable(true);
+    localStorage.setItem('userPincode', cityPincode);
+    window.dispatchEvent(new Event('pincodeUpdated'));
+  };
+
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -52,6 +79,14 @@ const PincodeModal = ({ onComplete }) => {
         animate={{ scale: 1, y: 0 }}
         className="bg-white rounded-[28px] w-full max-w-[360px] overflow-hidden shadow-2xl relative"
       >
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Close location modal"
+          className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-gray-500 hover:text-gray-800 flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+        >
+          <FiX size={16} />
+        </button>
         {/* Header Section with Illustration */}
         <div className="bg-gradient-to-br from-[#F0F9F8] to-[#E2F2F1] p-5 flex flex-col items-center text-center relative overflow-hidden">
             <div className="absolute top-2 right-2 w-20 h-20 bg-[#189D91]/5 rounded-full blur-3xl"></div>
@@ -91,16 +126,28 @@ const PincodeModal = ({ onComplete }) => {
                     Now serving in
                     <span className="h-[1px] w-6 bg-gray-100"></span>
                 </p>
-                <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[11px] text-gray-600 font-bold tracking-tight">
-                    <span>Bengaluru</span>
-                    <span className="text-gray-200">|</span>
-                    <span>Chennai</span>
-                    <span className="text-gray-200">|</span>
-                    <span>Hyderabad</span>
-                    <span className="text-gray-200">|</span>
-                    <span>Mysore</span>
-                    <span className="text-gray-200">|</span>
-                    <span>Warangal</span>
+                <div className="flex flex-wrap justify-center items-center gap-x-2 gap-y-1.5 text-[11px] text-gray-600 font-bold tracking-tight">
+                    {SERVING_CITIES.map((city, idx) => {
+                        const isSelected = pincode === city.pincode;
+                        return (
+                            <React.Fragment key={city.name}>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectCity(city.pincode)}
+                                    className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-[#189D91] text-white'
+                                            : 'hover:bg-[#189D91]/10 hover:text-[#189D91]'
+                                    }`}
+                                >
+                                    {city.name}
+                                </button>
+                                {idx < SERVING_CITIES.length - 1 && (
+                                    <span className="text-gray-200 select-none">|</span>
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
                 </div>
             </div>
 

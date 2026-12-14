@@ -32,19 +32,20 @@ const ProofUploadModal = ({ isOpen, onClose, onSubmit, isPickup }) => {
   };
 
   const handleVideoUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     toast.loading('Uploading video...', { id: 'vid_upload' });
     const formData = new FormData();
     try {
-      formData.append('image', file); 
+      formData.append('image', file);
       const res = await api.post('/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       if (res.data.success) {
         setVideo(res.data.url);
         toast.success('Video uploaded', { id: 'vid_upload' });
       }
     } catch (err) {
-      toast.error('Failed to upload video', { id: 'vid_upload' });
+      toast.error(err?.response?.data?.error || 'Failed to upload video', { id: 'vid_upload' });
     }
   };
 
@@ -98,10 +99,15 @@ const ProofUploadModal = ({ isOpen, onClose, onSubmit, isPickup }) => {
                     <button type="button" onClick={() => setVideo(null)} className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full"><FiX size={14}/></button>
                   </div>
                 ) : (
-                  <label className="w-full h-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center cursor-pointer">
+                  <label className="w-full h-32 rounded-lg border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors">
                     <FiVideo size={24} className="mb-2" />
                     <span className="text-sm">Click to upload video</span>
-                    <input type="file" accept="video/*" className="hidden" onChange={handleVideoUpload} />
+                    <input
+                      type="file"
+                      accept="video/*,video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.mov,.webm,.mkv,.avi,.3gp"
+                      className="sr-only"
+                      onChange={handleVideoUpload}
+                    />
                   </label>
                 )}
               </div>

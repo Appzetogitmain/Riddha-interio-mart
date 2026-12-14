@@ -90,6 +90,9 @@ class ReferralService {
       signupIdempotencyKey,
       expirationDate
     );
+
+    referral.signupRewarded = true;
+    await referral.save({ validateBeforeSave: false });
   }
 
   /**

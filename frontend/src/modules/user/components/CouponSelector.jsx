@@ -52,7 +52,7 @@ const CouponSelector = ({ cartItems, onCouponApplied, appliedCoupon, onCouponRem
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-6">
+    <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-6 overflow-hidden">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-[#189D91]/10 flex items-center justify-center text-[#189D91]">
           <FiGift className="text-xl" />
@@ -88,11 +88,11 @@ const CouponSelector = ({ cartItems, onCouponApplied, appliedCoupon, onCouponRem
         </motion.div>
       ) : (
         <div className="space-y-4">
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3 min-w-0 w-full">
             <input
               type="text"
               placeholder="ENTER COUPON CODE"
-              className="flex-1 px-5 py-4 rounded-xl border border-gray-200 bg-white focus:border-[#189D91]/30 focus:outline-none font-bold uppercase tracking-widest text-xs transition-all placeholder:text-gray-400 placeholder:normal-case"
+              className="flex-1 min-w-0 w-full px-3.5 sm:px-5 py-3 sm:py-4 rounded-xl border border-gray-200 bg-white focus:border-[#189D91]/30 focus:outline-none font-bold uppercase tracking-wider sm:tracking-widest text-xs transition-all placeholder:text-gray-400 placeholder:normal-case"
               value={couponCode}
               onChange={(e) => {
                 setCouponCode(e.target.value);
@@ -102,9 +102,10 @@ const CouponSelector = ({ cartItems, onCouponApplied, appliedCoupon, onCouponRem
               disabled={loading}
             />
             <button
+              type="button"
               onClick={() => handleApplyCoupon()}
               disabled={loading || !couponCode.trim()}
-              className={`px-8 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
+              className={`px-4 sm:px-8 py-3 sm:py-0 shrink-0 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
                 loading || !couponCode.trim()
                   ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                   : 'bg-[#189D91] hover:bg-black text-white shadow-lg shadow-[#189D91]/15 active:scale-[0.98]'

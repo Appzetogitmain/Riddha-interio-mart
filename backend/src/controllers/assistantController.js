@@ -8,7 +8,7 @@ const mongoose = require('mongoose');
 // @access  Public (Guest & Authenticated Users)
 exports.startOrContinueChat = async (req, res, next) => {
   try {
-    const { message, conversationId, guestSessionId, roleContext = 'user' } = req.body;
+    const { message, conversationId, guestSessionId, roleContext = 'user', preferredLanguage = 'en' } = req.body;
 
     if (!message || message.trim().length === 0) {
       return res.status(400).json({ success: false, error: 'Message content is required.' });
@@ -18,8 +18,12 @@ exports.startOrContinueChat = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'Message content is too long. Limit is 1000 characters.' });
     }
 
-    const userId = req.user ? req.user.id : null;
+    const rawUserId = req.user ? req.user.id : null;
     const userRole = req.user ? (req.user.role || req.user.type || 'user') : 'guest';
+
+    // Strict role isolation: never let a seller/admin/delivery cookie act as a customer userId in user mode
+    const isCustomerSession = userRole === 'user' || userRole === 'customer';
+    const userId = (roleContext === 'user' && !isCustomerSession) ? null : rawUserId;
 
     // Verify security boundaries for roleContext
     if (roleContext === 'seller' && userRole !== 'seller') {
@@ -75,7 +79,7 @@ exports.startOrContinueChat = async (req, res, next) => {
     }
 
     // 4. Run Assistant Service OpenAI Loop with roleContext and user profile
-    const response = await assistantService.getAiResponse(conversation, message, userId, roleContext, req.user);
+    const response = await assistantService.getAiResponse(conversation, message, userId, roleContext, req.user, preferredLanguage);
 
     return res.status(200).json({
       success: true,
@@ -112,7 +116,10 @@ exports.getConversations = async (req, res, next) => {
 
     // Clean outputs: return id, status, and last message snippet
     const result = conversations.map(c => {
-      const lastMessage = c.messages.length > 0 ? c.messages[c.messages.length - 1] : null;
+      const visibleMessages = (c.messages || []).filter(
+        (m) => m && m.role !== 'system' && !/^(Tool Request:|Tool Output:|SYSTEM INSTRUCTION:)/i.test(String(m.content || '').trim())
+      );
+      const lastMessage = visibleMessages.length > 0 ? visibleMessages[visibleMessages.length - 1] : null;
       return {
         conversationId: c._id,
         status: c.status,
@@ -185,7 +192,12 @@ exports.getConversationById = async (req, res, next) => {
       return res.status(403).json({ success: false, error: 'Unauthorized to view this thread.' });
     }
 
-    return res.status(200).json({ success: true, conversation });
+    const cleanConversation = conversation.toObject ? conversation.toObject() : { ...conversation };
+    cleanConversation.messages = (cleanConversation.messages || []).filter(
+      (m) => m && m.role !== 'system' && !/^(Tool Request:|Tool Output:|SYSTEM INSTRUCTION:)/i.test(String(m.content || '').trim())
+    );
+
+    return res.status(200).json({ success: true, conversation: cleanConversation });
 
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Failed to retrieve conversation details.' });

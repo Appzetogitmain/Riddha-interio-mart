@@ -220,6 +220,8 @@ const DeliveryLayout = () => {
 
     let unsubscribeFcm = () => {};
     onForegroundMessage(() => {
+      if (isSoundEnabled()) playNotificationSound();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       fetchNotifications();
       checkPendingAssignments();
     }).then((unsub) => {
@@ -235,8 +237,15 @@ const DeliveryLayout = () => {
     window.addEventListener('focus', onVisibilityOrFocus);
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
 
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        checkPendingAssignments();
+      }
+    }, 15000);
+
     return () => {
       unsubscribeFcm();
+      clearInterval(pollInterval);
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
@@ -251,7 +260,15 @@ const DeliveryLayout = () => {
     const onAssigned = (payload) => {
       if (isSoundEnabled()) playNotificationSound();
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      setAssignmentRequest(payload);
+      setAssignmentRequest({
+        ...payload,
+        expectedEarning: payload?.expectedEarning ?? payload?.deliveryFee ?? 50,
+        customerName: payload?.shippingAddress?.fullName || payload?.customerName || 'Customer',
+        shippingAddress: payload?.shippingAddress || {
+          fullAddress: payload?.deliveryAddress || '',
+          city: '',
+        },
+      });
     };
 
     const onDispatchOffer = (payload) => {
@@ -347,13 +364,15 @@ const DeliveryLayout = () => {
       }
       setAssignmentRequest(null);
       if (data?.success) {
-        window.dispatchEvent(new Event('delivery:assigned'));
         if (responseStatus === 'Accepted') {
           toast.success('Order accepted! Added to My Deliveries.');
           navigate('/delivery/orders');
         } else {
           toast('Order request declined.');
         }
+        setTimeout(() => {
+          window.dispatchEvent(new Event('delivery:assigned'));
+        }, 50);
       }
     } catch (err) {
       console.error('Response failed:', err);
@@ -369,10 +388,15 @@ const DeliveryLayout = () => {
       const { data } = await api.put('/delivery/status', { status: newStatus });
       if (data.success) {
         setDeliveryUser(prev => {
-          const updated = { ...prev, status: data.data.status };
+          const updated = {
+            ...prev,
+            status: data.data.status,
+            lastOnlineTime: data.data.lastOnlineTime ?? prev?.lastOnlineTime
+          };
           localStorage.setItem('riddha_delivery', JSON.stringify(updated));
           return updated;
         });
+        window.dispatchEvent(new Event('deliveryStatusUpdated'));
         if (newStatus === 'Available') {
           toast.success('You are now Online — orders will be assigned to you', { icon: '🟢' });
         } else {
@@ -463,16 +487,29 @@ const DeliveryLayout = () => {
                  </div>
 
                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
-                    <p className="text-xs font-semibold text-[#189D91] mb-3 border-b border-slate-200 pb-2">Pickup Location</p>
+                    <p className="text-xs font-semibold text-[#189D91] mb-3 border-b border-slate-200 pb-2">Delivery Address</p>
                     <div className="flex items-start gap-4">
-                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500">
+                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
                           <LuNavigation size={20} />
                        </div>
-                       <div>
-                          <p className="text-sm font-bold text-slate-900">{assignmentRequest.customerName}</p>
-                          <p className="text-sm text-slate-500 mt-1">
-                            {assignmentRequest.shippingAddress?.fullAddress}, {assignmentRequest.shippingAddress?.city}
+                       <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900">
+                            {assignmentRequest.shippingAddress?.fullName || assignmentRequest.customerName || 'Customer'}
                           </p>
+                          <p className="text-sm text-slate-600 mt-1 break-words">
+                            {[
+                              assignmentRequest.shippingAddress?.fullAddress,
+                              assignmentRequest.shippingAddress?.landmark,
+                              assignmentRequest.shippingAddress?.city,
+                              assignmentRequest.shippingAddress?.state,
+                              assignmentRequest.shippingAddress?.pincode
+                            ].filter(Boolean).join(', ') || assignmentRequest.deliveryAddress || 'Address not provided'}
+                          </p>
+                          {(assignmentRequest.shippingAddress?.mobileNumber || assignmentRequest.shippingAddress?.phone) && (
+                            <p className="text-xs font-semibold text-slate-500 mt-1">
+                              +91 {assignmentRequest.shippingAddress?.mobileNumber || assignmentRequest.shippingAddress?.phone}
+                            </p>
+                          )}
                        </div>
                     </div>
                  </div>

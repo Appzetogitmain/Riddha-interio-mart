@@ -60,8 +60,8 @@ const SearchBar = ({ className = '', variant = 'standard' }) => {
               <input
                 type="text"
                 readOnly
-                placeholder="Search products, brands, materials, contractors..."
-                className="w-full pl-3 md:pl-5 pr-24 py-2 bg-transparent focus:outline-none text-gray-700 text-[12px] md:text-sm font-medium cursor-pointer placeholder:text-gray-400/80"
+                placeholder="Search products, brands..."
+                className="w-full pl-2 md:pl-5 pr-20 md:pr-24 py-2 bg-transparent focus:outline-none text-gray-700 text-[12px] md:text-sm font-medium cursor-pointer placeholder:text-gray-400/80"
               />
               <div className="absolute inset-y-0 right-3 flex items-center gap-2.5">
                 <button

@@ -67,6 +67,17 @@ const AddProduct = () => {
     queryParams.get("mode") === "new" || id ? "new" : null
   );
   const [videoFile, setVideoFile] = useState(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
+
+  useEffect(() => {
+    if (!videoFile) {
+      setVideoPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(videoFile);
+    setVideoPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [videoFile]);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
@@ -651,6 +662,15 @@ const AddProduct = () => {
       return;
     }
 
+    const invalidVariant = (formData.variants || []).find(
+      (v) => v.discountPrice !== '' && v.discountPrice !== undefined && v.discountPrice !== null && Number(v.discountPrice) > Number(v.price || 0)
+    );
+    if (invalidVariant) {
+      setError('Variant discount price must be less than or equal to its MRP.');
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       if (formData.images.length === 0) {
         throw new Error("Please upload at least one product image");
@@ -796,7 +816,7 @@ const AddProduct = () => {
 
   return (
     <PageWrapper>
-      <div className="w-full space-y-10 pb-20">
+      <div className="w-full max-w-full overflow-x-hidden space-y-10 pb-20">
         <AnimatePresence mode="wait">
           {!selection ? (
             <motion.div
@@ -870,9 +890,9 @@ const AddProduct = () => {
           ) : (
             <motion.div
               key="form-view"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="space-y-8"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-8 w-full max-w-full overflow-x-hidden"
             >
               {/* Form Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 px-4 md:px-0">
@@ -923,12 +943,12 @@ const AddProduct = () => {
 
               <form
                 onSubmit={handleSubmit}
-                className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
+                className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start w-full max-w-full"
               >
                 {/* Left column: Media (with AI photo studio) + AI content optimizer */}
                 <div className="xl:col-span-4 min-w-0 space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-2 custom-scrollbar">
                   {/* Media Manager */}
-                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm space-y-8">
+                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-5 sm:p-8 shadow-sm space-y-8">
                     <div className="flex items-center justify-between pb-4 border-b border-slate-50">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-seller-light/40 rounded-xl flex items-center justify-center text-seller-primary">
@@ -1106,31 +1126,46 @@ const AddProduct = () => {
                           className="w-full px-5 py-4 rounded-2xl bg-slate-50 border-none text-xs font-bold text-slate-900 focus:ring-2 focus:ring-seller-primary/10 transition-all"
                         />
                         {videoFile && (
-                          <div className="flex items-center justify-between p-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-bold uppercase tracking-widest px-4">
-                            <span className="truncate max-w-[130px]">
-                              {videoFile.name}
-                            </span>
-                            <span className="text-[8px] text-emerald-500 font-bold shrink-0 mx-2">
-                              {(videoFile.size / 1024 / 1024).toFixed(1)} MB
-                            </span>
-                            <X
-                              size={14}
-                              className="cursor-pointer shrink-0"
-                              onClick={() => setVideoFile(null)}
-                            />
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between p-3 bg-emerald-50 text-emerald-700 rounded-xl text-[10px] font-bold uppercase tracking-widest px-4">
+                              <span className="truncate max-w-[150px]">
+                                {videoFile.name}
+                              </span>
+                              <span className="text-[9px] text-emerald-600 font-bold shrink-0 mx-2">
+                                {(videoFile.size / 1024 / 1024).toFixed(1)} MB
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Remove video"
+                                onClick={() => setVideoFile(null)}
+                                className="p-1 hover:bg-emerald-100 rounded-md transition-colors shrink-0"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                            {videoPreviewUrl && (
+                              <video
+                                src={videoPreviewUrl}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                className="w-full rounded-xl max-h-52 bg-black border border-slate-200"
+                              />
+                            )}
                           </div>
                         )}
                         <input
                           type="file"
                           id="video-upload"
                           hidden
-                          accept="video/mp4,video/webm,video/quicktime"
+                          accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
                           onChange={(e) => {
-                            const file = e.target.files[0];
+                            const file = e.target.files?.[0];
                             if (!file) return;
                             const MAX_VIDEO = 100 * 1024 * 1024; // 100 MB
-                            const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime"];
-                            if (!ALLOWED_VIDEO.includes(file.type)) {
+                            const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
+                            const hasValidExt = /\.(mp4|webm|mov|m4v)$/i.test(file.name || "");
+                            if (!ALLOWED_VIDEO.includes(file.type) && !hasValidExt) {
                               setError("Video must be MP4, WEBM, or MOV format");
                               e.target.value = "";
                               return;
@@ -1142,6 +1177,7 @@ const AddProduct = () => {
                             }
                             setError("");
                             setVideoFile(file);
+                            e.target.value = "";
                           }}
                         />
 
@@ -1157,52 +1193,6 @@ const AddProduct = () => {
                           </div>
                         </div>
                       </div>
-
-                      {error && (
-                        <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3 text-red-600">
-                          <X className="shrink-0 mt-0.5" size={16} />
-                          <p className="text-[10px] font-bold uppercase leading-relaxed">
-                            {error}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Preview button */}
-                      <button
-                        type="button"
-                        onClick={() => { setPreviewImgIdx(0); setShowPreview(true); }}
-                        className="w-full py-4 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 border-2 border-seller-primary/20 text-seller-primary hover:bg-seller-primary/5 transition-all active:scale-95"
-                      >
-                        <Eye size={16} />
-                        Preview Listing
-                      </button>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting || success}
-                        className={`w-full py-5 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl transition-all active:scale-95 ${success
-                            ? "bg-emerald-500 text-white"
-                            : "bg-seller-primary text-white hover:bg-seller-dark shadow-seller-primary/20"
-                          }`}
-                      >
-                        {isSubmitting ? (
-                          <Clock size={18} className="animate-spin" />
-                        ) : success ? (
-                          <Check size={18} />
-                        ) : (
-                          <Plus size={18} />
-                        )}
-                        {success
-                          ? "Listing Success"
-                          : isSubmitting
-                            ? "Syncing..."
-                            : "Finalize Listing"}
-                      </button>
-
-                      <p className="text-[9px] font-bold text-center text-slate-400 uppercase tracking-widest leading-relaxed">
-                        Syncing this product will make it visible to customers
-                        globally upon validation.
-                      </p>
                     </div>
                   </div>
 
@@ -1295,7 +1285,7 @@ const AddProduct = () => {
                 {/* Main Form Fields */}
                 <div className="xl:col-span-8 min-w-0 space-y-10 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pr-2 custom-scrollbar">
                   {/* Core Details */}
-                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-10 shadow-sm space-y-10">
+                  <div className="bg-white rounded-[2.5rem] border border-slate-200 p-5 sm:p-8 lg:p-10 shadow-sm space-y-10">
                     <div className="flex items-center gap-4 border-b border-slate-50 pb-6">
                       <div className="w-12 h-12 bg-seller-light/40 rounded-2xl flex items-center justify-center text-seller-primary">
                         <Box size={24} />
@@ -1908,6 +1898,56 @@ const AddProduct = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* End-of-form Actions */}
+                <div className="xl:col-span-12 bg-white rounded-[2rem] border border-slate-200 p-5 sm:p-8 shadow-sm space-y-4">
+                  {error && (
+                    <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3 text-red-600">
+                      <X className="shrink-0 mt-0.5" size={16} />
+                      <p className="text-[10px] font-bold uppercase leading-relaxed">
+                        {error}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                      type="button"
+                      onClick={() => { setPreviewImgIdx(0); setShowPreview(true); }}
+                      className="sm:flex-1 py-4 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 border-2 border-seller-primary/20 text-seller-primary hover:bg-seller-primary/5 transition-all active:scale-95"
+                    >
+                      <Eye size={16} />
+                      Preview Listing
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || success}
+                      className={`sm:flex-[2] py-4 sm:py-5 rounded-[2rem] font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl transition-all active:scale-95 ${success
+                          ? "bg-emerald-500 text-white"
+                          : "bg-seller-primary text-white hover:bg-seller-dark shadow-seller-primary/20"
+                        }`}
+                    >
+                      {isSubmitting ? (
+                        <Clock size={18} className="animate-spin" />
+                      ) : success ? (
+                        <Check size={18} />
+                      ) : (
+                        <Plus size={18} />
+                      )}
+                      {success
+                        ? "Listing Success"
+                        : isSubmitting
+                          ? "Syncing..."
+                          : "Finalize Listing"}
+                    </button>
+                  </div>
+
+                  <p className="text-[9px] font-bold text-center text-slate-400 uppercase tracking-widest leading-relaxed">
+                    Syncing this product will make it visible to customers
+                    globally upon validation.
+                  </p>
                 </div>
               </form>
             </motion.div>

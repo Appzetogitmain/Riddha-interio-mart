@@ -237,6 +237,7 @@ const MyProducts = () => {
                     <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Product Info</th>
                     <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Category</th>
                     <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Price</th>
+                    <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Stock</th>
                     <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
                     <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                   </tr>
@@ -267,6 +268,21 @@ const MyProducts = () => {
                       </td>
                       <td className="px-8 py-5">
                         <span className="text-sm font-bold text-slate-900">₹{(product.sellerPrice || product.price).toLocaleString()}</span>
+                      </td>
+                      <td className="px-8 py-5">
+                        {(() => {
+                          const qty = Number(product.stock ?? 0);
+                          const badgeCls = qty <= 0
+                            ? 'bg-red-50 text-red-600 border-red-200'
+                            : qty <= 5
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                          return (
+                            <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeCls}`}>
+                              {qty} in stock
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="px-8 py-5">
                         <StatusBadge product={product} />
@@ -377,6 +393,9 @@ const MyProducts = () => {
                     <div className="space-y-0.5">
                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Store Price</p>
                        <p className="text-lg font-bold text-slate-900">₹{(product.sellerPrice || product.price).toLocaleString()}</p>
+                       <p className={`text-[11px] font-bold ${Number(product.stock ?? 0) <= 0 ? 'text-red-600' : Number(product.stock ?? 0) <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                         Stock: {Number(product.stock ?? 0)}
+                       </p>
                     </div>
                     <div className="flex gap-2">
                        <button 

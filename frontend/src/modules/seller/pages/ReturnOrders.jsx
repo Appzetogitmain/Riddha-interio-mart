@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FiRefreshCcw, FiCheck, FiX, FiImage, FiAlertCircle } from 'react-icons/fi';
+import { FiRefreshCcw, FiCheck, FiX, FiImage, FiAlertCircle, FiEye } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../shared/utils/api';
 import TableSkeleton from '../../../shared/components/skeletons/TableSkeleton';
@@ -14,6 +14,7 @@ const ReturnOrders = () => {
   const [processingId, setProcessingId] = useState(null);
   const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
   const [selectedReturn, setSelectedReturn] = useState(null);
+  const [viewReturn, setViewReturn] = useState(null);
 
   const fetchReturns = async () => {
     try {
@@ -119,7 +120,7 @@ const ReturnOrders = () => {
                           />
                           <div className="min-w-0">
                             <p className="font-bold text-gray-900 max-w-[220px] truncate">{ret.product?.name || 'Product'}</p>
-                            <p className="text-[11px] text-gray-400 font-medium">Order: #{orderId ? orderId.slice(-6).toUpperCase() : 'N/A'}</p>
+                            <p className="text-[11px] text-gray-400 font-medium">Order: #{orderId ? orderId.slice(-8).toUpperCase() : 'N/A'}</p>
                             {ret.deliveryBoy && (
                               <p className="text-[10px] text-emerald-600 font-semibold mt-0.5 flex items-center gap-1">
                                 <span>🚚</span> {ret.deliveryBoy.fullName} ({ret.deliveryStatus || 'Assigned'})
@@ -157,47 +158,57 @@ const ReturnOrders = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        {ret.status === 'Pending' && (
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => handleUpdateStatus(ret._id, 'Approved')}
-                              disabled={processingId === ret._id}
-                              className="px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-bold text-xs transition-colors flex items-center gap-1"
-                              title="Approve Return"
-                            >
-                              <FiCheck size={14} /> Accept
-                            </button>
-                            <button
-                              onClick={() => handleUpdateStatus(ret._id, 'Rejected')}
-                              disabled={processingId === ret._id}
-                              className="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg font-bold text-xs transition-colors flex items-center gap-1"
-                              title="Reject Return"
-                            >
-                              <FiX size={14} /> Reject
-                            </button>
-                          </div>
-                        )}
-                        {ret.status === 'Approved' && ret.deliveryStatus !== 'Returned' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
-                            {['Accepted', 'Picked', 'Out for Return Delivery'].includes(ret.deliveryStatus)
-                              ? `In Transit (${ret.deliveryStatus})`
-                              : 'Awaiting Delivery Partner Pickup'}
-                          </span>
-                        )}
-                        {((ret.status === 'Approved' && ret.deliveryStatus === 'Returned') || ret.status === 'Received') && (
+                        <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => handleOpenReceiveModal(ret)}
-                            disabled={processingId === ret._id}
-                            className="px-4 py-2 bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 ml-auto"
+                            type="button"
+                            onClick={() => setViewReturn(ret)}
+                            className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            title="View Full Return Details"
                           >
-                            <FiCheck size={14} /> Mark Completed &amp; Restock
+                            <FiEye size={14} /> View
                           </button>
-                        )}
-                        {ret.status === 'Completed' && (
-                          <span className="text-xs font-bold text-emerald-600 inline-flex items-center gap-1">
-                            <FiCheck size={14} /> Completed &amp; Restocked
-                          </span>
-                        )}
+                          {ret.status === 'Pending' && (
+                            <>
+                              <button
+                                onClick={() => handleUpdateStatus(ret._id, 'Approved')}
+                                disabled={processingId === ret._id}
+                                className="px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-bold text-xs transition-colors flex items-center gap-1"
+                                title="Approve Return"
+                              >
+                                <FiCheck size={14} /> Accept
+                              </button>
+                              <button
+                                onClick={() => handleUpdateStatus(ret._id, 'Rejected')}
+                                disabled={processingId === ret._id}
+                                className="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg font-bold text-xs transition-colors flex items-center gap-1"
+                                title="Reject Return"
+                              >
+                                <FiX size={14} /> Reject
+                              </button>
+                            </>
+                          )}
+                          {ret.status === 'Approved' && ret.deliveryStatus !== 'Returned' && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+                              {['Accepted', 'Picked', 'Out for Return Delivery'].includes(ret.deliveryStatus)
+                                ? `In Transit (${ret.deliveryStatus})`
+                                : 'Awaiting Delivery Partner Pickup'}
+                            </span>
+                          )}
+                          {((ret.status === 'Approved' && ret.deliveryStatus === 'Returned') || ret.status === 'Received') && (
+                            <button
+                              onClick={() => handleOpenReceiveModal(ret)}
+                              disabled={processingId === ret._id}
+                              className="px-4 py-2 bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                            >
+                              <FiCheck size={14} /> Mark Completed &amp; Restock
+                            </button>
+                          )}
+                          {ret.status === 'Completed' && (
+                            <span className="text-xs font-bold text-emerald-600 inline-flex items-center gap-1">
+                              <FiCheck size={14} /> Completed &amp; Restocked
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                     );
@@ -220,6 +231,120 @@ const ReturnOrders = () => {
         onConfirm={handleConfirmReceived}
         isSubmitting={processingId === selectedReturn?._id}
       />
+
+      {viewReturn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-100 font-sans">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Return Request Details</h3>
+                <p className="text-xs text-slate-500">
+                  Order #{String(viewReturn.order?._id || viewReturn.order || '').slice(-8).toUpperCase() || 'N/A'} • Status: {viewReturn.status}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewReturn(null)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1 text-sm">
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <img
+                  src={viewReturn.product?.images?.[0] || 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200'}
+                  alt={viewReturn.product?.name || 'Product'}
+                  className="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-900 truncate">{viewReturn.product?.name || 'Product'}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Refund Amount: <span className="font-bold text-slate-800">₹{(viewReturn.refundAmount || 0).toLocaleString()}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Requested On: {new Date(viewReturn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border border-slate-200/70 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Customer</p>
+                  <p className="font-bold text-slate-900">{viewReturn.user?.fullName || 'Customer'}</p>
+                  <p className="text-xs text-slate-600">{viewReturn.user?.email || 'No email'}</p>
+                  <p className="text-xs text-slate-600">{viewReturn.user?.phone || viewReturn.order?.shippingAddress?.mobileNumber || 'No phone'}</p>
+                  {viewReturn.order?.shippingAddress?.fullAddress && (
+                    <p className="text-xs text-slate-500 pt-1">
+                      {viewReturn.order.shippingAddress.fullAddress}, {viewReturn.order.shippingAddress.city}
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-4 rounded-2xl border border-slate-200/70 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logistics &amp; Refund</p>
+                  <p className="text-xs text-slate-700"><span className="font-bold">Refund Status:</span> {viewReturn.refundStatus || 'Pending'}</p>
+                  <p className="text-xs text-slate-700"><span className="font-bold">Delivery Status:</span> {viewReturn.deliveryStatus || 'None'}</p>
+                  {viewReturn.deliveryBoy && (
+                    <p className="text-xs text-slate-700">
+                      <span className="font-bold">Partner:</span> {viewReturn.deliveryBoy.fullName} ({viewReturn.deliveryBoy.phone})
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-2.5">
+                <p className="text-xs font-bold text-rose-700">Reason: {viewReturn.reason}</p>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Description</p>
+                  <p className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-amber-100 leading-relaxed">
+                    {viewReturn.description || 'No additional description provided.'}
+                  </p>
+                </div>
+                {viewReturn.images?.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Customer Return Photos ({viewReturn.images.length})</p>
+                    <div className="flex flex-wrap gap-2.5">
+                      {viewReturn.images.map((imgUrl, idx) => (
+                        <a
+                          key={idx}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-20 h-20 rounded-xl overflow-hidden border border-amber-200 bg-white block hover:ring-2 hover:ring-[#189D91]"
+                        >
+                          <img src={imgUrl} alt={`Return ${idx + 1}`} className="w-full h-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {viewReturn.pickupProofImages?.length > 0 && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Delivery Pickup Proof Photos</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {viewReturn.pickupProofImages.map((imgUrl, idx) => (
+                      <a key={idx} href={imgUrl} target="_blank" rel="noopener noreferrer" className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white block">
+                        <img src={imgUrl} alt={`Pickup proof ${idx + 1}`} className="w-full h-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {viewReturn.sellerComment && (
+                <div className="p-4 rounded-2xl bg-teal-50/50 border border-teal-200/70 space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Seller Inspection Notes</p>
+                  <p className="text-xs text-slate-700">{viewReturn.sellerComment}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 };

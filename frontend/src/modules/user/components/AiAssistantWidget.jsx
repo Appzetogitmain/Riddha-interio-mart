@@ -239,6 +239,19 @@ const AiAssistantWidget = () => {
     location.pathname.startsWith('/admin') || new URLSearchParams(location.search).has('voices');
 
   const [isOpen, setIsOpen] = useState(false);
+
+  // Lock background page scroll whenever the Ask Tejas panel is open
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isOpen]);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [conversationId, setConversationId] = useState(null);
@@ -349,10 +362,16 @@ const AiAssistantWidget = () => {
 
     try {
       const currentRole = getRoleContext();
+      const selectedVoiceObj = browserVoices.find((v) => v.voiceURI === voiceChoice);
+      const isHindiSelected = Boolean(
+        (selectedVoiceObj && /^hi/i.test(selectedVoiceObj.lang || '')) ||
+        /hindi|hi-in/i.test(voiceChoice || '')
+      );
       const payload = {
         message: text,
         conversationId,
-        roleContext: currentRole
+        roleContext: currentRole,
+        preferredLanguage: isHindiSelected ? 'hi' : 'en'
       };
 
       const res = await api.post('/assistant/chat', payload);
@@ -473,13 +492,21 @@ const AiAssistantWidget = () => {
         }
         break;
 
-      case 'TRACK_ORDER':
+      case 'TRACK_ORDER': {
         setTempReaction({ type: 'excited', until: Date.now() + 1800 });
         setBaseExpression('happy');
         toast.success('Voice Command: Live GPS Tracking', { icon: '🚚' });
-        navigate(command.path || '/orders/track');
+        const trackFallback = location.pathname.startsWith('/seller')
+          ? '/seller/orders/track'
+          : location.pathname.startsWith('/admin')
+            ? '/admin/orders/tracking'
+            : location.pathname.startsWith('/delivery')
+              ? '/delivery/orders'
+              : '/orders/track';
+        navigate(location.pathname.startsWith('/seller') ? '/seller/orders/track' : (command.path || trackFallback));
         setIsOpen(false);
         break;
+      }
 
       case 'CREATE_RFQ':
         setTempReaction({ type: 'excited', until: Date.now() + 1800 });
@@ -707,19 +734,34 @@ const AiAssistantWidget = () => {
         }
         break;
 
-      case 'TRACK_ORDER':
-        if (action.payload?.orderId) {
-          setIsOpen(false);
-          navigate(`/track-order/${action.payload.orderId}`);
+      case 'TRACK_ORDER': {
+        setIsOpen(false);
+        const orderId = action.payload?.orderId;
+        if (location.pathname.startsWith('/seller')) {
+          navigate(orderId ? `/seller/orders/${orderId}` : '/seller/orders/track');
+        } else if (location.pathname.startsWith('/admin')) {
+          navigate(orderId ? `/admin/orders/view/${orderId}` : '/admin/orders/tracking');
+        } else if (location.pathname.startsWith('/delivery')) {
+          navigate('/delivery/orders');
+        } else if (orderId) {
+          navigate(`/track-order/${orderId}`);
         } else {
-          setIsOpen(false);
           navigate('/orders/track');
         }
         break;
+      }
 
       case 'VIEW_MY_ORDERS':
         setIsOpen(false);
-        navigate('/orders');
+        if (location.pathname.startsWith('/seller')) {
+          navigate('/seller/orders');
+        } else if (location.pathname.startsWith('/admin')) {
+          navigate('/admin/orders/all');
+        } else if (location.pathname.startsWith('/delivery')) {
+          navigate('/delivery/orders');
+        } else {
+          navigate('/orders');
+        }
         break;
 
       case 'CONTACT_SUPPORT':
@@ -779,15 +821,39 @@ const AiAssistantWidget = () => {
       // Admin Actions
       case 'VIEW_ADMIN_ORDERS':
         setIsOpen(false);
-        navigate('/admin/orders');
+        navigate('/admin/orders/all');
+        break;
+      case 'VIEW_ADMIN_PENDING_SELLERS':
+        setIsOpen(false);
+        navigate('/admin/sellers/pending');
         break;
       case 'VIEW_ADMIN_SELLERS':
         setIsOpen(false);
-        navigate('/admin/active-sellers');
+        navigate('/admin/sellers/active');
+        break;
+      case 'VIEW_ADMIN_DELIVERY':
+        setIsOpen(false);
+        navigate('/admin/delivery/pending');
+        break;
+      case 'VIEW_ADMIN_TRACKING':
+        setIsOpen(false);
+        navigate('/admin/orders/tracking');
+        break;
+      case 'VIEW_ADMIN_INVENTORY':
+        setIsOpen(false);
+        navigate('/admin/stock-management');
+        break;
+      case 'VIEW_ADMIN_RETURNS':
+        setIsOpen(false);
+        navigate('/admin/returns');
         break;
       case 'VIEW_ADMIN_HANDOVERS':
         setIsOpen(false);
-        navigate('/admin/dashboard');
+        navigate('/admin/support-tickets');
+        break;
+      case 'VIEW_TEJAS_HISTORY':
+        setIsOpen(false);
+        navigate('/admin/tejas-chats');
         break;
 
       default:
@@ -822,10 +888,12 @@ const AiAssistantWidget = () => {
 
     if (roleContext === 'admin') {
       return [
-        { type: 'PROMPT', label: 'Platform Performance', icon: FiShield, isPrompt: true, text: 'Give me platform sales and commission summary' },
-        { type: 'PROMPT', label: 'Pending Handovers', icon: FiAlertCircle, isPrompt: true, text: 'Show pending support handovers' },
+        { type: 'PROMPT', label: 'Platform Pulse', icon: FiZap, isPrompt: true, text: 'Give me today\'s platform pulse, revenue, orders and pending approvals' },
         { type: 'PROMPT', label: 'Pending Sellers', icon: FiCheckSquare, isPrompt: true, text: 'List sellers waiting for approval' },
-        { type: 'VIEW_ADMIN_ORDERS', label: 'All Orders', icon: FiShoppingBag }
+        { type: 'PROMPT', label: 'Pending Delivery', icon: FiTruck, isPrompt: true, text: 'Show delivery partners waiting for verification' },
+        { type: 'PROMPT', label: 'Recent Orders', icon: FiShoppingBag, isPrompt: true, text: 'Show recent platform orders and their status' },
+        { type: 'PROMPT', label: 'Low Stock & Returns', icon: FiAlertCircle, isPrompt: true, text: 'Check low stock products and pending return requests' },
+        { type: 'VIEW_ADMIN_TRACKING', label: 'Live Tracking', icon: FiCompass }
       ];
     }
 
@@ -889,7 +957,7 @@ const AiAssistantWidget = () => {
         subtitle: 'Platform Operations Executive',
         badge: 'ADMIN ASSISTANT',
         greeting: `Namaste ${user?.fullName || 'Admin'} ji! 👑`,
-        intro: 'Ask me about overall platform sales, commission profit, pending seller approvals, or customer support handovers.'
+        intro: 'Ask me about today\'s revenue & orders, lookup any order by ID/name, pending seller or delivery approvals, low stock, returns, or support handovers.'
       };
     }
     return {
@@ -994,9 +1062,14 @@ const AiAssistantWidget = () => {
 
                   {/* TTS Voice Audio Toggle */}
                   <button
-                    onClick={() => setIsTtsEnabled(!isTtsEnabled)}
+                    type="button"
+                    onClick={() => {
+                      const next = !isTtsEnabled;
+                      setIsTtsEnabled(next);
+                      if (!next) stopSpeaking();
+                    }}
                     title={isTtsEnabled ? 'Voice Audio Enabled' : 'Voice Audio Muted'}
-                    className={`p-1.5 rounded-full transition-all ${
+                    className={`p-1.5 rounded-full transition-all cursor-pointer ${
                       isTtsEnabled ? 'bg-white/20 text-amber-300' : 'text-white/50 hover:bg-white/10'
                     }`}
                   >
@@ -1135,10 +1208,12 @@ const AiAssistantWidget = () => {
                 )}
 
                 {/* Message Stream */}
-                {messages.map((msg, index) => {
+                {messages
+                  .filter((msg) => msg && msg.role !== 'system' && !/^(Tool Request:|Tool Output:|SYSTEM INSTRUCTION:)/i.test(String(msg.content || '').trim()))
+                  .map((msg, index, visibleList) => {
                   const isAssistant = msg.role === 'assistant';
                   const msgExpression = isAssistant ? getMsgExpression(msg) : null;
-                  const isLatestAssistant = isAssistant && index === messages.length - 1;
+                  const isLatestAssistant = isAssistant && index === visibleList.length - 1;
 
                   return (
                     <div key={index} className={`flex flex-col ${!isAssistant ? 'items-end' : 'items-start'} space-y-1.5 w-full`}>

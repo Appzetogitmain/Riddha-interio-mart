@@ -85,24 +85,10 @@ const WalletPayment = ({ cartTotal, onPayWithWallet, isProcessing }) => {
           </p>
         </div>
 
-        {hasSufficientBalance ? (
-          <button
-            onClick={handleWalletPay}
-            disabled={isProcessing || loading}
-            className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md shadow-emerald-600/10 active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-          >
-            <span>{isProcessing ? 'PROCESSING WALLET DEBIT...' : `PAY ₹${cartTotal.toLocaleString('en-IN')} WITH WALLET`}</span>
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <button
-              disabled
-              className="w-full py-4 bg-gray-200 text-gray-400 rounded-xl font-black text-xs uppercase tracking-widest cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <span>INSUFFICIENT WALLET BALANCE</span>
-            </button>
-            <p className="text-center text-[10px] text-rose-500 font-bold">
-              You need ₹{Math.max(0, cartTotal - balance).toLocaleString('en-IN')} more to pay via wallet. Please choose Pay Online or COD.
+        {!loading && !hasSufficientBalance && (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-center">
+            <p className="text-[11px] text-rose-600 font-bold">
+              Insufficient wallet balance. You need ₹{Math.max(0, cartTotal - balance).toLocaleString('en-IN')} more to pay via wallet. Please choose Pay Online or COD.
             </p>
           </div>
         )}

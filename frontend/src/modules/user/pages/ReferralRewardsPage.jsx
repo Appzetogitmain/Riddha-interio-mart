@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiGift, FiCopy, FiCheck, FiArrowLeft, FiClock, FiUserPlus, FiSend, FiUserCheck, FiCreditCard } from 'react-icons/fi';
+import { FiGift, FiCopy, FiCheck, FiArrowLeft, FiClock, FiUserPlus, FiSend, FiUserCheck, FiCreditCard, FiShare2 } from 'react-icons/fi';
 import { LuIndianRupee } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
@@ -48,6 +48,33 @@ const ReferralRewardsPage = () => {
     setCopied(true);
     toast.success('Referral code copied!');
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const shareCode = async () => {
+    const code = data.analytics?.referralCode;
+    if (!code) return;
+    const shareUrl = `${window.location.origin}/signup?ref=${encodeURIComponent(code)}`;
+    const shareText = `Join Riddha Interio Mart using my referral code ${code} and get ₹${data.analytics?.config?.newUserReward ?? 50} bonus credits!`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join Riddha Interio Mart',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      toast.success('Invite link & referral code copied to share!');
+    } catch {
+      toast.error('Unable to share referral code right now.');
+    }
   };
 
   if (data.loading) {
@@ -142,15 +169,21 @@ const ReferralRewardsPage = () => {
                    When your friend signs up with your referral code and places their first order, you get ₹{config.referrerReward} and they get ₹{config.newUserReward} off instantly!
                  </p>
                  
-                 <div className="pt-8 flex flex-col md:flex-row items-center gap-6">
-                    <div className="bg-white/10 backdrop-blur-xl border border-white/20 px-8 py-5 rounded-2xl font-black text-2xl tracking-[0.2em] text-white shadow-inner">
+                 <div className="pt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-4">
+                    <div className="bg-white/10 backdrop-blur-xl border border-white/20 px-8 py-5 rounded-2xl font-black text-2xl tracking-[0.2em] text-white shadow-inner text-center">
                       {referralCode}
                     </div>
                     <button 
                       onClick={copyCode}
-                      className="bg-white text-[#28a399] px-10 py-5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-black hover:text-white transition-all active:scale-95 flex items-center gap-3 shadow-2xl"
+                      className="bg-white text-[#28a399] px-8 py-5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-black hover:text-white transition-all active:scale-95 flex items-center justify-center gap-3 shadow-2xl cursor-pointer"
                     >
                       {copied ? <FiCheck /> : <FiCopy />} {copied ? 'COPIED' : 'COPY CODE'}
+                    </button>
+                    <button
+                      onClick={shareCode}
+                      className="bg-white/15 backdrop-blur-md text-white border border-white/30 px-8 py-5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-white hover:text-[#189D91] transition-all active:scale-95 flex items-center justify-center gap-3 shadow-xl cursor-pointer"
+                    >
+                      <FiShare2 /> SHARE CODE
                     </button>
                  </div>
               </div>
@@ -188,9 +221,21 @@ const ReferralRewardsPage = () => {
                                  {new Date(item.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                                </td>
                                <td className="px-8 py-6">
-                                  <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${item.rewardStatus === 'rewarded' ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-amber-50 text-amber-600 border border-amber-100'}`}>
-                                    {item.rewardStatus === 'rewarded' ? 'Completed' : 'Pending'}
-                                  </span>
+                                  {(() => {
+                                    const isCompleted = item.rewardStatus === 'rewarded';
+                                    const isRegistered = !isCompleted && (item.signupRewarded || item.referredUser?.isEmailVerified);
+                                    const badgeClass = isCompleted
+                                      ? 'bg-green-50 text-green-600 border border-green-100'
+                                      : isRegistered
+                                        ? 'bg-teal-50 text-[#189D91] border border-teal-100'
+                                        : 'bg-amber-50 text-amber-600 border border-amber-100';
+                                    const label = isCompleted ? 'Completed' : isRegistered ? 'Registered' : 'Pending';
+                                    return (
+                                      <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${badgeClass}`}>
+                                        {label}
+                                      </span>
+                                    );
+                                  })()}
                                </td>
                                <td className="px-8 py-6 font-black text-black">₹{item.referrerReward}</td>
                              </tr>

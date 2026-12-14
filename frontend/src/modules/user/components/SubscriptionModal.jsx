@@ -200,9 +200,25 @@ const SubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'gold' }) => {
         if (verifyRes.data.success) {
           setSuccessMsg(`🎉 Success! ${plan.name} Pro Subscription Activated!`);
           if (verifyRes.data.user) {
-            const updatedUser = { ...user, subscription: verifyRes.data.user.subscription };
-            setUser(updatedUser);
-            localStorage.setItem('riddha_user', JSON.stringify(updatedUser));
+            let storedAuth = {};
+            try {
+              storedAuth = JSON.parse(localStorage.getItem('riddha_user') || '{}') || {};
+            } catch {
+              storedAuth = {};
+            }
+            setUser((prev) => {
+              const base = prev || user || storedAuth || {};
+              const nextUser = {
+                ...storedAuth,
+                ...base,
+                subscription: verifyRes.data.user.subscription,
+                role: base.role || storedAuth.role || 'user',
+                token: storedAuth.token || base.token,
+                refreshToken: storedAuth.refreshToken || base.refreshToken,
+              };
+              localStorage.setItem('riddha_user', JSON.stringify(nextUser));
+              return nextUser;
+            });
           }
           setTimeout(() => {
             onClose();

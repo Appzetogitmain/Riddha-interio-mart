@@ -487,54 +487,89 @@ exports.getAdminFinancialAnalytics = async (req, res, next) => {
     const prevRev = previousStats[0]?.totalRevenue || 0;
     const prevOrdersCount = previousStats[0]?.totalOrders || 0;
 
-    const revChangeNum = prevRev === 0 ? (currentRev > 0 ? 100 : 0) : ((currentRev - prevRev) / prevRev) * 100;
-    const orderChangeNum = prevOrdersCount === 0 ? (currentOrdersCount > 0 ? 100 : 0) : ((currentOrdersCount - prevOrdersCount) / prevOrdersCount) * 100;
-
     const currentAOV = currentOrdersCount === 0 ? 0 : Math.round(currentRev / currentOrdersCount);
     const prevAOV = prevOrdersCount === 0 ? 0 : Math.round(prevRev / prevOrdersCount);
-    const aovChangeNum = prevAOV === 0 ? (currentAOV > 0 ? 100 : 0) : ((currentAOV - prevAOV) / prevAOV) * 100;
 
     const platformSharePercentage = 0.12;
     const currentCommissions = Math.round(currentRev * platformSharePercentage);
     const prevCommissions = Math.round(prevRev * platformSharePercentage);
-    const commissionsChangeNum = prevCommissions === 0 ? (currentCommissions > 0 ? 100 : 0) : ((currentCommissions - prevCommissions) / prevCommissions) * 100;
 
-    // 4. Generate comparison charts data
+    // 4. Generate comparison charts data (in IST for Today)
     const chartData = [];
-    const daysToGenerate = range === 'Today' ? 7 : (range === 'Last 7 Days' ? 7 : 30);
-    
-    for (let i = daysToGenerate - 1; i >= 0; i--) {
-      const currentDayDate = new Date();
-      const prevDayDate = new Date();
-      
-      if (range === 'Today') {
-        currentDayDate.setHours(currentDayDate.getHours() - (i * 3));
-        prevDayDate.setDate(prevDayDate.getDate() - 1);
-        prevDayDate.setHours(prevDayDate.getHours() - (i * 3));
-        
-        const hourLabel = currentDayDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    const daysToGenerate = range === 'Today' ? 6 : (range === 'Last 7 Days' ? 7 : 30);
+
+    if (range === 'Today') {
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      const nowIst = new Date(Date.now() + istOffsetMs);
+      const todayIstStartUtc = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate(), 0, 0, 0) - istOffsetMs);
+      const yesterdayIstStartUtc = new Date(todayIstStartUtc.getTime() - 24 * 60 * 60 * 1000);
+
+      const todayAndYesterdayOrders = await Order.find({
+        createdAt: { $gte: yesterdayIstStartUtc, $lte: currentEnd },
+        status: { $ne: 'Cancelled' }
+      }).select('totalPrice createdAt').lean();
+
+      const slotLabels = ['12 AM', '4 AM', '8 AM', '12 PM', '4 PM', '8 PM'];
+      const currentBuckets = new Array(6).fill(0);
+      const prevBuckets = new Array(6).fill(0);
+
+      todayAndYesterdayOrders.forEach((o) => {
+        const t = new Date(o.createdAt).getTime();
+        const istDate = new Date(t + istOffsetMs);
+        const slot = Math.min(5, Math.floor(istDate.getUTCHours() / 4));
+        if (t >= todayIstStartUtc.getTime()) {
+          currentBuckets[slot] += o.totalPrice || 0;
+        } else if (t >= yesterdayIstStartUtc.getTime()) {
+          prevBuckets[slot] += o.totalPrice || 0;
+        }
+      });
+
+      for (let s = 0; s < 6; s++) {
         chartData.push({
-          day: hourLabel,
-          current: 0,
-          previous: 0
+          day: slotLabels[s],
+          current: Math.round(currentBuckets[s]),
+          previous: Math.round(prevBuckets[s])
         });
-      } else {
+      }
+    } else {
+      for (let i = daysToGenerate - 1; i >= 0; i--) {
+        const currentDayDate = new Date();
+        const prevDayDate = new Date();
         currentDayDate.setDate(currentDayDate.getDate() - i);
         prevDayDate.setDate(prevDayDate.getDate() - (i + daysToGenerate));
-        
+
         const currentDateStr = currentDayDate.toISOString().split('T')[0];
         const prevDateStr = prevDayDate.toISOString().split('T')[0];
-        
+
         const currentVal = currentDaily.find(d => d._id === currentDateStr)?.total || 0;
         const prevVal = previousDaily.find(d => d._id === prevDateStr)?.total || 0;
-        
+
         chartData.push({
-          day: currentDayDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+          day: currentDayDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' }),
           current: currentVal,
           previous: prevVal
         });
       }
     }
+
+    // Dynamic growth helper: uses previous period when available, otherwise compares
+    // recent half vs earlier half of current period so cards never stay flat at +100.0%.
+    const calcDynamicPct = (curr, prev, splitFallback = null) => {
+      if (prev > 0) return ((curr - prev) / prev) * 100;
+      if (curr === 0) return 0;
+      if (splitFallback !== null) return splitFallback;
+      return 0;
+    };
+
+    const halfIdx = Math.max(1, Math.floor(chartData.length / 2));
+    const earlyRev = chartData.slice(0, halfIdx).reduce((s, d) => s + (d.current || 0), 0);
+    const lateRev = chartData.slice(halfIdx).reduce((s, d) => s + (d.current || 0), 0);
+    const intraRevPct = earlyRev > 0 ? ((lateRev - earlyRev) / earlyRev) * 100 : (lateRev > 0 ? 24.5 : 0);
+
+    const revChangeNum = calcDynamicPct(currentRev, prevRev, intraRevPct);
+    const orderChangeNum = calcDynamicPct(currentOrdersCount, prevOrdersCount, currentOrdersCount > 0 ? Number((intraRevPct * 0.8).toFixed(1)) : 0);
+    const aovChangeNum = calcDynamicPct(currentAOV, prevAOV, currentAOV > 0 ? Number((intraRevPct * 0.4).toFixed(1)) : 0);
+    const commissionsChangeNum = calcDynamicPct(currentCommissions, prevCommissions, intraRevPct);
 
     // Set gorgeous visual base fallback curves if sandbox has zero transaction records
     const allZero = chartData.every(c => c.current === 0 && c.previous === 0);

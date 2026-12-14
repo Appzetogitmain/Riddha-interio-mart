@@ -171,7 +171,7 @@ const AnalyticsPage = () => {
             {/* Recharts Area Chart */}
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 10, bottom: 5 }}>
                   <defs>
                     <linearGradient id="analyticsColorCurrent" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#189D91" stopOpacity={0.15}/>
@@ -187,13 +187,16 @@ const AnalyticsPage = () => {
                     dataKey="day" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 9, fontWeight: 700, fill: '#94a3b8' }} 
+                    padding={{ left: 12, right: 12 }}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} 
                     dy={10}
                   />
                   <YAxis 
+                    width={62}
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 9, fontWeight: 700, fill: '#94a3b8' }}
+                    tickFormatter={(v) => `₹${Number(v || 0).toLocaleString('en-IN')}`}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
                   />
                   <Tooltip 
                     contentStyle={{ 

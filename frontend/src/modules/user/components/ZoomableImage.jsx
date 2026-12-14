@@ -133,10 +133,10 @@ const ZoomableImage = ({
               if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
             }}
           >
-            <div className="min-h-full min-w-full flex items-center justify-center p-4 md:p-8">
+            <div className={`min-h-full min-w-full flex items-center ${level > 1 ? 'justify-start' : 'justify-center'} p-4 md:p-8`}>
               {/* Framed image */}
               <div
-                className="bg-white p-2 md:p-3 rounded-xl shadow-2xl ring-1 ring-white/20 max-w-full"
+                className={`bg-white p-2 md:p-3 rounded-xl shadow-2xl ring-1 ring-white/20 ${level === 1 ? 'max-w-full' : 'shrink-0'}`}
                 style={{ width: level === 1 ? 'auto' : `${level * 100}%` }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -147,7 +147,7 @@ const ZoomableImage = ({
                   onClick={(e) => { e.stopPropagation(); setLevel(l => (l >= 2 ? 1 : 2)); }}
                   style={{
                     width: level === 1 ? 'auto' : '100%',
-                    maxWidth: '100%',
+                    maxWidth: level === 1 ? '100%' : 'none',
                     maxHeight: level === 1 ? 'calc(100vh - 230px)' : 'none'
                   }}
                   className={`block mx-auto rounded-md object-contain select-none ${level >= 2 ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}

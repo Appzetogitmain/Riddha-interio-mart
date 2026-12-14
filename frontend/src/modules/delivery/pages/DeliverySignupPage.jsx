@@ -78,8 +78,19 @@ const DeliverySignupPage = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'phone' && (!/^\d*$/.test(value) || value.length > 10)) return;
-    setFormData(p => ({ ...p, [name]: value }));
+    let nextValue = value;
+
+    if (name === 'fullName') {
+      if (nextValue !== '' && !/^[A-Za-z\s]*$/.test(nextValue)) return;
+    } else if (name === 'phone') {
+      if (!/^\d*$/.test(nextValue) || nextValue.length > 10) return;
+    } else if (name === 'vehicleNumber') {
+      nextValue = nextValue.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    } else if (name === 'referralCode') {
+      nextValue = nextValue.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+    }
+
+    setFormData(p => ({ ...p, [name]: nextValue }));
     if (fieldErrors[name]) {
       setFieldErrors(p => ({ ...p, [name]: '' }));
     }
@@ -152,56 +163,70 @@ const DeliverySignupPage = () => {
     setError('');
     const errors = {};
 
-    if (!formData.fullName || formData.fullName.trim().length < 3) {
-      errors.fullName = 'Full name must be at least 3 characters';
+    const trimmedName = formData.fullName.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedVehicle = formData.vehicleNumber.trim().toUpperCase();
+    const trimmedReferral = (formData.referralCode || '').trim();
+
+    if (!trimmedName || trimmedName.length < 3 || !/^[A-Za-z\s]+$/.test(trimmedName)) {
+      errors.fullName = 'Full name must be at least 3 letters';
     }
-    if (!formData.email || !/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/.test(formData.email)) {
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
       errors.email = 'Please enter a valid email address';
     }
     if (!formData.phone || !/^[6-9]\d{9}$/.test(formData.phone)) {
       errors.phone = 'Enter a valid 10-digit mobile number starting with 6-9';
     }
-    if (!formData.password || formData.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters';
+    if (!formData.password || formData.password.length < 8 || !/(?=.*[A-Za-z])(?=.*\d)/.test(formData.password)) {
+      errors.password = 'Password must be 8+ characters with at least 1 letter and 1 number';
     }
-    if (formData.password !== formData.confirmPassword) {
+    if (!formData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password';
+    } else if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
     }
-    if (!formData.vehicleNumber || formData.vehicleNumber.trim().length < 5) {
-      errors.vehicleNumber = 'Please enter a valid vehicle number';
+    if (trimmedReferral && !/^[A-Z0-9-]{4,20}$/.test(trimmedReferral)) {
+      errors.referralCode = 'Invalid referral code format';
+    }
+    if (!['Bike', 'Van', 'Truck'].includes(formData.vehicleType)) {
+      errors.vehicleType = 'Please select a valid vehicle type';
+    }
+    if (!trimmedVehicle || !/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(trimmedVehicle)) {
+      errors.vehicleNumber = 'Enter a valid vehicle number (e.g. MP09AB1234)';
     }
 
-    const missingDocs = Object.keys(documents).filter(k => !documents[k]);
-    if (missingDocs.length) {
-      const labels = missingDocs.map(k => documentTypes.find(d => d.key === k)?.label || k);
-      errors.documents = `Missing documents: ${labels.join(', ')}`;
+    if (Object.values(uploadingDocs).some(Boolean)) {
+      errors.documents = 'Please wait for document uploads to finish';
+    } else {
+      const missingDocs = Object.keys(documents).filter(k => !documents[k]);
+      if (missingDocs.length) {
+        const labels = missingDocs.map(k => documentTypes.find(d => d.key === k)?.label || k);
+        errors.documents = `Missing documents: ${labels.join(', ')}`;
+      }
     }
-    if (!agreeTerms) {
-      errors.agreeTerms = 'You must agree to the Terms & Conditions';
+
+    if (!agreeTerms || !signatureData?.signature) {
+      errors.agreeTerms = 'Please read, sign, and accept the Terms & Conditions';
     }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      const firstError = Object.keys(errors)[0];
-      if (firstError === 'documents') {
-        setError(errors.documents);
-      } else if (errors.agreeTerms && Object.keys(errors).length === 1) {
-        setError(errors.agreeTerms);
-      }
+      setError('Please fix the highlighted fields before submitting.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setLoading(true);
     try {
       const { data } = await api.post('/auth/delivery/register', {
-        fullName: formData.fullName,
-        email: formData.email,
+        fullName: trimmedName,
+        email: trimmedEmail,
         password: formData.password,
         phone: formData.phone,
         vehicleType: formData.vehicleType,
-        vehicleNumber: formData.vehicleNumber,
+        vehicleNumber: trimmedVehicle,
         documents,
-        referralCode: formData.referralCode,
+        referralCode: trimmedReferral,
         termsSignature: signatureData?.signature,
         termsVersion: signatureData?.termsVersion
       });
@@ -415,6 +440,9 @@ const DeliverySignupPage = () => {
                         <option>Van</option>
                         <option>Truck</option>
                       </select>
+                      {fieldErrors.vehicleType && (
+                        <p className="text-[10px] text-red-500 font-bold mt-1 uppercase tracking-wider">{fieldErrors.vehicleType}</p>
+                      )}
                     </div>
                     <div>
                       <label className={LABEL}>Vehicle Number *</label>
@@ -462,35 +490,43 @@ const DeliverySignupPage = () => {
                       );
                     })}
                   </div>
+                  {fieldErrors.documents && (
+                    <p className="text-[10px] text-red-500 font-bold mt-2 uppercase tracking-wider">{fieldErrors.documents}</p>
+                  )}
                 </div>
 
                 {/* Terms + Submit */}
                 <div className="pt-1 space-y-4">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={agreeTerms}
-                      onChange={() => {
-                        if (!agreeTerms) {
-                          setShowTermsModal(true);
-                        } else {
-                          setAgreeTerms(false);
-                        }
-                      }}
-                      className="mt-0.5 accent-[#001B4E] h-3.5 w-3.5 shrink-0 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-500 leading-relaxed">
-                      I agree to the{' '}
-                      <button
-                        type="button"
-                        onClick={() => setShowTermsModal(true)}
-                        className="text-[#001B4E] font-semibold hover:underline bg-transparent border-none p-0 inline focus:outline-none cursor-pointer"
-                      >
-                        Terms & Conditions
-                      </button>{' '}
-                      for delivery partners
-                    </span>
-                  </label>
+                  <div>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={agreeTerms}
+                        onChange={() => {
+                          if (!agreeTerms) {
+                            setShowTermsModal(true);
+                          } else {
+                            setAgreeTerms(false);
+                          }
+                        }}
+                        className="mt-0.5 accent-[#001B4E] h-3.5 w-3.5 shrink-0 cursor-pointer"
+                      />
+                      <span className="text-xs text-slate-500 leading-relaxed">
+                        I agree to the{' '}
+                        <button
+                          type="button"
+                          onClick={() => setShowTermsModal(true)}
+                          className="text-[#001B4E] font-semibold hover:underline bg-transparent border-none p-0 inline focus:outline-none cursor-pointer"
+                        >
+                          Terms & Conditions
+                        </button>{' '}
+                        for delivery partners
+                      </span>
+                    </label>
+                    {fieldErrors.agreeTerms && (
+                      <p className="text-[10px] text-red-500 font-bold mt-1.5 uppercase tracking-wider">{fieldErrors.agreeTerms}</p>
+                    )}
+                  </div>
                   <button
                     type="submit"
                     disabled={loading}

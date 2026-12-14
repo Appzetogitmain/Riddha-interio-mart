@@ -5,7 +5,7 @@ import {
   FiChevronRight, FiGift, FiCopy, FiCheck, FiHeart,
   FiShield, FiPhone, FiFileText, FiAlertCircle, FiCompass, FiTruck, FiZap, FiCheckCircle, FiClock,
   FiCreditCard, FiExternalLink, FiBriefcase, FiLayers, FiDollarSign, FiEdit3, FiPlusCircle,
-  FiActivity, FiArrowUpRight, FiTool, FiCheckSquare, FiInfo, FiShoppingBag, FiArrowDownLeft, FiRefreshCw
+  FiActivity, FiArrowUpRight, FiTool, FiCheckSquare, FiInfo, FiShoppingBag, FiArrowDownLeft, FiRefreshCw, FiShare2
 } from 'react-icons/fi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
@@ -306,7 +306,7 @@ const RecentOrdersTable = ({ orders = [] }) => {
           const firstItem = items[0];
           const extraCount = items.length > 1 ? items.length - 1 : 0;
           const itemCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
-          const orderName = firstItem?.name || `Order #${order._id.slice(-6).toUpperCase()}`;
+          const orderName = firstItem?.name || `Order #${order._id.slice(-8).toUpperCase()}`;
           const orderImage = firstItem?.image || firstItem?.product?.images?.[0];
           const statusClass = statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200';
 
@@ -325,7 +325,7 @@ const RecentOrdersTable = ({ orders = [] }) => {
                     {orderName}{extraCount > 0 ? ` (+${extraCount} more)` : ''}
                   </p>
                   <p className="text-[11px] text-gray-500 font-medium mt-0.5">
-                    #{order.orderNumber || order._id.slice(-6).toUpperCase()} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                    #{order.orderId || order.orderNumber || order._id.slice(-8).toUpperCase()} • {itemCount} {itemCount === 1 ? 'item' : 'items'}
                   </p>
                 </div>
               </div>
@@ -473,6 +473,36 @@ const Profile = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const shareReferralCode = async () => {
+    const code = user?.referralCode;
+    if (!code) {
+      toast.error('Referral code is not available yet.');
+      return;
+    }
+    const shareUrl = `${window.location.origin}/signup?ref=${encodeURIComponent(code)}`;
+    const shareText = `Join Riddha Interio Mart using my referral code ${code} and get ₹50 off your first order!`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join Riddha Interio Mart',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      toast.success('Invite link & referral code copied to share!');
+    } catch {
+      toast.error('Unable to share referral code right now.');
+    }
+  };
+
   const handleSaveBusinessDetails = async (e) => {
     if (e) e.preventDefault();
     setSavingBusiness(true);
@@ -488,7 +518,7 @@ const Profile = () => {
         }
       };
 
-      const res = await api.put('/user/profile', payload).catch(() => api.put('/auth/user/profile', payload));
+      const res = await api.put('/auth/user/profile', payload);
       if (res?.data?.success && res?.data?.data) {
         setUser({
           ...user,
@@ -1932,10 +1962,20 @@ const Profile = () => {
                             {user.referralCode || 'RIDDHA-B2B'}
                           </div>
                           <button
+                            type="button"
                             onClick={copyReferralCode}
-                            className="h-11 w-11 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm"
+                            title="Copy referral code"
+                            className="h-11 w-11 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm cursor-pointer"
                           >
                             {copied ? <FiCheck size={18} /> : <FiCopy size={18} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={shareReferralCode}
+                            title="Share referral code"
+                            className="h-11 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-90 shadow-sm cursor-pointer"
+                          >
+                            <FiShare2 size={16} /> Share
                           </button>
                         </div>
                       </div>
@@ -2749,8 +2789,11 @@ const Profile = () => {
                           <div className="flex-1 md:flex-none text-center px-4 sm:px-5 py-2.5 bg-white rounded-xl border border-dashed border-[#189D91]/40 font-mono font-black text-slate-900 tracking-widest text-sm sm:text-base shadow-sm">
                             {user.referralCode || 'RIDDHA-PRO'}
                           </div>
-                          <button onClick={copyReferralCode} className="h-11 w-11 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm">
+                          <button type="button" onClick={copyReferralCode} title="Copy referral code" className="h-11 w-11 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm cursor-pointer">
                             {copied ? <FiCheck size={18} /> : <FiCopy size={18} />}
+                          </button>
+                          <button type="button" onClick={shareReferralCode} title="Share referral code" className="h-11 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-90 shadow-sm cursor-pointer">
+                            <FiShare2 size={16} /> Share
                           </button>
                         </div>
                       </div>
@@ -3293,10 +3336,20 @@ const Profile = () => {
                     {user.referralCode || 'PENDING'}
                   </div>
                   <button
+                    type="button"
                     onClick={copyReferralCode}
-                    className="h-10 w-10 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm"
+                    title="Copy referral code"
+                    className="h-10 w-10 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl flex items-center justify-center transition-all active:scale-90 shadow-sm cursor-pointer"
                   >
                     {copied ? <FiCheck size={15} /> : <FiCopy size={15} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={shareReferralCode}
+                    title="Share referral code"
+                    className="h-10 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-90 shadow-sm cursor-pointer"
+                  >
+                    <FiShare2 size={14} /> Share
                   </button>
                 </div>
               </div>

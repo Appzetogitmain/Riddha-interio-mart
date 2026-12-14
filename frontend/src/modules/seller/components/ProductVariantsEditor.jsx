@@ -529,6 +529,7 @@ const ProductVariantsEditor = ({ formData, setFormData, categories }) => {
                       <td className="px-2 py-2">
                         <input
                           type="number"
+                          min="0"
                           placeholder="Price"
                           className="w-full min-w-[80px] text-xs bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:border-[#189D91] outline-none"
                           value={variant.price || ''}
@@ -536,13 +537,33 @@ const ProductVariantsEditor = ({ formData, setFormData, categories }) => {
                         />
                       </td>
                       <td className="px-2 py-2">
-                        <input
-                          type="number"
-                          placeholder="Disc. Price"
-                          className="w-full min-w-[80px] text-xs bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:border-[#189D91] outline-none"
-                          value={variant.discountPrice || ''}
-                          onChange={(e) => handleVariantChange(index, 'discountPrice', e.target.value)}
-                        />
+                        {(() => {
+                          const hasDisc = variant.discountPrice !== '' && variant.discountPrice !== undefined && variant.discountPrice !== null;
+                          const hasMrp = variant.price !== '' && variant.price !== undefined && variant.price !== null;
+                          const invalidDisc = hasDisc && hasMrp && Number(variant.discountPrice) > Number(variant.price);
+                          return (
+                            <div>
+                              <input
+                                type="number"
+                                min="0"
+                                max={hasMrp ? Number(variant.price) : undefined}
+                                placeholder="Disc. Price"
+                                className={`w-full min-w-[80px] text-xs rounded-lg px-2 py-1.5 outline-none border ${
+                                  invalidDisc
+                                    ? 'bg-red-50 border-red-400 text-red-700 focus:border-red-500'
+                                    : 'bg-white border-gray-200 focus:border-[#189D91]'
+                                }`}
+                                value={variant.discountPrice || ''}
+                                onChange={(e) => handleVariantChange(index, 'discountPrice', e.target.value)}
+                              />
+                              {invalidDisc && (
+                                <p className="text-[10px] font-bold text-red-500 mt-0.5 whitespace-nowrap">
+                                  Must be ≤ MRP
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="px-2 py-2">
                         <input

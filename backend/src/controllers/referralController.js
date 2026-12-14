@@ -109,7 +109,7 @@ exports.getReferralLeaderboard = async (req, res, next) => {
 exports.getReferralHistory = async (req, res, next) => {
   try {
     const referrals = await Referral.find({ referrer: req.user.id })
-      .populate('referredUser', 'fullName email createdAt')
+      .populate('referredUser', 'fullName email isEmailVerified createdAt')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -172,8 +172,8 @@ exports.adminGetAllReferrals = async (req, res, next) => {
 
     const total = await Referral.countDocuments();
     const referrals = await Referral.find()
-      .populate('referrer', 'fullName email')
-      .populate('referredUser', 'fullName email')
+      .populate('referrer', 'fullName email referralCode')
+      .populate('referredUser', 'fullName email isEmailVerified')
       .sort({ createdAt: -1 })
       .skip(startIndex)
       .limit(limit);

@@ -130,6 +130,7 @@ const AdminRoutes = () => {
 
           {/* Orders */}
           <Route element={<ProtectedRoute permission="orders" />}>
+            <Route path="/orders" element={<Navigate to="/admin/orders/all" replace />} />
             <Route path="/orders/:status" element={<OrderListPage />} />
             <Route path="/orders/view/:id" element={<OrderDetailPage />} />
             <Route path="/orders/tracking" element={<OrderTracking />} />

@@ -168,6 +168,19 @@ exports.approveSeller = async (req, res, next) => {
       console.error('Failed to queue seller approval email:', emailErr.message);
     }
 
+    // Send socket + DB + FCM push notification to seller
+    try {
+      const { notifySellerApproval } = require('../socket');
+      await notifySellerApproval(seller._id, {
+        sellerId: seller._id,
+        shopName: seller.shopName,
+        status: 'approved',
+        message: `Congratulations! Your seller account "${seller.shopName || seller.fullName}" has been approved.`
+      });
+    } catch (notifyErr) {
+      console.error('Failed to send seller approval notification:', notifyErr.message);
+    }
+
     // Log Administrative Action
     try {
       const { logSystemActivity } = require('../utils/activityLogger');
@@ -206,6 +219,18 @@ exports.deleteSeller = async (req, res, next) => {
       });
     } catch (emailErr) {
       console.error('Failed to queue seller rejection email:', emailErr.message);
+    }
+
+    try {
+      const { notifySellerApproval } = require('../socket');
+      await notifySellerApproval(seller._id, {
+        sellerId: seller._id,
+        shopName: seller.shopName,
+        status: 'rejected',
+        message: `Your seller application for "${seller.shopName || seller.fullName}" was rejected.`
+      });
+    } catch (notifyErr) {
+      console.error('Failed to send seller rejection notification:', notifyErr.message);
     }
 
     res.status(200).json({ success: true, data: {} });
@@ -299,6 +324,18 @@ exports.unsuspendSeller = async (req, res, next) => {
       });
     } catch (emailErr) {
       console.error('Failed to queue seller unsuspension email:', emailErr.message);
+    }
+
+    try {
+      const { notifySellerApproval } = require('../socket');
+      await notifySellerApproval(seller._id, {
+        sellerId: seller._id,
+        shopName: seller.shopName,
+        status: 'approved',
+        message: `Your seller account "${seller.shopName || seller.fullName}" has been reactivated.`
+      });
+    } catch (notifyErr) {
+      console.error('Failed to send seller unsuspension notification:', notifyErr.message);
     }
 
     res.status(200).json({ success: true, data: seller });

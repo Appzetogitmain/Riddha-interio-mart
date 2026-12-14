@@ -202,7 +202,7 @@ const OrderDetailPage = () => {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
-                  ORD-{order._id.slice(-8).toUpperCase()}
+                  #{order.orderId || order._id.slice(-8).toUpperCase()}
                 </h1>
                 <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusColors[order.status] || 'bg-gray-100 text-gray-700'}`}>
                   {order.status}
@@ -245,7 +245,11 @@ const OrderDetailPage = () => {
                 </div>
               )}
             </div>
-            <button className="flex items-center gap-2 border border-soft-oatmeal text-deep-espresso px-5 py-2.5 rounded-xl font-bold hover:bg-soft-oatmeal/20 transition-all text-sm">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="flex items-center gap-2 border border-soft-oatmeal text-deep-espresso px-5 py-2.5 rounded-xl font-bold hover:bg-soft-oatmeal/20 transition-all text-sm cursor-pointer print:hidden"
+            >
               <LuPrinter size={16} /> Print
             </button>
           </div>

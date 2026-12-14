@@ -250,13 +250,53 @@ exports.dispatchCampaign = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Campaign not found' });
     }
 
+    const User = require('../models/User');
+    const { getIO } = require('../socket');
+    const { sendPushNotificationForUser } = require('../services/firebaseAdmin');
+
+    const primaryVariant = campaign.variants?.[0] || {};
+    const title = primaryVariant.subject || campaign.campaignName || 'Special Offer';
+    const message = primaryVariant.message || campaign.campaignName || 'Check out our latest interior collection!';
+
+    const targetUsers = await User.find({ role: { $in: ['user', 'customer'] }, isActive: { $ne: false } }).select('_id').lean();
+
+    if (targetUsers.length > 0) {
+      const notifDocs = targetUsers.map((u) => ({
+        recipient: u._id,
+        recipientModel: 'User',
+        title,
+        message,
+        type: 'promotion',
+        actionUrl: '/products',
+        metadata: {
+          campaignId: String(campaign._id),
+          segment: campaign.segment || 'All Users'
+        }
+      }));
+
+      const inserted = await Notification.insertMany(notifDocs, { ordered: false }).catch(() => []);
+      const io = getIO();
+      targetUsers.forEach((u, idx) => {
+        const doc = inserted[idx] || notifDocs[idx];
+        if (io) {
+          io.to(`user:${u._id}`).emit('notification:new', doc);
+        }
+        sendPushNotificationForUser(u._id, 'User', {
+          title,
+          body: message,
+          data: { type: 'promotion', campaignId: String(campaign._id), actionUrl: '/products' }
+        }).catch(() => {});
+      });
+    }
+
     campaign.status = 'sent';
-    campaign.analytics.sent = (campaign.analytics.sent || 0) + 500;
+    campaign.analytics.sent = (campaign.analytics.sent || 0) + targetUsers.length;
     await campaign.save();
 
     res.status(200).json({
       success: true,
-      message: 'Campaign dispatched to targeted segment',
+      message: `Campaign dispatched to ${targetUsers.length} user${targetUsers.length === 1 ? '' : 's'}!`,
+      deliveredCount: targetUsers.length,
       data: campaign
     });
   } catch (error) {

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { FiArrowLeft, FiPrinter, FiDownload } from "react-icons/fi";
 import api from "../../../shared/utils/api";
 import Button from "../../../shared/components/Button";
+import toast from "react-hot-toast";
 
 const InvoicePage = () => {
   const { id } = useParams();
@@ -12,6 +13,7 @@ const InvoicePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const objectUrlRef = useRef(null);
+  const printFrameRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,8 +27,19 @@ const InvoicePage = () => {
         });
         if (cancelled) return;
 
-        const blob = new Blob([res.data], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
+        const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: "application/pdf" });
+        const header = await blob.slice(0, 5).text().catch(() => "");
+        if (!header.startsWith("%PDF-")) {
+          let message = "Unable to load your invoice right now.";
+          try {
+            const parsed = JSON.parse(await blob.text());
+            message = parsed?.message || parsed?.error || message;
+          } catch {}
+          if (!cancelled) setError(message);
+          return;
+        }
+        const pdfBlob = new Blob([blob], { type: "application/pdf" });
+        const url = URL.createObjectURL(pdfBlob);
         objectUrlRef.current = url;
         setPdfUrl(url);
       } catch (err) {
@@ -56,9 +69,20 @@ const InvoicePage = () => {
 
   const handlePrint = () => {
     if (!pdfUrl) return;
-    const printWin = window.open(pdfUrl, "_blank");
+    const frame = printFrameRef.current;
+    if (frame?.contentWindow) {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        return;
+      } catch {}
+    }
+    const printWin = window.open(pdfUrl, "_blank", "noopener,noreferrer");
     if (printWin) {
-      printWin.addEventListener("load", () => printWin.print());
+      printWin.focus();
+      setTimeout(() => {
+        try { printWin.print(); } catch {}
+      }, 600);
     }
   };
 
@@ -70,6 +94,7 @@ const InvoicePage = () => {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    toast.success("Invoice PDF downloaded!", { id: "invoice-page-dl", duration: 3000 });
   };
 
   if (loading) {
@@ -135,7 +160,8 @@ const InvoicePage = () => {
         className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden print:shadow-none print:rounded-none"
       >
         <iframe
-          src={`${pdfUrl}#view=FitH`}
+          ref={printFrameRef}
+          src={pdfUrl}
           title="Invoice"
           className="w-full h-[85vh] border-0"
         />

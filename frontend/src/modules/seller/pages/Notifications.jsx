@@ -55,7 +55,7 @@ const Notifications = () => {
 
   return (
     <PageWrapper>
-      <div className="w-full space-y-8 pb-20">
+      <div className="w-full space-y-6 sm:space-y-8 pb-28 md:pb-16">
         
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-4 md:px-0">
@@ -132,7 +132,7 @@ const Notifications = () => {
                         <h3 className={`text-base font-semibold transition-colors ${!notification.read ? 'text-slate-900' : 'text-slate-500'}`}>
                           {notification.title}
                         </h3>
-                        <p className={`text-sm line-clamp-2 leading-relaxed ${!notification.read ? 'text-slate-700' : 'text-slate-400'}`}>
+                        <p className={`text-sm leading-relaxed break-words ${!notification.read ? 'text-slate-700' : 'text-slate-400'}`}>
                           {notification.message}
                         </p>
                       </div>
@@ -181,10 +181,10 @@ const Notifications = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white w-full max-w-lg rounded-[2.5rem] overflow-hidden shadow-2xl border border-slate-100 z-10"
+              className="relative bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl border border-slate-100 z-10"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-10 space-y-8">
+              <div className="p-6 sm:p-10 space-y-6 sm:space-y-8">
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-[10px] font-semibold text-seller-primary uppercase tracking-widest mb-1">
@@ -218,13 +218,13 @@ const Notifications = () => {
                     >
                       Dismiss
                     </button>
-                    {selectedNotification.link && (
+                    {(selectedNotification.actionUrl || selectedNotification.link) && (
                       <button 
                         onClick={() => {
-                          navigate(selectedNotification.link);
+                          navigate(selectedNotification.actionUrl || selectedNotification.link);
                           setSelectedNotification(null);
                         }}
-                        className="px-8 py-3.5 rounded-2xl bg-seller-primary text-white text-xs font-semibold uppercase tracking-widest hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20 flex items-center gap-2"
+                        className="px-6 sm:px-8 py-3 sm:py-3.5 rounded-2xl bg-seller-primary text-white text-xs font-semibold uppercase tracking-widest hover:bg-seller-dark transition-all shadow-lg shadow-seller-primary/20 flex items-center gap-2"
                       >
                         Action <ChevronRight size={16} />
                       </button>

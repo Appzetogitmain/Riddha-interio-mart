@@ -208,9 +208,7 @@ const Orders = () => {
   const myOrders = orders.filter((o) => {
     const assignedId = o.deliveryBoy?._id || o.deliveryBoy;
     if (!assignedId) return false;
-    if (deliveryUserId) return String(assignedId) === String(deliveryUserId);
-    // Fallback before /delivery/me finishes if riddha_delivery only held token:
-    // GET /api/orders only returns orders assigned to req.user.id or unassigned pool orders
+    if (deliveryUserId && String(assignedId) === String(deliveryUserId)) return true;
     return o.deliveryStatus && o.deliveryStatus !== 'None' && o.deliveryStatus !== 'Rejected';
   });
   

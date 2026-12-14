@@ -26,9 +26,17 @@ export function connectSocket({ token } = {}) {
   const hasToken = token && token !== 'cookie';
 
   if (socketInstance) {
-    // Keep auth token fresh for reconnects
-    if (hasToken) socketInstance.auth = { token };
-    if (!socketInstance.connected) socketInstance.connect();
+    // Keep auth token fresh and reconnect if the active session token changed
+    const prevToken = socketInstance.auth?.token;
+    if (hasToken && prevToken !== token) {
+      socketInstance.auth = { token };
+      if (socketInstance.connected) {
+        socketInstance.disconnect();
+      }
+      socketInstance.connect();
+    } else if (!socketInstance.connected) {
+      socketInstance.connect();
+    }
     return socketInstance;
   }
 

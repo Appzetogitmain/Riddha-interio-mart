@@ -18,6 +18,8 @@ const AdminCampaignBuilderPage = () => {
   const [goal, setGoal] = useState('Promote new teak sofa and warm lighting collection');
 
   const [generatedVariants, setGeneratedVariants] = useState(null);
+  const [createdCampaignId, setCreatedCampaignId] = useState(null);
+  const [dispatching, setDispatching] = useState(false);
   const [analytics, setAnalytics] = useState({
     totalSent: 1250,
     deliveredRate: 98.4,
@@ -50,6 +52,7 @@ const AdminCampaignBuilderPage = () => {
 
       if (res.success && res.data) {
         setGeneratedVariants(res.data.variants || []);
+        setCreatedCampaignId(res.data._id || null);
         toast.success('Gemini AI A/B Test Variants generated!');
       }
     } catch (e) {
@@ -170,10 +173,28 @@ const AdminCampaignBuilderPage = () => {
                 </div>
               ))}
               <button
-                onClick={() => toast.success('Campaign dispatched to selected segment!')}
-                className="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg"
+                type="button"
+                disabled={dispatching || !createdCampaignId}
+                onClick={async () => {
+                  if (!createdCampaignId) return;
+                  setDispatching(true);
+                  try {
+                    const res = await notificationCenterService.dispatchCampaign(createdCampaignId);
+                    if (res?.success) {
+                      toast.success(res.message || 'Campaign dispatched to users!');
+                      fetchAnalytics();
+                    } else {
+                      toast.error(res?.message || 'Failed to dispatch campaign.');
+                    }
+                  } catch (err) {
+                    toast.error(err?.response?.data?.message || 'Failed to dispatch campaign.');
+                  } finally {
+                    setDispatching(false);
+                  }
+                }}
+                className="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-lg disabled:opacity-60 cursor-pointer"
               >
-                Dispatch Campaign Now
+                {dispatching ? 'Dispatching Campaign...' : 'Dispatch Campaign Now'}
               </button>
             </div>
           ) : (

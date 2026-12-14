@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiStar, FiCamera, FiSend, FiLoader, FiTrash2 } from 'react-icons/fi';
+import { FiX, FiStar, FiCamera, FiSend, FiLoader, FiTrash2, FiImage } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../shared/utils/api';
 import ProductImage from '../../../shared/components/ProductImage';
@@ -13,9 +13,11 @@ const ReviewFeedbackModal = ({ isOpen, onClose, orderId, product, initialData = 
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   const handleImageUpload = async (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if (files.length === 0) return;
 
     setUploading(true);
@@ -49,11 +51,13 @@ const ReviewFeedbackModal = ({ isOpen, onClose, orderId, product, initialData = 
     setSubmitting(true);
     
     try {
+      const targetProductId = product?.product?._id || product?.product || product?._id || product?.id;
       const payload = {
         rating,
         review: comment,
         title: 'Product Review',
-        images
+        images,
+        ...(orderId ? { orderId } : {})
       };
 
       if (initialData) {
@@ -61,14 +65,19 @@ const ReviewFeedbackModal = ({ isOpen, onClose, orderId, product, initialData = 
         await api.put(`/reviews/${idToUpdate}`, payload);
         toast.success('Review updated!');
       } else {
-        await api.post(`/products/${product?.product}/reviews`, payload);
+        if (!targetProductId) {
+          toast.error('Product information is missing for this review.');
+          setSubmitting(false);
+          return;
+        }
+        await api.post(`/products/${targetProductId}/reviews`, payload);
         toast.success('Thank you for your feedback!');
       }
       
-      onStatusChange();
+      onStatusChange?.();
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to submit review');
+      toast.error(err.response?.data?.message || err.response?.data?.error || 'Failed to submit review');
     } finally {
       setSubmitting(false);
     }
@@ -166,13 +175,34 @@ const ReviewFeedbackModal = ({ isOpen, onClose, orderId, product, initialData = 
                   ))}
                   <button
                     type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={uploading}
+                    title="Take photo with camera"
+                    className="w-16 h-16 rounded-xl border-2 border-dashed border-gray-200 hover:border-[#189D91] hover:bg-teal-50 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-[#189D91] transition-all cursor-pointer"
+                  >
+                    {uploading ? <FiLoader className="animate-spin" /> : (
+                      <>
+                        <FiCamera size={18} />
+                        <span className="text-[9px] font-bold uppercase">Camera</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="w-16 h-16 rounded-xl border-2 border-dashed border-gray-100 hover:border-[#189D91] hover:bg-teal-50 flex flex-col items-center justify-center text-gray-300 hover:text-[#189D91] transition-all"
+                    title="Choose from gallery"
+                    className="w-16 h-16 rounded-xl border-2 border-dashed border-gray-200 hover:border-[#189D91] hover:bg-teal-50 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-[#189D91] transition-all cursor-pointer"
                   >
-                    {uploading ? <FiLoader className="animate-spin" /> : <FiCamera size={20} />}
+                    {uploading ? <FiLoader className="animate-spin" /> : (
+                      <>
+                        <FiImage size={18} />
+                        <span className="text-[9px] font-bold uppercase">Gallery</span>
+                      </>
+                    )}
                   </button>
-                  <input type="file" multiple ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="absolute opacity-0 w-0 h-0 pointer-events-none" />
+                  <input type="file" ref={cameraInputRef} onChange={handleImageUpload} accept="image/*" capture="environment" className="sr-only" />
+                  <input type="file" multiple ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="sr-only" />
                 </div>
               </div>
 

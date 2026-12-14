@@ -264,7 +264,7 @@ const ManageB2CPlans = () => {
                     </div>
 
                     {/* B2C Feature Flags */}
-                    <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    <div className="mt-3 flex flex-wrap gap-1.5">
                       {[
                         { key: 'fastestDelivery', icon: LuTruck, label: 'Fast' },
                         { key: 'emiAvailable', icon: LuCreditCard, label: 'EMI' },
@@ -272,7 +272,7 @@ const ManageB2CPlans = () => {
                         { key: 'hireContractor', icon: LuHammer, label: 'Contractor' },
                         { key: 'hireArchitect', icon: LuBuilding2, label: 'Architect' },
                       ].map(({ key, icon: Icon, label }) => (
-                        <span key={key} className={`text-center py-1 rounded-lg text-[9px] font-bold border ${
+                        <span key={key} className={`text-center px-2 py-1 rounded-lg text-[9px] font-bold border whitespace-nowrap ${
                           plan[key] ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-50 text-gray-300 border-gray-100'
                         }`}>
                           {label}

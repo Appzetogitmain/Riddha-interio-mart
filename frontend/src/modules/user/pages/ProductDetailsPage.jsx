@@ -512,13 +512,64 @@ const ProductDetailsPage = () => {
                   transition={{ duration: 0.15 }}
                   className="h-full w-full"
                 >
-                  {allMedia[activeMediaIndex]?.type === 'video' ? (
-                    <iframe
-                      src={allMedia[activeMediaIndex].url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/').split('&')[0]}
-                      className="w-full h-full"
-                      allowFullScreen
-                    />
-                  ) : !(allMedia[activeMediaIndex] || product.images?.[0]) ? (
+                  {allMedia[activeMediaIndex]?.type === 'video' ? (() => {
+                    const rawUrl = String(allMedia[activeMediaIndex].url || '').trim();
+                    const normalizedUrl = rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+                    const isDirectVideo =
+                      /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(normalizedUrl) ||
+                      /\/video\/upload\//i.test(normalizedUrl);
+                    const ytMatch = normalizedUrl.match(
+                      /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
+                    );
+                    const vimeoMatch = normalizedUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+
+                    if (isDirectVideo) {
+                      return (
+                        <video
+                          src={normalizedUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="w-full h-full object-contain bg-black"
+                        />
+                      );
+                    }
+                    if (ytMatch?.[1]) {
+                      return (
+                        <iframe
+                          src={`https://www.youtube.com/embed/${ytMatch[1]}`}
+                          title="Product video"
+                          className="w-full h-full border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      );
+                    }
+                    if (vimeoMatch?.[1]) {
+                      return (
+                        <iframe
+                          src={`https://player.vimeo.com/video/${vimeoMatch[1]}`}
+                          title="Product video"
+                          className="w-full h-full border-0"
+                          allow="autoplay; fullscreen; picture-in-picture"
+                          allowFullScreen
+                        />
+                      );
+                    }
+                    return (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white p-6 text-center gap-3">
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-300">Product Video</p>
+                        <a
+                          href={normalizedUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-5 py-2.5 rounded-full bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                        >
+                          Open Video
+                        </a>
+                      </div>
+                    );
+                  })() : !(allMedia[activeMediaIndex] || product.images?.[0]) ? (
                     <ProductImage src="" alt={product.name} className="h-full w-full" />
                   ) : (
                     <ZoomableImage
@@ -856,21 +907,47 @@ const ProductDetailsPage = () => {
           open={openSection === 'vendor'}
           onToggle={() => toggleSection('vendor')}
         >
-          <div className="px-5 py-4 flex items-center gap-4">
-            <div className="w-10 h-10 bg-gray-100 flex items-center justify-center text-gray-400">
-              <FiPackage size={20} />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-bold text-gray-900">{product.brand?.name || product.vendorName || 'Verified Vendor'}</p>
-              <div className="flex items-center gap-3 mt-1">
-                <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1"><FiCheck size={9} /> Verified Seller</span>
-                <span className="text-[10px] font-bold text-amber-500 flex items-center gap-1"><FiStar size={9} /> 4.9 Rating</span>
+          {(() => {
+            const vendorName = product.seller?.shopName || product.brand?.name || product.vendorName || 'Verified Vendor';
+            const rawRating = Number(product.seller?.rating ?? product.rating ?? 0);
+            const hasRating = Number.isFinite(rawRating) && rawRating > 0;
+            const handleViewShop = () => {
+              const sellerId = product.seller?._id || (typeof product.seller === 'string' ? product.seller : '');
+              if (sellerId) {
+                navigate(`/products?seller=${encodeURIComponent(sellerId)}`);
+              } else {
+                navigate('/products');
+              }
+            };
+
+            return (
+              <div className="px-5 py-4 flex items-center gap-4">
+                <div className="w-10 h-10 bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+                  <FiPackage size={20} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-gray-900 truncate">{vendorName}</p>
+                  <div className="flex items-center gap-3 mt-1 flex-wrap">
+                    <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1"><FiCheck size={9} /> Verified Seller</span>
+                    {hasRating ? (
+                      <span className="text-[10px] font-bold text-amber-500 flex items-center gap-1">
+                        <FiStar size={9} /> {rawRating.toFixed(1)} Rating
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-semibold text-gray-400">No ratings yet</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleViewShop}
+                  className="text-[10px] font-bold text-[#189D91] flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                >
+                  View Shop <FiExternalLink size={10} />
+                </button>
               </div>
-            </div>
-            <button className="text-[10px] font-bold text-[#189D91] flex items-center gap-1 hover:underline">
-              View Shop <FiExternalLink size={10} />
-            </button>
-          </div>
+            );
+          })()}
         </AccordionSection>
 
         {/* Shipping & Payment Policy */}

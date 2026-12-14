@@ -44,7 +44,7 @@ exports.getOrderTracking = async (req, res, next) => {
       .populate('orderItems.product', 'name images price category')
       .populate('assignedStaff', 'name phone vehicleNumber drivingLicense photo')
       .populate('deliveryBoy', 'fullName name phone vehicleNumber vehicleType avatar rating')
-      .populate('seller', 'fullName shopName phone shopAddress');
+      .populate('seller', 'fullName shopName phone shopAddress city businessAddress cityStatePin');
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order tracking record not found' });
@@ -64,10 +64,10 @@ exports.getOrderTracking = async (req, res, next) => {
         partnerId: order.assignedStaff._id,
         name: order.assignedStaff.name,
         phone: order.assignedStaff.phone,
-        photo: order.assignedStaff.photo || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+        photo: order.assignedStaff.photo || '',
         rating: 4.9,
         vehicle: 'Delivery Van',
-        vehicleNo: order.assignedStaff.vehicleNumber || 'RJ-14-GC-5892'
+        vehicleNo: order.assignedStaff.vehicleNumber || ''
       };
       if (!order.proofOfDelivery?.otp && !order.deliveryOtp) {
         order.deliveryOtp = generateOTP();
@@ -78,10 +78,10 @@ exports.getOrderTracking = async (req, res, next) => {
         partnerId: order.deliveryBoy._id,
         name: order.deliveryBoy.fullName || order.deliveryBoy.name,
         phone: order.deliveryBoy.phone,
-        photo: order.deliveryBoy.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+        photo: order.deliveryBoy.avatar || '',
         rating: order.deliveryBoy.rating || 4.9,
-        vehicle: order.deliveryBoy.vehicleType || 'Electric Van',
-        vehicleNo: order.deliveryBoy.vehicleNumber || 'RJ-14-EQ-8812'
+        vehicle: order.deliveryBoy.vehicleType || 'Delivery Partner',
+        vehicleNo: order.deliveryBoy.vehicleNumber || ''
       };
       if (!order.proofOfDelivery?.otp && !order.deliveryOtp) {
         order.deliveryOtp = generateOTP();
@@ -126,7 +126,7 @@ exports.getLiveLocation = async (req, res, next) => {
     let order = await Order.findById(orderId)
       .populate('assignedStaff', 'name phone vehicleNumber drivingLicense photo')
       .populate('deliveryBoy', 'fullName name phone vehicleNumber vehicleType avatar rating')
-      .populate('seller', 'fullName shopName phone shopAddress');
+      .populate('seller', 'fullName shopName phone shopAddress city businessAddress cityStatePin');
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });

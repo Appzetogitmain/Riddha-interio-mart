@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LuX, LuDownload } from 'react-icons/lu';
+import { LuX, LuDownload, LuExternalLink } from 'react-icons/lu';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../../shared/utils/api';
 
@@ -32,8 +32,23 @@ const InvoiceViewerModal = ({ orderId, docType = 'customer', onClose }) => {
         });
         if (cancelled) return;
 
-        const blob = new Blob([res.data], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
+        const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
+        const header = await blob.slice(0, 5).text().catch(() => '');
+        if (!header.startsWith('%PDF-')) {
+          let message = `Unable to load ${config.title.toLowerCase()}.`;
+          try {
+            const text = await blob.text();
+            const parsed = JSON.parse(text);
+            message = parsed?.message || parsed?.error || message;
+          } catch {
+            // keep default message
+          }
+          if (!cancelled) setError(message);
+          return;
+        }
+
+        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+        const url = URL.createObjectURL(pdfBlob);
         objectUrlRef.current = url;
         setPdfUrl(url);
       } catch (err) {
@@ -103,12 +118,22 @@ const InvoiceViewerModal = ({ orderId, docType = 'customer', onClose }) => {
           <h3 className="font-bold text-slate-900">{config.title}</h3>
           <div className="flex items-center gap-2">
             {pdfUrl && (
-              <button
-                onClick={handleDownload}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition-all"
-              >
-                <LuDownload size={14} /> Download
-              </button>
+              <>
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#189D91] bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-lg transition-all"
+                >
+                  <LuExternalLink size={14} /> Open
+                </a>
+                <button
+                  onClick={handleDownload}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition-all"
+                >
+                  <LuDownload size={14} /> Download
+                </button>
+              </>
             )}
             <button onClick={onClose} className="p-2 bg-white rounded-full text-slate-400 hover:text-rose-500 shadow-sm border border-slate-100">
               <LuX size={16} />
@@ -127,7 +152,7 @@ const InvoiceViewerModal = ({ orderId, docType = 'customer', onClose }) => {
             </div>
           )}
           {!loading && pdfUrl && (
-            <iframe src={`${pdfUrl}#view=FitH`} title={config.title} className="w-full h-[75vh] md:h-[70vh] border-0" />
+            <iframe src={pdfUrl} title={config.title} className="w-full h-[75vh] md:h-[70vh] border-0 bg-white" />
           )}
         </div>
       </motion.div>

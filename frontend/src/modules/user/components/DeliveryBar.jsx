@@ -4,15 +4,13 @@ import { FiChevronDown } from 'react-icons/fi';
 import { useLocation } from 'react-router-dom';
 import { getDeliveryEstimate } from '../../../shared/utils/delivery';
 import BulkOrderModal from './BulkOrderModal';
+import PincodeModal from './PincodeModal';
 
 const DeliveryBar = () => {
   const location = useLocation();
   const [pincode, setPincode] = useState('');
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
-
-  if (location.pathname.toLowerCase().includes('/splash') || location.pathname.toLowerCase().includes('/onboarding')) {
-    return null;
-  }
+  const [isPincodeModalOpen, setIsPincodeModalOpen] = useState(false);
 
   useEffect(() => {
     const updatePincode = () => {
@@ -36,6 +34,10 @@ const DeliveryBar = () => {
     };
   }, []);
 
+  if (location.pathname.toLowerCase().includes('/splash') || location.pathname.toLowerCase().includes('/onboarding')) {
+    return null;
+  }
+
   const estimate = getDeliveryEstimate(pincode || '452018');
 
   return (
@@ -45,7 +47,11 @@ const DeliveryBar = () => {
           <span className="text-[12px] font-bold text-[#1a1a1a] leading-tight flex items-center gap-1.5">
             Delivery in <span className="text-[#189D91]">{estimate.time}</span>
           </span>
-          <button className="flex items-center gap-1 text-[11px] text-gray-500 font-semibold mt-0.5 group">
+          <button
+            type="button"
+            onClick={() => setIsPincodeModalOpen(true)}
+            className="flex items-center gap-1 text-[11px] text-gray-500 font-semibold mt-0.5 group cursor-pointer"
+          >
             to <span className="text-[#189D91]">{pincode || '452018'}</span>
             <FiChevronDown className="w-3 h-3 text-gray-400 group-hover:text-[#189D91] transition-colors" />
           </button>
@@ -66,6 +72,10 @@ const DeliveryBar = () => {
         isOpen={isBulkModalOpen}
         onClose={() => setIsBulkModalOpen(false)}
       />
+
+      {isPincodeModalOpen && (
+        <PincodeModal onComplete={() => setIsPincodeModalOpen(false)} />
+      )}
     </>
   );
 };

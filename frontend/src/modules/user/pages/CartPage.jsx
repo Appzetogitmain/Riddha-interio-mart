@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../data/CartContext';
 import { useUser } from '../data/UserContext';
-import { FiArrowRight, FiShoppingBag, FiTrash2, FiClock, FiPlus, FiMinus, FiSearch, FiX, FiArrowLeft, FiStar } from 'react-icons/fi';
+import { FiArrowRight, FiShoppingBag, FiTrash2, FiClock, FiPlus, FiMinus, FiX, FiArrowLeft, FiStar } from 'react-icons/fi';
 import Button from '../../../shared/components/Button';
 import { getDeliveryEstimate } from '../../../shared/utils/delivery';
 import SmartGuide from '../components/SmartGuide';
@@ -47,11 +47,16 @@ const CartPage = () => {
   const gstAmount = pricingBreakdown?.taxAmount || 0;
   const totalPrice = pricingBreakdown?.totalPrice || 0;
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const handleSearch = (e) => {
-    if (e.key === 'Enter' && searchQuery.trim()) {
-      navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
+  const getVariantBadges = (item) => {
+    const lineAttrs = getLinePricing(item)?.variantAttributes;
+    const matchedVariant = !lineAttrs && !item.variantAttributes && item.variantId && Array.isArray(item.variants)
+      ? item.variants.find((v) => String(v._id) === String(item.variantId))
+      : null;
+    const attrs = lineAttrs || item.variantAttributes || matchedVariant?.attributes || null;
+    if (!attrs || typeof attrs !== 'object') return [];
+    return Object.entries(attrs)
+      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
+      .map(([k, val]) => `${k}: ${val}`);
   };
 
   const handleAction = () => {
@@ -67,7 +72,7 @@ const CartPage = () => {
       <div className="min-h-[70vh] flex flex-col justify-between pb-32">
         {/* Mobile Header for consistency */}
         <div className="md:hidden bg-[#189D91] text-white px-5 py-4 flex items-center justify-between sticky top-0 z-20">
-          <button onClick={() => window.history.back()} className="text-white hover:text-white/80 transition-colors">
+          <button onClick={() => navigate('/')} className="text-white hover:text-white/80 transition-colors">
             <FiArrowLeft size={22} />
           </button>
           <h1 className="text-lg font-bold flex-1 text-center pr-5">Cart</h1>
@@ -143,6 +148,18 @@ const CartPage = () => {
                       <div className="flex justify-between items-start">
                         <div>
                           <h3 className="font-bold text-gray-900 text-lg">{item.name}</h3>
+                          {getVariantBadges(item).length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {getVariantBadges(item).map((badge) => (
+                                <span
+                                  key={badge}
+                                  className="text-[11px] font-semibold text-[#189D91] bg-[#189D91]/10 border border-[#189D91]/20 px-2 py-0.5 rounded-md"
+                                >
+                                  {badge}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <p className="text-sm font-semibold text-gray-700">₹{unitPrice(item)?.toLocaleString('en-IN')}</p>
                             {getLinePricing(item)?.mrp > unitPrice(item) && (
@@ -211,6 +228,11 @@ const CartPage = () => {
                         <h4 className="text-[15px] font-bold text-gray-800 line-clamp-1">{item.name}</h4>
                         <span className="text-[15px] font-bold text-gray-900 ml-2">₹{((unitPrice(item) || 0) * item.quantity).toLocaleString('en-IN')}</span>
                       </div>
+                      {getVariantBadges(item).length > 0 && (
+                        <p className="text-[11px] font-semibold text-[#189D91] mt-0.5 line-clamp-1">
+                          {getVariantBadges(item).join(' • ')}
+                        </p>
+                      )}
                       <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity}{item.quantity > 1 ? ` · ₹${unitPrice(item)?.toLocaleString('en-IN')} each` : ''}</p>
                     </div>
                   </div>
@@ -221,7 +243,7 @@ const CartPage = () => {
               <div className="space-y-4">
                 <div className="flex justify-between text-[15px]">
                   <div>
-                    <span className="text-gray-500 font-medium">Subtotal</span>
+                    <span className="text-gray-500 font-medium">{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
                     {gstAmount > 0 && (
                       <p className="text-[11px] text-gray-400 font-medium mt-0.5">
                         Incl. GST ₹{gstAmount?.toLocaleString('en-IN')}
@@ -284,33 +306,13 @@ const CartPage = () => {
 
 
       {/* ======================= MOBILE VIEW ======================= */}
-      <div className="md:hidden pb-40">
+      <div className="md:hidden pb-56">
         {/* Mobile Header */}
         <div className="bg-[#189D91] text-white px-5 py-4 flex items-center justify-between sticky top-0 z-20">
-          <button onClick={() => window.history.back()} className="text-white hover:text-white/80 transition-colors">
+          <button onClick={() => navigate('/')} className="text-white hover:text-white/80 transition-colors">
             <FiArrowLeft size={22} />
           </button>
           <h1 className="text-lg font-bold flex-1 text-center pr-5">Cart</h1>
-        </div>
-
-        {/* Mobile Search */}
-        <div className="px-5 py-4 bg-white">
-          <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5 flex items-center gap-2.5 text-gray-400 focus-within:ring-2 focus-within:ring-[#36A18B]/20 transition-all">
-            <button
-              onClick={() => { if (searchQuery.trim()) navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`); }}
-              className="text-gray-400 hover:text-[#189D91] transition-colors flex-shrink-0"
-            >
-              <FiSearch size={18} />
-            </button>
-            <input
-              type="text"
-              placeholder="Search products or brands..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleSearch}
-              className="bg-transparent border-none outline-none w-full text-[15px] font-medium text-gray-700 placeholder:text-gray-400"
-            />
-          </div>
         </div>
 
         {/* Mobile Item List */}
@@ -337,10 +339,28 @@ const CartPage = () => {
                     </div>
                     <div className="flex-1 pt-1 pr-6">
                       <h3 className="text-[15px] font-bold text-gray-900 leading-tight mb-1">{item.name}</h3>
+                      {getVariantBadges(item).length > 0 && (
+                        <div className="flex flex-wrap gap-1 mb-1">
+                          {getVariantBadges(item).map((badge) => (
+                            <span
+                              key={badge}
+                              className="text-[10px] font-semibold text-[#189D91] bg-[#189D91]/10 px-1.5 py-0.5 rounded"
+                            >
+                              {badge}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <p className="text-[13px] font-medium text-gray-500 mb-1">Price- ₹{unitPrice(item)?.toLocaleString('en-IN')}</p>
-                      <div className="flex items-center text-[13px] font-medium text-gray-500">
-                        <span>Rating- <span className="text-amber-400 mx-0.5">⭐</span> {item.averageRating || '4.7'} ({item.totalReviews || '913'})</span>
-                      </div>
+                      {(() => {
+                        const r = Number(item.averageRating ?? item.rating ?? 0);
+                        const count = Number(item.totalReviews ?? item.numReviews ?? 0);
+                        return r > 0 ? (
+                          <div className="flex items-center text-[13px] font-medium text-gray-500">
+                            <span>Rating- <span className="text-amber-400 mx-0.5">⭐</span> {r.toFixed(1)}{count > 0 ? ` (${count})` : ''}</span>
+                          </div>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
 
@@ -372,7 +392,7 @@ const CartPage = () => {
         <div className="px-5 py-6 space-y-3 border-b border-gray-100 bg-white">
           <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
             <div>
-              <span>Subtotal</span>
+              <span>{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
               {gstAmount > 0 && (
                 <p className="text-[11px] text-gray-400 mt-0.5">Incl. GST ₹{gstAmount?.toLocaleString('en-IN')}</p>
               )}
@@ -400,7 +420,7 @@ const CartPage = () => {
         </div>
 
         {/* Mobile Sticky Footer */}
-        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg px-5 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-40 border-t border-gray-100 shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">
+        <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-0 right-0 bg-white/95 backdrop-blur-lg px-5 py-3.5 z-30 border-t border-gray-100 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]">
           <button
             onClick={handleAction}
             className="w-full bg-[#189D91] hover:bg-[#14847a] text-white py-[18px] rounded-full font-bold text-[17px] shadow-sm transition-all active:scale-[0.98]"

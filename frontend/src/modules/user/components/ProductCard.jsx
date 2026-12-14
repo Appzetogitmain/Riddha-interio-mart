@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { FiShoppingCart, FiMinus, FiPlus, FiHeart } from 'react-icons/fi';
+import { FiShoppingCart, FiMinus, FiPlus, FiHeart, FiX } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { useCart } from '../data/CartContext';
 import { useWishlist } from '../data/WishlistContext';
@@ -70,6 +70,11 @@ const StockIndicator = ({ stock }) => {
 const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
   const { addToCart, getItemQuantity, updateQuantity } = useCart();
   const { user } = useUser();
+  const [variantModalOpen, setVariantModalOpen] = useState(false);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const productVariants = Array.isArray(product.variants) ? product.variants : [];
+  const hasVariants = productVariants.length > 0;
+
   const productId = product.id || product._id;
   const quantity = getItemQuantity(productId);
   const isList = variant === 'list';
@@ -261,11 +266,20 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
 
             {quantity === 0 ? (
               <button
-                onClick={(e) => { e.preventDefault(); addToCart(product); }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (hasVariants) {
+                    setSelectedVariantIdx(0);
+                    setVariantModalOpen(true);
+                  } else {
+                    addToCart(product);
+                  }
+                }}
                 className={`w-full flex items-center justify-center gap-1.5 bg-[#189D91] hover:bg-[#14847a] text-white px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-[11px] md:text-[13px] font-bold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap`}
               >
                 <FiShoppingCart className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-                Add to Cart
+                {hasVariants ? 'Select Option' : 'Add to Cart'}
               </button>
             ) : (
               <div className="w-full flex items-center justify-between bg-gray-50 rounded-xl border border-gray-200 px-1">
@@ -287,6 +301,80 @@ const ProductCard = ({ product, index = 0, variant = 'grid' }) => {
           </div>
         </div>
       </div>
+
+      {variantModalOpen && hasVariants && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setVariantModalOpen(false); }}
+        >
+          <div
+            className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          >
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#189D91]">Select Variant</p>
+                <h4 className="text-sm font-bold text-gray-900 truncate">{product.name}</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVariantModalOpen(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                aria-label="Close variant selector"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+            <div className="p-4 space-y-2.5 overflow-y-auto">
+              {productVariants.map((v, idx) => {
+                const attrText = v.attributes
+                  ? Object.entries(v.attributes).map(([k, val]) => `${k}: ${val}`).join(' • ')
+                  : (v.sku || `Option ${idx + 1}`);
+                const vPrice = Number(v.discountPrice || 0) > 0 && Number(v.discountPrice) < Number(v.price || 0)
+                  ? Number(v.discountPrice)
+                  : Number(v.price || displayPrice);
+                const isSelected = idx === selectedVariantIdx;
+                return (
+                  <button
+                    key={v._id || idx}
+                    type="button"
+                    onClick={() => setSelectedVariantIdx(idx)}
+                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                      isSelected ? 'border-[#189D91] bg-[#189D91]/5' : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-gray-900 truncate">{attrText || `Option ${idx + 1}`}</p>
+                      {v.sku && <p className="text-[10px] text-gray-400 mt-0.5">SKU: {v.sku}</p>}
+                    </div>
+                    <span className="text-xs font-black text-gray-900 shrink-0">₹{vPrice.toLocaleString('en-IN')}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="p-4 border-t border-gray-100 flex items-center gap-2.5">
+              <Link
+                to={`/products/${productId}`}
+                onClick={() => setVariantModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50"
+              >
+                View Details
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = productVariants[selectedVariantIdx] || null;
+                  addToCart(product, 1, chosen);
+                  setVariantModalOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold"
+              >
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

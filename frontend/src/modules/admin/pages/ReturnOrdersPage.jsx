@@ -94,7 +94,7 @@ const ReturnOrdersPage = () => {
                           <img src={ret.product?.images?.[0]} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                           <div>
                             <p className="font-bold text-gray-900 max-w-[200px] truncate">{ret.product?.name}</p>
-                            <p className="text-[10px] text-gray-500">Order: #{ret.order?.slice(-6).toUpperCase()}</p>
+                            <p className="text-[10px] text-gray-500">Order: #{ret.order?.slice(-8).toUpperCase()}</p>
                           </div>
                         </div>
                       </td>

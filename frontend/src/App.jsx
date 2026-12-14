@@ -60,9 +60,9 @@ function App() {
   const shouldHideHeader = isDashboardLayout || isCheckoutPath || (userSpecialPaths.includes(location.pathname) && isMobile) || isTrackOrderPath;
 
   useEffect(() => {
-    // Check if pincode is set in localStorage
-    const savedPincode = localStorage.getItem('userPincode');
-    if (!savedPincode && !isDashboardLayout) {
+    // Show location popup on every fresh app open/session on user-facing pages
+    const popupShownThisSession = sessionStorage.getItem('locationPopupShown') === 'true';
+    if (!popupShownThisSession && !isDashboardLayout) {
       setShowPincodeModal(true);
     }
   }, [isDashboardLayout]);
@@ -72,6 +72,7 @@ function App() {
   }, [location.pathname]);
 
   const handlePincodeComplete = () => {
+    sessionStorage.setItem('locationPopupShown', 'true');
     setShowPincodeModal(false);
   };
 
@@ -81,6 +82,7 @@ function App() {
         position="top-center"
         reverseOrder={false}
         toastOptions={{
+          duration: 3000,
           style: {
             background: '#ffffff',
             color: '#0f172a',
@@ -97,12 +99,12 @@ function App() {
       {showPincodeModal && <PincodeModal onComplete={handlePincodeComplete} />}
 
       {/* Global Notifications */}
-      {user?.role === 'admin' ? (
+      {isSellerPath ? null : user?.role === 'admin' ? (
         <AdminNotifications token={user.token || 'cookie'} />
       ) : user?.role === 'seller' ? (
         <SellerNotifications token={user.token || 'cookie'} />
       ) : (
-        user && <UserNotifications token={user.token || 'cookie'} />
+        !isAdminPath && user && <UserNotifications token={user.token || 'cookie'} />
       )}
 
       {/* Global Professional Broadcast Notification Modal */}

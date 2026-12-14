@@ -13,17 +13,28 @@ import {
   Bell, 
   MessageSquare,
   LayoutGrid,
-  Settings
+  Settings,
+  RefreshCw
 } from 'lucide-react';
 import NotificationDropdown from '../../../shared/components/NotificationDropdown';
 import useSellerNotificationFeed from '../hooks/useSellerNotificationFeed';
 import { motion, AnimatePresence } from 'framer-motion';
 import AiAssistantWidget from '../../user/components/AiAssistantWidget';
+import SellerNotifications from './SellerNotifications';
 
 const SellerLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleGlobalRefresh = () => {
+    setRefreshing(true);
+    setRefreshKey((k) => k + 1);
+    sellerFeed.refresh();
+    setTimeout(() => setRefreshing(false), 600);
+  };
   const { sellerLogout, seller } = useSeller();
   const navigate = useNavigate();
 
@@ -97,6 +108,17 @@ const SellerLayout = () => {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2 md:gap-5">
+            {/* Global Page Refresh */}
+            <button
+              type="button"
+              onClick={handleGlobalRefresh}
+              title="Refresh page data"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition-all shadow-sm cursor-pointer"
+            >
+              <RefreshCw size={15} className={refreshing ? 'animate-spin text-seller-primary' : ''} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
             {/* Ask Tejas Header Quick Launch */}
             <button
               onClick={() => {
@@ -187,10 +209,11 @@ const SellerLayout = () => {
 
         {/* Main Content Area */}
         <main className="portal-content flex-1 overflow-y-auto p-4 md:p-8 pb-24 lg:pb-8 custom-scrollbar bg-slate-50/50">
-          <Outlet />
+          <Outlet key={refreshKey} />
         </main>
       </div>
       <AiAssistantWidget />
+      <SellerNotifications token={activeUser?.token || 'cookie'} />
     </div>
   );
 };

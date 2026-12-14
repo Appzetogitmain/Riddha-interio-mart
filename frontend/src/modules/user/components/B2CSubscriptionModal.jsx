@@ -57,10 +57,11 @@ const FALLBACK_PLANS = [
   }
 ];
 
-const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) => {
+const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold', onlySelectedPlan = false }) => {
   const { user, setUser } = useUser();
   const navigate = useNavigate();
   const [selectedPlanId, setSelectedPlanId] = useState(defaultPlanId);
+  const [showAllPlans, setShowAllPlans] = useState(!onlySelectedPlan);
   const [loading, setLoading] = useState(false);
   const [loadingPlanId, setLoadingPlanId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -70,6 +71,12 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
   useEffect(() => {
     if (defaultPlanId) setSelectedPlanId(defaultPlanId);
   }, [defaultPlanId]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShowAllPlans(!onlySelectedPlan);
+    }
+  }, [isOpen, onlySelectedPlan, defaultPlanId]);
 
   // Preload Razorpay script when modal opens
   useEffect(() => {
@@ -162,9 +169,25 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
         if (verifyRes.data.success) {
           setSuccessMsg(`🎉 ${plan.name} Plan Activated! Hire features & express delivery unlocked.`);
           if (verifyRes.data.user) {
-            const updatedUser = { ...user, b2cSubscription: verifyRes.data.user.b2cSubscription };
-            setUser(updatedUser);
-            localStorage.setItem('riddha_user', JSON.stringify(updatedUser));
+            let storedAuth = {};
+            try {
+              storedAuth = JSON.parse(localStorage.getItem('riddha_user') || '{}') || {};
+            } catch {
+              storedAuth = {};
+            }
+            setUser((prev) => {
+              const base = prev || user || storedAuth || {};
+              const nextUser = {
+                ...storedAuth,
+                ...base,
+                b2cSubscription: verifyRes.data.user.b2cSubscription,
+                role: base.role || storedAuth.role || 'user',
+                token: storedAuth.token || base.token,
+                refreshToken: storedAuth.refreshToken || base.refreshToken,
+              };
+              localStorage.setItem('riddha_user', JSON.stringify(nextUser));
+              return nextUser;
+            });
           }
           setTimeout(() => onClose(), 2500);
         } else {
@@ -261,10 +284,10 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
             </button>
             <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-black uppercase tracking-wider mb-1.5 backdrop-blur-sm">
               <LuCrown className="w-3.5 h-3.5 text-[#FFC93C]" />
-              B2C UPGRADE TO PRO PLAN
+              {isB2CActive ? 'B2C UPGRADE TO PRO PLAN' : 'B2C PRO SUBSCRIPTION'}
             </div>
             <h2 className="text-xl md:text-2xl font-black tracking-tight text-white drop-shadow-sm">
-              Upgrade to Pro Plan for B2C users
+              {isB2CActive ? 'Upgrade to Pro Plan for B2C users' : 'Subscribe to Pro Plan for B2C users'}
             </h2>
             <p className="text-xs md:text-sm text-white/90 font-medium mt-0.5 max-w-xl mx-auto">
               Get Fastest Delivery, EMI options, and unlock Hire Designer, Contractor & Architect services.
@@ -299,8 +322,15 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
 
           {/* Plans Grid */}
           <div className="p-4 md:p-5 lg:px-7 lg:pt-6 lg:pb-5 overflow-y-auto custom-scrollbar flex-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-              {activePlans.map((plan) => {
+            {(() => {
+              const displayedPlans = !showAllPlans && selectedPlanId
+                ? activePlans.filter((p) => p.id === selectedPlanId)
+                : activePlans;
+              const isSinglePlanView = displayedPlans.length === 1;
+              return (
+                <>
+                  <div className={isSinglePlanView ? 'max-w-md mx-auto' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5'}>
+                    {displayedPlans.map((plan) => {
                 const isSelected = selectedPlanId === plan.id;
                 const isCurrentPlan = isB2CActive && currentPlanId === plan.id;
                 const isDowngrade = isB2CActive && currentPlanPrice > -1 && plan.price < currentPlanPrice;
@@ -407,7 +437,7 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
                           ) : isDowngrade ? (
                             <>Downgrade Not Allowed</>
                           ) : (
-                            <><FiZap className="w-4 h-4" /> Subscribe {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}</>
+                            <><FiZap className="w-4 h-4" /> {isB2CActive ? 'Upgrade to' : 'Subscribe'} {plan.name.replace(/[^a-zA-Z\s]/g, '').trim()}</>
                           )}
                         </>
                       )}
@@ -416,6 +446,20 @@ const B2CSubscriptionModal = ({ isOpen, onClose, defaultPlanId = 'b2c-gold' }) =
                 );
               })}
             </div>
+                  {isSinglePlanView && activePlans.length > 1 && (
+                    <div className="mt-4 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPlans(true)}
+                        className="text-xs font-bold text-[#189D91] hover:underline cursor-pointer"
+                      >
+                        Compare all {activePlans.length} plans
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             {/* Trust Bar */}
             <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs font-semibold">

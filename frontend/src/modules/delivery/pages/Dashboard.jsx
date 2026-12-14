@@ -46,7 +46,6 @@ const Dashboard = () => {
     }
   });
   const navigate = useNavigate();
-  const [updating, setUpdating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeShiftTime, setActiveShiftTime] = useState('Offline');
   const [deliveryCommissionRate, setDeliveryCommissionRate] = useState(50.00);
@@ -114,6 +113,14 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchDashboardData();
+    const syncDeliveryUser = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('riddha_delivery') || 'null');
+        if (stored) setDeliveryUser(stored);
+      } catch {}
+    };
+    window.addEventListener('deliveryStatusUpdated', syncDeliveryUser);
+    return () => window.removeEventListener('deliveryStatusUpdated', syncDeliveryUser);
   }, []);
 
   useEffect(() => {
@@ -149,30 +156,6 @@ const Dashboard = () => {
       if (intervalId) clearInterval(intervalId);
     };
   }, [deliveryUser?.status, deliveryUser?.lastOnlineTime]);
-
-  const toggleStatus = async () => {
-    if (deliveryUser?.approvalStatus !== 'Approved') return;
-    setUpdating(true);
-    try {
-      const nextStatus = deliveryUser?.status === 'Available' ? 'Offline' : 'Available';
-      const { data } = await api.put('/delivery/status', { status: nextStatus });
-      if (data.success) {
-        setDeliveryUser(prev => {
-          const updated = { 
-            ...prev, 
-            status: data.data.status, 
-            lastOnlineTime: data.data.lastOnlineTime 
-          };
-          localStorage.setItem('riddha_delivery', JSON.stringify(updated));
-          return updated;
-        });
-      }
-    } catch (err) {
-      console.error('Status update failed:', err);
-    } finally {
-      setUpdating(false);
-    }
-  };
 
   const handleDepositSubmit = async (e) => {
     e.preventDefault();
@@ -243,20 +226,6 @@ const Dashboard = () => {
                     <LuClock size={14} className="text-[#189D91]" />
                     <span className="text-xs font-semibold text-slate-600">Active Shift: {activeShiftTime}</span>
                  </div>
-                 <button 
-                   onClick={toggleStatus}
-                   disabled={updating}
-                   className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-all ${
-                     deliveryUser?.status === 'Available' 
-                       ? 'bg-emerald-50 text-emerald-600 border-emerald-100 shadow-sm' 
-                       : 'bg-slate-50 text-slate-500 border-slate-200'
-                   }`}
-                 >
-                    <div className={`w-1.5 h-1.5 rounded-full ${deliveryUser?.status === 'Available' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">
-                       {deliveryUser?.status === 'Available' ? 'Online' : 'Offline'}
-                    </span>
-                 </button>
               </div>
            </div>
         </div>

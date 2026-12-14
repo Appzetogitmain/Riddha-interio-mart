@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 import {
   LuTruck, LuUser, LuMail, LuPhone, LuCheck, LuX, LuTrash2,
   LuSearch, LuFileText, LuShieldCheck, LuBriefcase,
-  LuCircleCheck, LuCircleAlert, LuImage
+  LuCircleCheck, LuCircleAlert, LuImage, LuEye
 } from 'react-icons/lu';
 import { FiMoreVertical } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
@@ -161,11 +161,11 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-// ─── Document Viewer Drawer ───────────────────────────────────────────────────
-const DocumentDrawer = ({ partner, onClose }) => {
+// ─── Partner Detail & Document Viewer Drawer ──────────────────────────────────
+const DocumentDrawer = ({ partner, onClose, onStatusUpdate }) => {
   if (!partner) return null;
   const docs = partner.documents || {};
-  const hasDocs = Object.values(docs).some(v => v && v.trim());
+  const plateNumber = partner.vehicleNumber || partner.vehicleDetails?.plateNumber || 'Not provided';
 
   return (
     <AnimatePresence>
@@ -182,44 +182,123 @@ const DocumentDrawer = ({ partner, onClose }) => {
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          className="relative w-full max-w-md bg-white shadow-2xl flex flex-col h-full overflow-hidden"
+          className="relative w-full max-w-lg bg-white shadow-2xl flex flex-col h-full overflow-hidden"
         >
           {/* Drawer Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 shrink-0">
-            <div>
-              <h3 className="text-base font-bold text-slate-800 leading-tight">{partner.fullName}</h3>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
-                Onboarding Documents
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-bold text-slate-800 leading-tight truncate">{partner.fullName}</h3>
+                <StatusBadge status={partner.approvalStatus || 'Pending'} />
+              </div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-1">
+                Joined {new Date(partner.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} • Live: {partner.status || 'Offline'}
               </p>
             </div>
             <button
               onClick={onClose}
-              className="w-9 h-9 bg-slate-100 hover:bg-slate-200 rounded-xl flex items-center justify-center text-slate-500 transition-colors"
+              className="w-9 h-9 bg-slate-100 hover:bg-slate-200 rounded-xl flex items-center justify-center text-slate-500 transition-colors shrink-0"
             >
               <LuX size={18} />
             </button>
           </div>
 
           {/* Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {!hasDocs ? (
-              <div className="text-center py-16">
-                <LuFileText size={40} className="mx-auto text-slate-200 mb-4" />
-                <p className="text-sm font-bold text-slate-400">No documents uploaded yet</p>
-                <p className="text-xs text-slate-300 mt-1">Partner hasn't submitted onboarding documents.</p>
+          <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            {/* Personal & Contact Info */}
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Partner Profile & Contact</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Full Name</span>
+                  <span className="font-semibold text-slate-800">{partner.fullName || '—'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Phone Number</span>
+                  <span className="font-semibold text-slate-800">{partner.phone || '—'}</span>
+                </div>
+                <div className="sm:col-span-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Email Address</span>
+                  <span className="font-semibold text-slate-800 break-all">{partner.email || '—'}</span>
+                </div>
               </div>
-            ) : (
-              Object.entries(DOC_LABELS).map(([key, label]) => {
+            </div>
+
+            {/* Vehicle & Delivery Stats */}
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Vehicle & Fleet Details</p>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Vehicle Type</span>
+                  <span className="font-semibold text-slate-800">{partner.vehicleType || '—'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Vehicle Number</span>
+                  <span className="font-semibold text-slate-800 uppercase">{plateNumber}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Completed Deliveries</span>
+                  <span className="font-semibold text-slate-800">{partner.totalDeliveries ?? 0}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Active Deliveries</span>
+                  <span className="font-semibold text-slate-800">{partner.activeDeliveries ?? 0}</span>
+                </div>
+              </div>
+              {Array.isArray(partner.servicePincodes) && partner.servicePincodes.length > 0 && (
+                <div className="pt-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Service Pincodes</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {partner.servicePincodes.map((pin) => (
+                      <span key={pin} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600">
+                        {pin}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Terms & Digital Signature */}
+            {(partner.termsSignature || partner.termsAgreedAt) && (
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Terms & Digital Signature</p>
+                  {partner.termsAgreedAt && (
+                    <span className="text-[10px] font-semibold text-slate-500">
+                      Signed {new Date(partner.termsAgreedAt).toLocaleDateString('en-IN')}
+                    </span>
+                  )}
+                </div>
+                {partner.termsSignature && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-2 flex justify-center">
+                    <img src={partner.termsSignature} alt="Partner Signature" className="max-h-20 object-contain" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Verification Documents */}
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Verification Documents</p>
+              {Object.entries(DOC_LABELS).map(([key, label]) => {
                 const url = docs[key];
-                if (!url || !url.trim()) return null;
-                const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(url) || url.startsWith('data:image');
+                const hasUrl = Boolean(url && String(url).trim());
+                const isImage = hasUrl && (/\.(jpg|jpeg|png|webp|gif)$/i.test(url) || url.startsWith('data:image'));
                 return (
                   <div key={key} className="border border-slate-100 rounded-xl overflow-hidden bg-slate-50">
-                    <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 bg-white">
-                      <LuShieldCheck size={14} className="text-[var(--color-primary)] shrink-0" />
-                      <span className="text-xs font-bold text-slate-700">{label}</span>
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-white">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <LuShieldCheck size={14} className={hasUrl ? 'text-[var(--color-primary)] shrink-0' : 'text-slate-300 shrink-0'} />
+                        <span className="text-xs font-bold text-slate-700 truncate">{label}</span>
+                      </div>
+                      <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        hasUrl ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'
+                      }`}>
+                        {hasUrl ? 'Uploaded' : 'Missing'}
+                      </span>
                     </div>
-                    {isImage ? (
+                    {!hasUrl ? null : isImage ? (
                       <div className="p-3">
                         <img
                           src={url}
@@ -251,15 +330,44 @@ const DocumentDrawer = ({ partner, onClose }) => {
                     )}
                   </div>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
 
           {/* Drawer Footer */}
-          <div className="shrink-0 px-6 py-4 border-t border-slate-100 bg-slate-50">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">
-              Verify all documents before approving
+          <div className="shrink-0 px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+              Verify details before approving
             </p>
+            <div className="flex items-center gap-2">
+              {partner.approvalStatus !== 'Rejected' && partner.approvalStatus !== 'Suspended' && (
+                <button
+                  type="button"
+                  onClick={() => { onStatusUpdate(partner._id, 'Rejected'); onClose(); }}
+                  className="px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
+                >
+                  Reject
+                </button>
+              )}
+              {partner.approvalStatus !== 'Approved' && (
+                <button
+                  type="button"
+                  onClick={() => { onStatusUpdate(partner._id, 'Approved'); onClose(); }}
+                  className="px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                >
+                  Approve Partner
+                </button>
+              )}
+              {partner.approvalStatus === 'Approved' && (
+                <button
+                  type="button"
+                  onClick={() => { onStatusUpdate(partner._id, 'Suspended'); onClose(); }}
+                  className="px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
+                >
+                  Suspend
+                </button>
+              )}
+            </div>
           </div>
         </motion.div>
       </div>
@@ -563,14 +671,14 @@ const FleetConsole = () => {
                         <StatusBadge status={partner.approvalStatus} />
                       </td>
 
-                      {/* Documents Button */}
+                      {/* Documents / Details Button */}
                       <td className="px-5 py-4">
                         <button
                           onClick={() => setDocPartner(partner)}
-                          className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-[var(--color-primary)] px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[var(--color-primary)] transition-all"
+                          className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[var(--color-primary)] px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[var(--color-primary)] transition-all whitespace-nowrap"
                         >
-                          <LuFileText size={13} />
-                          View Papers
+                          <LuEye size={13} />
+                          View Details
                         </button>
                       </td>
 
@@ -587,6 +695,12 @@ const FleetConsole = () => {
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
                             <div className="absolute right-10 top-3 w-52 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-20 overflow-hidden">
+                              <button
+                                onClick={() => { setDocPartner(partner); setActiveMenu(null); }}
+                                className="w-full text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2.5"
+                              >
+                                <LuEye size={13} /> View Full Details
+                              </button>
                               {/* Approve */}
                               {partner.approvalStatus !== 'Approved' && (
                                 <button
@@ -657,9 +771,13 @@ const FleetConsole = () => {
         </div>
       </div>
 
-      {/* ── Document Viewer Drawer ─────────────────────────────────────────── */}
+      {/* ── Partner Detail & Document Viewer Drawer ────────────────────────── */}
       {docPartner && (
-        <DocumentDrawer partner={docPartner} onClose={() => setDocPartner(null)} />
+        <DocumentDrawer
+          partner={docPartner}
+          onClose={() => setDocPartner(null)}
+          onStatusUpdate={handleStatusUpdate}
+        />
       )}
 
       {/* ── Delete Confirmation Modal ──────────────────────────────────────── */}

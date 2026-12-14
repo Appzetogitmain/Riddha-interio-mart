@@ -56,12 +56,25 @@ const EditProfile = () => {
         avatar: profile.avatar
       });
       if (data.success && data.data) {
-        setUser({ 
-          ...currentUser, 
-          fullName: data.data.fullName, 
-          email: data.data.email, 
-          phone: data.data.phone, 
-          avatar: data.data.avatar 
+        let storedAuth = {};
+        try {
+          storedAuth = JSON.parse(localStorage.getItem('riddha_user') || '{}') || {};
+        } catch {
+          storedAuth = {};
+        }
+        setUser((prev) => {
+          const base = prev || currentUser || storedAuth || {};
+          return {
+            ...storedAuth,
+            ...base,
+            fullName: data.data.fullName,
+            email: data.data.email,
+            phone: data.data.phone,
+            avatar: data.data.avatar,
+            role: base.role || data.data.role || 'user',
+            token: base.token || storedAuth.token,
+            refreshToken: base.refreshToken || storedAuth.refreshToken,
+          };
         });
         toast.success('Profile updated successfully!');
         navigate('/profile?tab=profile');

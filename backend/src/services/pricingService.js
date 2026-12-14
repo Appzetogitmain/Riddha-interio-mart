@@ -52,7 +52,10 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
 
     const originalPrice = Number((variant && variant.price) || product.price) || 0;
     const discountPrice = Number(variant ? variant.discountPrice : product.discountPrice) || 0;
-    const gstRate = Number(product.gstRate) || 18; // Default to 18% if not configured
+    const rawGst = product.gstRate;
+    const gstRate = (rawGst !== undefined && rawGst !== null && rawGst !== '' && !Number.isNaN(Number(rawGst)))
+      ? Number(rawGst)
+      : 18; // Default to 18% only when not configured
 
     // Selling price logic
     let displayPrice = originalPrice;
@@ -95,7 +98,7 @@ exports.calculateCartPricing = async (items, userType = 'customer') => {
     }
 
     const lineOriginal = originalPrice * qty;
-    const lineDiscount = (originalPrice - displayPrice) * qty;
+    const lineDiscount = Math.max(0, (originalPrice - displayPrice) * qty);
     const lineSellingTotal = displayPrice * qty;
 
     // Mathematical reverse-calculated inclusive GST:

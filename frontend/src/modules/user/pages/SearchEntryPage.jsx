@@ -27,6 +27,10 @@ const SearchEntryPage = () => {
     "Marble Tiles"
   ];
 
+  const recognitionRef = React.useRef(null);
+  const transcriptRef = React.useRef('');
+  const didSearchRef = React.useRef(false);
+
   useEffect(() => {
     const saved = localStorage.getItem('recentSearches');
     if (saved) setRecentSearches(JSON.parse(saved));
@@ -39,6 +43,14 @@ const SearchEntryPage = () => {
     } else {
       document.getElementById('main-search-input')?.focus();
     }
+
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {}
+      }
+    };
   }, [location.state]);
 
   // Voice Search Logic
@@ -49,26 +61,55 @@ const SearchEntryPage = () => {
       return;
     }
 
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {}
+    }
+
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-IN';
     recognition.interimResults = true;
+    recognition.continuous = false;
+
+    transcriptRef.current = '';
+    didSearchRef.current = false;
+    recognitionRef.current = recognition;
 
     recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      if (!didSearchRef.current && transcriptRef.current) {
+        didSearchRef.current = true;
+        handleSearch(transcriptRef.current);
+      }
+    };
     
     recognition.onresult = (event) => {
       const transcript = Array.from(event.results)
-        .map(result => result[0])
-        .map(result => result.transcript)
-        .join('');
+        .map(result => result[0]?.transcript || '')
+        .join('')
+        .trim();
       
+      transcriptRef.current = transcript;
       setQuery(transcript);
-      if (event.results[0].isFinal) {
+
+      const lastResult = event.results[event.results.length - 1];
+      if (lastResult?.isFinal && transcript && !didSearchRef.current) {
+        didSearchRef.current = true;
+        try {
+          recognition.stop();
+        } catch {}
         handleSearch(transcript);
       }
     };
 
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
   };
 
   // AI Image Search Logic

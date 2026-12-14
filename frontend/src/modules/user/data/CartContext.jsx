@@ -31,7 +31,21 @@ const applyVariant = (product, variant) => {
 export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {
-    throw new Error('useCart must be used within a CartProvider');
+    console.warn('[CartContext] useCart called outside of CartProvider. Providing safe fallback.');
+    return {
+      cart: [],
+      loading: false,
+      cartCount: 0,
+      cartTotal: 0,
+      pricingBreakdown: null,
+      addToCart: async () => ({ capped: false }),
+      removeFromCart: async () => {},
+      updateQuantity: async () => ({ capped: false }),
+      clearCart: async () => {},
+      getItemQuantity: () => 0,
+      getLinePricing: () => null,
+      refreshPricing: async () => {},
+    };
   }
   return context;
 };
@@ -276,7 +290,7 @@ export const CartProvider = ({ children }) => {
     };
 
     calculatePricing();
-  }, [cart]);
+  }, [cart, user?.userType]);
 
   const cartTotal = pricingBreakdown.totalPrice;
 

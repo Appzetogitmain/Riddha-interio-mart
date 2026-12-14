@@ -13,7 +13,7 @@ import CouponSelector from '../components/CouponSelector';
 
 /* ── tiny reusable section card ── */
 const Card = ({ children, className = '' }) => (
-  <div className={`bg-white border border-gray-100 ${className}`}>{children}</div>
+  <div className={`bg-white border border-gray-100 overflow-hidden ${className}`}>{children}</div>
 );
 
 const CardHeader = ({ icon: Icon, title, action }) => (
@@ -101,7 +101,7 @@ const CheckoutPage = () => {
 
       {/* ── Page header ── */}
       <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 sticky top-0 z-20 md:static md:bg-transparent md:border-0 md:px-6 md:py-5">
-        <button onClick={() => navigate('/cart')}
+        <button onClick={() => navigate('/cart', { replace: true })}
           className="p-1.5 hover:bg-gray-100 transition-colors">
           <FiArrowLeft size={18} className="text-gray-700" />
         </button>
@@ -227,6 +227,14 @@ const CheckoutPage = () => {
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-[12px] font-bold text-gray-800 line-clamp-1">{item.name}</p>
+                          {item.variantAttributes && Object.keys(item.variantAttributes).length > 0 && (
+                            <p className="text-[10px] font-semibold text-[#189D91] mt-0.5 line-clamp-1">
+                              {Object.entries(item.variantAttributes)
+                                .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
+                                .map(([k, val]) => `${k}: ${val}`)
+                                .join(' • ')}
+                            </p>
+                          )}
                           <p className="text-[11px] text-gray-400 mt-0.5">Qty: <span className={`font-bold ${isOverCap ? 'text-red-500' : 'text-gray-600'}`}>{item.quantity}</span></p>
                         </div>
                         <span className="text-[13px] font-black text-gray-900 shrink-0">

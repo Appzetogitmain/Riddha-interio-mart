@@ -343,12 +343,16 @@ exports.updateDeliveryApprovalStatus = async (req, res, next) => {
       message = 'Your delivery partner account has been suspended for policy violations.';
     }
 
-    // Notify partner about approval status
-    notifyDeliveryApproval(partner._id, {
-      id: partner._id,
-      status: approvalStatus,
-      message
-    });
+    // Notify partner about approval status (socket + DB + FCM push)
+    try {
+      await notifyDeliveryApproval(partner._id, {
+        id: partner._id,
+        status: approvalStatus,
+        message
+      });
+    } catch (notifyErr) {
+      console.error('Failed to notify delivery partner about approval:', notifyErr.message);
+    }
 
     res.status(200).json({ success: true, data: partner });
   } catch (err) {

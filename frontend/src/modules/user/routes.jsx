@@ -19,7 +19,7 @@ const Refund = React.lazy(() => import('./pages/Refund'));;
 const Terms = React.lazy(() => import('./pages/Terms'));;
 const BulkOrderOfferPage = React.lazy(() => import('./pages/BulkOrderOfferPage'));;
 const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));;
-const LoginPage = React.lazy(() => import('./pages/LoginPage'));;
+import LoginPage from './pages/LoginPage';
 const SignupPage = React.lazy(() => import('./pages/SignupPage'));;
 const VerifyEmailPage = React.lazy(() => import('./pages/VerifyEmailPage'));;
 const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage'));;

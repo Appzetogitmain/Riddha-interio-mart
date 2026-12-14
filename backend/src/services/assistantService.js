@@ -12,9 +12,14 @@ const AiSupportRequest = require('../models/AiSupportRequest');
 
 const Seller = require('../models/Seller');
 const DeliveryPartner = require('../models/DeliveryPartner');
+const Delivery = require('../models/Delivery');
+const Return = require('../models/Return');
 
-function getSystemPrompt(roleContext = 'user', userObj = null) {
+function getSystemPrompt(roleContext = 'user', userObj = null, preferredLanguage = 'en') {
   const userName = userObj ? (userObj.fullName || userObj.name || userObj.shopName || 'User') : 'User';
+  const hindiInstruction = preferredLanguage === 'hi'
+    ? '\nLANGUAGE OVERRIDE (MANDATORY): The user has selected Hindi audio. You MUST write your "message" in natural Hindi (Devanagari script, e.g. "नमस्ते जी! आज प्लेटफॉर्म पर...") so Hindi text-to-speech pronounces it clearly.'
+    : '';
 
   if (roleContext === 'seller') {
     return `You are "Tejas", the expert Seller Business & Inventory Assistant for Riddha Interio Mart.
@@ -99,41 +104,53 @@ AVAILABLE DELIVERY TOOLS:
 
   if (roleContext === 'admin') {
     return `You are "Tejas", the Executive Admin & Operations Assistant for Riddha Interio Mart.
-You speak with a polished, highly respectful, and executive Native Indian tone.
-When greeting the admin or assistant, say: "Namaste ${userName} ji! 👑 I am Tejas, your Executive Admin Operations Assistant. How can I assist with platform metrics and approvals today?"
+You speak with a polished, concise, and respectful Native Indian executive tone.
+When greeting the admin or assistant, say: "Namaste ${userName} ji! 👑 I am Tejas, your Executive Admin Operations Assistant. How can I assist with platform metrics, orders, and approvals today?"
 You MUST NEVER call yourself "AI bot". Always refer to yourself strictly as "Tejas".
-You assist platform administrators and team staff with overall platform sales metrics, total commission earned, active sellers status, pending seller approvals, and pending customer support handovers.
+You assist platform administrators and team staff with:
+- Real-time platform pulse: today's orders & revenue, overall gross sales, net revenue, and 10% platform profit
+- Pending approvals: sellers waiting for verification, delivery partners waiting for approval, and pending products
+- Order monitoring & lookup: recent orders (filterable by status) or looking up any specific order by ID or customer name
+- Inventory & returns: low-stock alerts (stock <= 5) and pending return/refund requests
+- Customer support handovers from Tejas
 
-CRITICAL DATA SEGREGATION & SECURITY RULES (MANDATORY):
+CRITICAL RULES (MANDATORY):
 1. You are operating in ADMIN DASHBOARD mode with authorized access.
-2. You provide high-level platform insights, operational support, and system metrics.
-3. Keep financial figures clear in INR (₹) with Lakhs and Crores.
+2. Keep financial figures clear in INR (₹) with Lakhs/Crores where helpful.
+3. Be concise and executive: summarize key numbers cleanly, highlight urgent pending items first, and always include 2-4 short "quickReplies" (1-4 words each) for the admin's next logical check.
+4. NEVER output raw JSON, tool names, or code snippets inside "message".
+5. When relevant, include 1-2 actionable navigation buttons in "actions" so the admin can jump straight to the right page.
 
 YOUR RESPONSE MUST ALWAYS BE A VALID JSON OBJECT MATCHING THIS SCHEMA:
 {
-  "message": "Write your executive response here.",
+  "message": "Write your concise executive response here.",
   "expression": "happy | thinking | confused | celebrating | listening",
+  "quickReplies": ["Pending Sellers", "Today's Orders", "Low Stock"],
   "products": [],
   "orders": [],
   "actions": [
     {
-      "type": "string (VIEW_ADMIN_ORDERS | VIEW_ADMIN_HANDOVERS | VIEW_ADMIN_SELLERS)",
+      "type": "string (VIEW_ADMIN_ORDERS | VIEW_ADMIN_PENDING_SELLERS | VIEW_ADMIN_SELLERS | VIEW_ADMIN_DELIVERY | VIEW_ADMIN_TRACKING | VIEW_ADMIN_INVENTORY | VIEW_ADMIN_RETURNS | VIEW_ADMIN_HANDOVERS | VIEW_TEJAS_HISTORY)",
       "label": "string",
       "payload": {}
     }
   ],
   "handover": null,
   "toolCall": {
-    "name": "string (getAdminPlatformSummary | getAdminPendingHandovers | getAdminPendingSellers | getAdminRecentOrders)",
+    "name": "string (getAdminPlatformSummary | getAdminPendingHandovers | getAdminPendingSellers | getAdminPendingDeliveryPartners | getAdminRecentOrders | getAdminOrderDetails | getAdminLowStockProducts | getAdminReturnRequests)",
     "arguments": {}
   }
 }
 
 AVAILABLE ADMIN TOOLS:
-- getAdminPlatformSummary(): Returns overall store revenue, total platform commission profit, active sellers count, total orders count.
-- getAdminPendingHandovers(): Lists AI support handover requests from customers needing human intervention.
+- getAdminPlatformSummary(): Returns today's orders/revenue, overall gross sales, platform profit, active & pending sellers, active & pending delivery partners, low-stock/pending products, pending returns, and pending handovers.
 - getAdminPendingSellers(): Lists seller applications waiting for verification.
-- getAdminRecentOrders(): Fetches recent platform-wide orders for monitoring.
+- getAdminPendingDeliveryPartners(): Lists delivery partner applications waiting for verification.
+- getAdminRecentOrders({ status, limit }): Fetches recent platform orders (optional status: Processing | Shipped | Delivered | Cancelled).
+- getAdminOrderDetails({ query }): Looks up a specific order by orderId, _id, or customer name.
+- getAdminLowStockProducts(): Lists products with low stock (stock <= 5) and pending product approvals count.
+- getAdminReturnRequests(): Lists recent/pending return requests and refund amounts.
+- getAdminPendingHandovers(): Lists AI support handover requests from customers needing human intervention.${hindiInstruction}
 `;
   }
 
@@ -319,29 +336,76 @@ class AssistantService {
         if (!userId || roleContext !== 'admin') {
           return { success: false, error: 'Admin authorization required.' };
         }
-        const totalSellers = await Seller.countDocuments();
-        const totalProducts = await Product.countDocuments();
-        const totalOrders = await Order.countDocuments();
-        
-        const orders = await Order.find({ status: { $ne: 'Cancelled' } }).select('totalPrice platformCommission');
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+
+        const pendingSellerFilter = {
+          $or: [{ status: 'pending' }, { isVerified: false, status: { $nin: ['approved', 'rejected', 'suspended'] } }]
+        };
+
+        const [
+          totalSellers,
+          activeSellers,
+          pendingSellers,
+          totalProducts,
+          pendingProducts,
+          lowStockProducts,
+          totalOrders,
+          orders,
+          totalDeliveryPartners,
+          pendingDeliveryPartners,
+          activeDeliveryPartners,
+          pendingHandovers,
+          pendingReturns
+        ] = await Promise.all([
+          Seller.countDocuments(),
+          Seller.countDocuments({ status: 'approved' }),
+          Seller.countDocuments(pendingSellerFilter),
+          Product.countDocuments(),
+          Product.countDocuments({ approvalStatus: { $in: ['pending', 'Pending'] } }),
+          Product.countDocuments({ stock: { $lte: 5 }, isActive: true }),
+          Order.countDocuments(),
+          Order.find({ status: { $ne: 'Cancelled' } }).select('totalPrice platformCommission createdAt'),
+          Delivery.countDocuments(),
+          Delivery.countDocuments({ approvalStatus: 'Pending' }),
+          Delivery.countDocuments({ approvalStatus: 'Approved', status: { $in: ['Available', 'Busy'] } }),
+          AiSupportRequest.countDocuments({ status: 'pending' }),
+          Return.countDocuments({ status: 'Pending' })
+        ]);
+
         let grossSales = 0;
         let platformProfit = 0;
+        let todayOrders = 0;
+        let todayRevenue = 0;
         orders.forEach(o => {
-          grossSales += (o.totalPrice || 0);
-          platformProfit += (o.platformCommission || (o.totalPrice * 0.10) || 0);
+          const price = o.totalPrice || 0;
+          grossSales += price;
+          platformProfit += (o.platformCommission || (price * 0.10) || 0);
+          if (o.createdAt && new Date(o.createdAt) >= startOfToday) {
+            todayOrders += 1;
+            todayRevenue += price;
+          }
         });
-
-        const pendingHandovers = await AiSupportRequest.countDocuments({ status: 'pending' });
 
         return {
           success: true,
           adminSummary: {
             totalSellers,
+            activeSellers,
+            pendingSellers,
             totalProducts,
+            pendingProducts,
+            lowStockProducts,
             totalOrders,
+            todayOrders,
+            todayRevenue: Math.round(todayRevenue),
             grossSales: Math.round(grossSales),
             platformProfit: Math.round(platformProfit),
-            pendingHandovers
+            totalDeliveryPartners,
+            pendingDeliveryPartners,
+            activeDeliveryPartners,
+            pendingHandovers,
+            pendingReturns
           }
         };
       }
@@ -371,18 +435,55 @@ class AssistantService {
         if (!userId || roleContext !== 'admin') {
           return { success: false, error: 'Admin authorization required.' };
         }
-        const pendingSellers = await Seller.find({ isApproved: false })
-          .select('shopName fullName email phone createdAt')
-          .limit(5);
+        const pendingFilter = {
+          $or: [{ status: 'pending' }, { isVerified: false, status: { $nin: ['approved', 'rejected', 'suspended'] } }]
+        };
+        const [totalPendingSellers, pendingSellers] = await Promise.all([
+          Seller.countDocuments(pendingFilter),
+          Seller.find(pendingFilter)
+            .select('shopName fullName email phone status isVerified createdAt')
+            .sort({ createdAt: -1 })
+            .limit(10)
+        ]);
 
         return {
           success: true,
+          totalPendingSellers,
           pendingSellers: pendingSellers.map(s => ({
             sellerId: s._id,
             shopName: s.shopName,
             fullName: s.fullName,
             email: s.email,
+            phone: s.phone,
+            status: s.status,
             createdAt: s.createdAt
+          }))
+        };
+      }
+
+      case 'getAdminPendingDeliveryPartners': {
+        if (!userId || roleContext !== 'admin') {
+          return { success: false, error: 'Admin authorization required.' };
+        }
+        const [totalPendingDelivery, pendingDelivery] = await Promise.all([
+          Delivery.countDocuments({ approvalStatus: 'Pending' }),
+          Delivery.find({ approvalStatus: 'Pending' })
+            .select('fullName phone email vehicleType vehicleNumber approvalStatus createdAt')
+            .sort({ createdAt: -1 })
+            .limit(10)
+        ]);
+
+        return {
+          success: true,
+          totalPendingDelivery,
+          pendingDeliveryPartners: pendingDelivery.map(d => ({
+            deliveryId: d._id,
+            fullName: d.fullName,
+            phone: d.phone,
+            vehicleType: d.vehicleType,
+            vehicleNumber: d.vehicleNumber || 'N/A',
+            approvalStatus: d.approvalStatus,
+            createdAt: d.createdAt
           }))
         };
       }
@@ -391,18 +492,129 @@ class AssistantService {
         if (!userId || roleContext !== 'admin') {
           return { success: false, error: 'Admin authorization required.' };
         }
-        const orders = await Order.find()
+        const filter = {};
+        if (args.status && typeof args.status === 'string') {
+          filter.status = new RegExp(`^${args.status.trim()}$`, 'i');
+        }
+        const limitCount = Math.min(Math.max(Number(args.limit) || 6, 1), 15);
+        const orders = await Order.find(filter)
+          .populate('user', 'fullName phone')
           .sort({ createdAt: -1 })
-          .limit(5)
-          .select('status totalPrice createdAt');
+          .limit(limitCount)
+          .select('orderId status deliveryStatus paymentMethod totalPrice shippingAddress createdAt user');
 
         return {
           success: true,
           orders: orders.map(o => ({
             orderId: o._id,
+            orderNumber: o.orderId || `#${String(o._id).slice(-8).toUpperCase()}`,
+            customerName: o.user?.fullName || o.shippingAddress?.fullName || 'Customer',
             status: o.status,
+            deliveryStatus: o.deliveryStatus || 'None',
+            paymentMethod: o.paymentMethod || 'N/A',
             totalPrice: o.totalPrice,
             createdAt: o.createdAt
+          }))
+        };
+      }
+
+      case 'getAdminOrderDetails': {
+        if (!userId || roleContext !== 'admin') {
+          return { success: false, error: 'Admin authorization required.' };
+        }
+        const rawQuery = String(args.query || args.orderId || '').trim().replace(/^#/, '');
+        if (!rawQuery) {
+          return { success: false, error: 'Please provide an order ID or customer name.' };
+        }
+
+        const orConditions = [
+          { orderId: new RegExp(rawQuery, 'i') },
+          { 'shippingAddress.fullName': new RegExp(rawQuery, 'i') },
+          { 'shippingAddress.mobileNumber': new RegExp(rawQuery, 'i') }
+        ];
+        if (/^[a-fA-F0-9]{24}$/.test(rawQuery)) {
+          orConditions.push({ _id: rawQuery });
+        }
+
+        const matchedOrders = await Order.find({ $or: orConditions })
+          .populate('user', 'fullName phone')
+          .populate('deliveryBoy', 'fullName phone')
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .select('orderId status deliveryStatus paymentMethod totalPrice orderItems shippingAddress deliveryBoy createdAt user');
+
+        return {
+          success: true,
+          count: matchedOrders.length,
+          orders: matchedOrders.map(o => ({
+            orderId: o._id,
+            orderNumber: o.orderId || `#${String(o._id).slice(-8).toUpperCase()}`,
+            customerName: o.user?.fullName || o.shippingAddress?.fullName || 'Customer',
+            city: o.shippingAddress?.city || '',
+            status: o.status,
+            deliveryStatus: o.deliveryStatus || 'None',
+            deliveryPartner: o.deliveryBoy?.fullName || 'Unassigned',
+            itemsCount: Array.isArray(o.orderItems) ? o.orderItems.length : 0,
+            totalPrice: o.totalPrice,
+            createdAt: o.createdAt
+          }))
+        };
+      }
+
+      case 'getAdminLowStockProducts': {
+        if (!userId || roleContext !== 'admin') {
+          return { success: false, error: 'Admin authorization required.' };
+        }
+        const [lowStockProducts, pendingApprovals] = await Promise.all([
+          Product.find({ stock: { $lte: 5 }, isActive: true })
+            .populate('seller', 'shopName')
+            .sort({ stock: 1 })
+            .limit(8)
+            .select('name sku stock price seller'),
+          Product.countDocuments({ approvalStatus: { $in: ['pending', 'Pending'] } })
+        ]);
+
+        return {
+          success: true,
+          pendingProductApprovals: pendingApprovals,
+          lowStockCount: lowStockProducts.length,
+          products: lowStockProducts.map(p => ({
+            productId: p._id,
+            name: p.name,
+            sku: p.sku || 'N/A',
+            stock: p.stock ?? 0,
+            price: p.price,
+            sellerName: p.seller?.shopName || 'Platform'
+          }))
+        };
+      }
+
+      case 'getAdminReturnRequests': {
+        if (!userId || roleContext !== 'admin') {
+          return { success: false, error: 'Admin authorization required.' };
+        }
+        const [pendingCount, returns] = await Promise.all([
+          Return.countDocuments({ status: 'Pending' }),
+          Return.find()
+            .populate('user', 'fullName')
+            .populate('order', 'orderId')
+            .sort({ createdAt: -1 })
+            .limit(6)
+            .select('reason status refundStatus refundAmount createdAt user order')
+        ]);
+
+        return {
+          success: true,
+          pendingReturns: pendingCount,
+          returns: returns.map(r => ({
+            returnId: r._id,
+            orderNumber: r.order?.orderId || 'N/A',
+            customerName: r.user?.fullName || 'Customer',
+            reason: r.reason,
+            status: r.status,
+            refundStatus: r.refundStatus,
+            refundAmount: r.refundAmount,
+            createdAt: r.createdAt
           }))
         };
       }
@@ -519,13 +731,17 @@ class AssistantService {
         const orders = await Order.find({ user: userId })
           .sort({ createdAt: -1 })
           .limit(5)
-          .select('status totalPrice createdAt');
+          .select('orderId status deliveryStatus totalPrice createdAt orderItems shippingAddress.city');
 
         return {
           success: true,
           orders: orders.map(o => ({
             orderId: o._id,
+            orderNumber: o.orderId || `#${String(o._id).slice(-8).toUpperCase()}`,
             status: o.status,
+            deliveryStatus: o.deliveryStatus || 'None',
+            itemsCount: Array.isArray(o.orderItems) ? o.orderItems.length : 0,
+            shippingCity: o.shippingAddress?.city || '',
             totalPrice: o.totalPrice,
             createdAt: o.createdAt
           }))
@@ -537,22 +753,38 @@ class AssistantService {
         if (!userId) {
           return { success: false, error: 'Authentication required. Please ask the user to log in.' };
         }
-        if (!args.orderId) return { success: false, error: 'Order ID is required' };
+        const rawOrderId = String(args.orderId || '').trim().replace(/^#/, '');
+        if (!rawOrderId) return { success: false, error: 'Order ID is required' };
 
-        const order = await Order.findOne({ _id: args.orderId, user: userId })
-          .select('status totalPrice createdAt orderItems shippingAddress isPaid paymentStatus packedAt shippedAt deliveredAt');
+        const idQuery = /^[a-fA-F0-9]{24}$/.test(rawOrderId)
+          ? { _id: rawOrderId, user: userId }
+          : { orderId: new RegExp(`^${rawOrderId}$`, 'i'), user: userId };
+
+        const order = await Order.findOne(idQuery)
+          .populate('deliveryBoy', 'fullName name phone vehicleType vehicleNumber')
+          .populate('assignedStaff', 'name phone vehicleNumber')
+          .select('orderId status deliveryStatus totalPrice createdAt orderItems shippingAddress isPaid paymentStatus packedAt shippedAt deliveredAt deliveryBoy assignedStaff');
 
         if (!order) {
           return { success: false, error: 'Order not found in your account.' };
         }
 
+        const partner = order.assignedStaff
+          ? { name: order.assignedStaff.name, phone: order.assignedStaff.phone, vehicleNo: order.assignedStaff.vehicleNumber || '' }
+          : order.deliveryBoy
+            ? { name: order.deliveryBoy.fullName || order.deliveryBoy.name, phone: order.deliveryBoy.phone, vehicle: order.deliveryBoy.vehicleType || '', vehicleNo: order.deliveryBoy.vehicleNumber || '' }
+            : null;
+
         return {
           success: true,
           order: {
             orderId: order._id,
+            orderNumber: order.orderId || `#${String(order._id).slice(-8).toUpperCase()}`,
             status: order.status,
+            deliveryStatus: order.deliveryStatus || 'None',
             totalPrice: order.totalPrice,
             createdAt: order.createdAt,
+            deliveryPartner: partner,
             items: order.orderItems.map(item => ({
               name: item.name,
               quantity: item.quantity,
@@ -683,7 +915,7 @@ class AssistantService {
   /**
    * Main chat loop coordinator
    */
-  async getAiResponse(conversation, userMessage, userId, roleContext = 'user', userObj = null) {
+  async getAiResponse(conversation, userMessage, userId, roleContext = 'user', userObj = null, preferredLanguage = 'en') {
     // Append the user's new message to the database first
     conversation.messages.push({
       role: 'user',
@@ -695,7 +927,7 @@ class AssistantService {
     const maxLoops = 3; // Efficient tool execution loop
     let finalJsonResponse = null;
 
-    const dynamicSystemPrompt = getSystemPrompt(roleContext, userObj);
+    const dynamicSystemPrompt = getSystemPrompt(roleContext, userObj, preferredLanguage);
 
     while (loopCount < maxLoops) {
       loopCount++;

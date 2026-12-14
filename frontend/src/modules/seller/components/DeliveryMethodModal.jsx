@@ -18,6 +18,7 @@ const DeliveryMethodModal = ({ order, onClose, onAssigned, initialMode = "select
   const [showAddStaffForm, setShowAddStaffForm] = useState(false);
   const [savingStaff, setSavingStaff] = useState(false);
   const [newStaff, setNewStaff] = useState({ name: '', phone: '', vehicleNumber: '', drivingLicense: '', drivingLicenseImage: '' });
+  const [staffErrors, setStaffErrors] = useState({});
   const [uploadingLicense, setUploadingLicense] = useState(false);
 
   const handleInAppSelect = async () => {
@@ -99,15 +100,58 @@ const DeliveryMethodModal = ({ order, onClose, onAssigned, initialMode = "select
     }
   };
 
+  const validateStaffForm = () => {
+    const errs = {};
+    const name = newStaff.name.trim();
+    const phone = newStaff.phone.replace(/\D/g, '');
+    const vehicle = newStaff.vehicleNumber.trim().toUpperCase().replace(/[-\s]+/g, '');
+    const dl = newStaff.drivingLicense.trim().toUpperCase().replace(/[-\s]+/g, '');
+
+    if (!name) {
+      errs.name = 'Full name is required.';
+    } else if (!/^[a-zA-Z\s.'-]{2,60}$/.test(name)) {
+      errs.name = 'Enter a valid name (at least 2 letters, no numbers).';
+    }
+
+    if (!phone) {
+      errs.phone = 'Phone number is required.';
+    } else if (!/^[6-9]\d{9}$/.test(phone)) {
+      errs.phone = 'Enter a valid 10-digit mobile number starting with 6-9.';
+    }
+
+    if (vehicle && !/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/.test(vehicle)) {
+      errs.vehicleNumber = 'Enter a valid vehicle number (e.g. RJ14AB1234).';
+    }
+
+    if (dl && !/^[A-Z]{2}\d{2}(19|20)\d{2}\d{5,7}$/.test(dl) && !/^[A-Z0-9]{10,16}$/.test(dl)) {
+      errs.drivingLicense = 'Enter a valid driving license number (10-16 alphanumeric chars).';
+    }
+
+    setStaffErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleAddStaff = async () => {
-    if (!newStaff.name.trim() || !newStaff.phone.trim()) return;
+    if (!validateStaffForm()) {
+      toast.error('Please fix the highlighted staff details.');
+      return;
+    }
     setSavingStaff(true);
     try {
-      const res = await api.post('/seller/staff', newStaff);
+      const payload = {
+        ...newStaff,
+        name: newStaff.name.trim(),
+        phone: newStaff.phone.replace(/\D/g, ''),
+        vehicleNumber: newStaff.vehicleNumber.trim().toUpperCase(),
+        drivingLicense: newStaff.drivingLicense.trim().toUpperCase()
+      };
+      const res = await api.post('/seller/staff', payload);
       if (res.data.success) {
         setStaffList((prev) => [res.data.data, ...prev]);
         setNewStaff({ name: '', phone: '', vehicleNumber: '', drivingLicense: '', drivingLicenseImage: '' });
+        setStaffErrors({});
         setShowAddStaffForm(false);
+        toast.success('Staff member added!');
       }
     } catch (err) {
       console.error('Failed to add staff:', err);
@@ -279,34 +323,61 @@ const DeliveryMethodModal = ({ order, onClose, onAssigned, initialMode = "select
                     ) : (
                       <div className="p-4 md:p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
                         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">New Staff Details</p>
-                        <input
-                          type="text"
-                          placeholder="Full Name *"
-                          value={newStaff.name}
-                          onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-seller-primary/50"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Phone Number *"
-                          value={newStaff.phone}
-                          onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-seller-primary/50"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Vehicle Number"
-                          value={newStaff.vehicleNumber}
-                          onChange={(e) => setNewStaff({ ...newStaff, vehicleNumber: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-seller-primary/50"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Driving License Number (optional)"
-                          value={newStaff.drivingLicense}
-                          onChange={(e) => setNewStaff({ ...newStaff, drivingLicense: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-seller-primary/50"
-                        />
+                        <div>
+                          <input
+                            type="text"
+                            placeholder="Full Name *"
+                            value={newStaff.name}
+                            onChange={(e) => {
+                              setNewStaff({ ...newStaff, name: e.target.value });
+                              if (staffErrors.name) setStaffErrors((prev) => ({ ...prev, name: '' }));
+                            }}
+                            className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold focus:outline-none ${staffErrors.name ? 'border-red-400 bg-red-50/30' : 'border-slate-200 focus:border-seller-primary/50'}`}
+                          />
+                          {staffErrors.name && <p className="text-[11px] font-semibold text-red-600 mt-1 ml-1">{staffErrors.name}</p>}
+                        </div>
+                        <div>
+                          <input
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={10}
+                            placeholder="10-Digit Mobile Number *"
+                            value={newStaff.phone}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                              setNewStaff({ ...newStaff, phone: digits });
+                              if (staffErrors.phone) setStaffErrors((prev) => ({ ...prev, phone: '' }));
+                            }}
+                            className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold focus:outline-none ${staffErrors.phone ? 'border-red-400 bg-red-50/30' : 'border-slate-200 focus:border-seller-primary/50'}`}
+                          />
+                          {staffErrors.phone && <p className="text-[11px] font-semibold text-red-600 mt-1 ml-1">{staffErrors.phone}</p>}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            placeholder="Vehicle Number (e.g. RJ14AB1234)"
+                            value={newStaff.vehicleNumber}
+                            onChange={(e) => {
+                              setNewStaff({ ...newStaff, vehicleNumber: e.target.value.toUpperCase() });
+                              if (staffErrors.vehicleNumber) setStaffErrors((prev) => ({ ...prev, vehicleNumber: '' }));
+                            }}
+                            className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold focus:outline-none uppercase ${staffErrors.vehicleNumber ? 'border-red-400 bg-red-50/30' : 'border-slate-200 focus:border-seller-primary/50'}`}
+                          />
+                          {staffErrors.vehicleNumber && <p className="text-[11px] font-semibold text-red-600 mt-1 ml-1">{staffErrors.vehicleNumber}</p>}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            placeholder="Driving License Number (optional)"
+                            value={newStaff.drivingLicense}
+                            onChange={(e) => {
+                              setNewStaff({ ...newStaff, drivingLicense: e.target.value.toUpperCase() });
+                              if (staffErrors.drivingLicense) setStaffErrors((prev) => ({ ...prev, drivingLicense: '' }));
+                            }}
+                            className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold focus:outline-none uppercase ${staffErrors.drivingLicense ? 'border-red-400 bg-red-50/30' : 'border-slate-200 focus:border-seller-primary/50'}`}
+                          />
+                          {staffErrors.drivingLicense && <p className="text-[11px] font-semibold text-red-600 mt-1 ml-1">{staffErrors.drivingLicense}</p>}
+                        </div>
 
                         <div>
                           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1.5">Driving License Photo (optional)</label>
@@ -344,9 +415,10 @@ const DeliveryMethodModal = ({ order, onClose, onAssigned, initialMode = "select
                             Cancel
                           </button>
                           <button
+                            type="button"
                             onClick={handleAddStaff}
-                            disabled={savingStaff || !newStaff.name.trim() || !newStaff.phone.trim()}
-                            className="flex-1 py-2.5 rounded-xl bg-seller-primary text-white font-bold text-[10px] uppercase tracking-widest hover:bg-seller-dark transition-all disabled:opacity-50"
+                            disabled={savingStaff}
+                            className="flex-1 py-2.5 rounded-xl bg-seller-primary text-white font-bold text-[10px] uppercase tracking-widest hover:bg-seller-dark transition-all disabled:opacity-50 cursor-pointer"
                           >
                             {savingStaff ? 'Saving...' : 'Save Staff'}
                           </button>

@@ -17,6 +17,10 @@ const ReferralSchema = new mongoose.Schema({
     enum: ['pending', 'rewarded', 'cancelled'],
     default: 'pending'
   },
+  signupRewarded: {
+    type: Boolean,
+    default: false
+  },
   referredUserReward: {
     type: Number,
     default: 50

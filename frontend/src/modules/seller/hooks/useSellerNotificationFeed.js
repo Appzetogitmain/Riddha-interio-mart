@@ -53,6 +53,7 @@ export default function useSellerNotificationFeed(token, { limit = 50 } = {}) {
       socket = connectSocket({ token });
       socket.on('notification:new', onNew);
       socket.on('order:new', refresh);
+      socket.on('return:new', onNew);
     }
 
     return () => {
@@ -61,6 +62,7 @@ export default function useSellerNotificationFeed(token, { limit = 50 } = {}) {
       if (socket) {
         socket.off('notification:new', onNew);
         socket.off('order:new', refresh);
+        socket.off('return:new', onNew);
       }
     };
   }, [token, refresh]);

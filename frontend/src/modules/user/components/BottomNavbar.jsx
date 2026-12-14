@@ -11,30 +11,40 @@ const BottomNavbar = () => {
   const isProActive = user?.userType === 'enterpriser' && user?.subscription?.status === 'active' && user?.subscription?.endDate && new Date(user.subscription.endDate) > new Date();
 
   const location = useLocation();
-  const hideOnRoutes = ['/cart', '/checkout', '/address', '/payment', '/splash', '/onboarding'];
+  const hideOnRoutes = ['/search', '/checkout', '/address', '/payment', '/splash', '/onboarding'];
   const shouldHide = hideOnRoutes.some(route => location.pathname.toLowerCase().includes(route));
 
   const [isKeyboardVisible, setIsKeyboardVisible] = React.useState(false);
 
   React.useEffect(() => {
+    const checkActiveInput = () => {
+      const activeEl = document.activeElement;
+      const isInputFocused = Boolean(
+        activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)
+      );
+      const isViewportShrunk = Boolean(
+        window.visualViewport && window.visualViewport.height < window.innerHeight * 0.78
+      );
+      setIsKeyboardVisible(isInputFocused || isViewportShrunk);
+    };
+
+    checkActiveInput();
+
     const handleFocusIn = () => {
-      setTimeout(() => {
-        const activeEl = document.activeElement;
-        if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
-          setIsKeyboardVisible(true);
-        }
-      }, 50);
+      setTimeout(checkActiveInput, 50);
     };
 
     const handleFocusOut = () => {
-      setIsKeyboardVisible(false);
+      setTimeout(checkActiveInput, 80);
     };
 
     document.addEventListener('focusin', handleFocusIn);
     document.addEventListener('focusout', handleFocusOut);
+    window.visualViewport?.addEventListener('resize', checkActiveInput);
     return () => {
       document.removeEventListener('focusin', handleFocusIn);
       document.removeEventListener('focusout', handleFocusOut);
+      window.visualViewport?.removeEventListener('resize', checkActiveInput);
     };
   }, []);
 

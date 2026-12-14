@@ -84,7 +84,12 @@ const downloadSellerInvoice = async (req, res) => {
     }
 
     // Auth check: Admin can access, or the seller who owns the order
-    if (req.user.role !== "admin" && order.seller.toString() !== req.user.id) {
+    const orderSellerId = order.seller?._id || order.seller || order.orderItems?.find((i) => i.seller)?.seller;
+    const isOrderSeller =
+      (orderSellerId && String(orderSellerId) === String(req.user.id)) ||
+      (order.orderItems || []).some((item) => item.seller && String(item.seller) === String(req.user.id));
+
+    if (req.user.role !== "admin" && !isOrderSeller) {
       return res.status(403).json({ success: false, message: "Not authorized to access this invoice" });
     }
 
@@ -93,7 +98,7 @@ const downloadSellerInvoice = async (req, res) => {
     // Auto-generate invoice numbers if not already generated
     order = await generateInvoiceNumbers(order);
 
-    const seller = await Seller.findById(order.seller);
+    const seller = await Seller.findById(orderSellerId || req.user.id);
     if (!seller) {
       return res.status(404).json({ success: false, message: "Seller profile not found" });
     }
@@ -127,7 +132,12 @@ const shareSellerInvoice = async (req, res) => {
       return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    if (order.seller.toString() !== req.user.id && req.user.role !== "admin") {
+    const orderSellerId = order.seller?._id || order.seller || order.orderItems?.find((i) => i.seller)?.seller;
+    const isOrderSeller =
+      (orderSellerId && String(orderSellerId) === String(req.user.id)) ||
+      (order.orderItems || []).some((item) => item.seller && String(item.seller) === String(req.user.id));
+
+    if (!isOrderSeller && req.user.role !== "admin") {
       return res.status(403).json({ success: false, message: "Not authorized to share this invoice" });
     }
 
@@ -172,8 +182,13 @@ const downloadShippingLabels = async (req, res) => {
 
     // Auth check: admin, the owning seller, or the delivery partner assigned to carry this
     // order (needs the E-Way Bill on hand for transport/handoff).
+    const orderSellerId = order.seller || order.orderItems?.find((item) => item.seller)?.seller;
+    const isOrderSeller =
+      (orderSellerId && String(orderSellerId) === String(req.user.id)) ||
+      (order.orderItems || []).some((item) => item.seller && String(item.seller) === String(req.user.id));
+
     const isOwner = req.user.role === "admin"
-      || order.seller.toString() === req.user.id
+      || isOrderSeller
       || (req.user.role === "delivery" && order.deliveryBoy?.toString() === req.user.id);
     if (!isOwner) {
       return res.status(403).json({ success: false, message: "Not authorized to access these labels" });
@@ -189,7 +204,7 @@ const downloadShippingLabels = async (req, res) => {
       });
     }
 
-    const seller = await Seller.findById(order.seller);
+    const seller = orderSellerId ? await Seller.findById(orderSellerId) : null;
     if (!seller) {
       return res.status(404).json({ success: false, message: "Seller not found" });
     }
@@ -221,7 +236,7 @@ const downloadCustomerInvoice = async (req, res) => {
     // Auth check: Admin can access any order's invoice, the customer who placed it, or the
     // delivery partner currently assigned to carry it (needs to show the invoice on handoff).
     const isOwner = req.user.role === "admin"
-      || order.user.toString() === req.user.id
+      || order.user?.toString() === req.user.id
       || (req.user.role === "delivery" && order.deliveryBoy?.toString() === req.user.id);
     if (!isOwner) {
       return res.status(403).json({ success: false, message: "Not authorized to access this invoice" });
@@ -232,7 +247,8 @@ const downloadCustomerInvoice = async (req, res) => {
     // Auto-generate invoice numbers if not already generated
     order = await generateInvoiceNumbers(order);
 
-    const seller = await Seller.findById(order.seller);
+    const orderSellerId = order.seller || order.orderItems?.find((item) => item.seller)?.seller;
+    const seller = orderSellerId ? await Seller.findById(orderSellerId) : null;
     if (!seller) {
       return res.status(404).json({ success: false, message: "Seller not found" });
     }

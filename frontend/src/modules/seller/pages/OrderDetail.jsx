@@ -202,26 +202,11 @@ const OrderDetail = () => {
     setUpdating(true);
     try {
       toast.loading('Preparing invoice...', { id: 'pdf-download' });
-      
-      const authData = JSON.parse(localStorage.getItem('riddha_seller') || localStorage.getItem('riddha_user') || '{}');
-      const token = authData?.token || authData?.user?.token || '';
-      const API_BASE = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000/api`;
-      const downloadUrl = `${API_BASE}/invoices/orders/${id}/invoice/seller`;
-      
-      const response = await fetch(downloadUrl, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+      const response = await api.get(`/invoices/orders/${id}/invoice/seller`, {
+        responseType: 'blob',
       });
 
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.message || 'Download failed');
-      }
-
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = blobUrl;
       const invNum = order?.sellerInvoiceNumber ? order.sellerInvoiceNumber.replace(/\//g, '-') : id?.slice(-8).toUpperCase();
@@ -230,11 +215,18 @@ const OrderDetail = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);
-      
+
       toast.success('Invoice downloaded!', { id: 'pdf-download' });
       fetchOrderDetail();
     } catch (err) {
-      toast.error(err.message || 'Failed to download invoice', { id: 'pdf-download' });
+      let errMsg = err?.response?.data?.message || err?.response?.data?.error || err.message || 'Failed to download invoice';
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await err.response.data.text());
+          errMsg = parsed.message || parsed.error || errMsg;
+        } catch {}
+      }
+      toast.error(errMsg, { id: 'pdf-download' });
     } finally {
       setUpdating(false);
     }
@@ -261,26 +253,11 @@ const OrderDetail = () => {
     setUpdating(true);
     try {
       toast.loading('Preparing shipping label & e-way bill...', { id: 'label-download' });
-      
-      const authData = JSON.parse(localStorage.getItem('riddha_seller') || localStorage.getItem('riddha_user') || '{}');
-      const token = authData?.token || authData?.user?.token || '';
-      const API_BASE = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000/api`;
-      const downloadUrl = `${API_BASE}/invoices/orders/${id}/invoice/label`;
-      
-      const response = await fetch(downloadUrl, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+      const response = await api.get(`/invoices/orders/${id}/invoice/label`, {
+        responseType: 'blob',
       });
 
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.message || 'Download failed');
-      }
-
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = blobUrl;
       a.download = `shipping_label_eway_bill_${id?.slice(-8).toUpperCase()}.pdf`;
@@ -288,10 +265,17 @@ const OrderDetail = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);
-      
+
       toast.success('E-Way Bill & Labels downloaded!', { id: 'label-download' });
     } catch (err) {
-      toast.error(err.message || 'Failed to download labels. Please make sure invoice is shared.', { id: 'label-download' });
+      let errMsg = err?.response?.data?.message || err?.response?.data?.error || err.message || 'Failed to download labels. Please make sure invoice is shared.';
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await err.response.data.text());
+          errMsg = parsed.message || parsed.error || errMsg;
+        } catch {}
+      }
+      toast.error(errMsg, { id: 'label-download' });
     } finally {
       setUpdating(false);
     }
@@ -660,12 +644,15 @@ const OrderDetail = () => {
                 <LuMapPin size={12} className="text-seller-primary" /> Shipping Address
               </p>
               <div className="space-y-1.5 text-xs text-slate-600">
-                <p className="font-bold text-slate-800">{addr.fullName || '—'}</p>
-                <p className="font-semibold">{addr.address || '—'}</p>
+                <p className="font-bold text-slate-800">{addr.fullName || order.user?.fullName || '—'}</p>
+                <p className="font-semibold">
+                  {addr.fullAddress || addr.address || '—'}
+                  {addr.landmark ? `, ${addr.landmark}` : ''}
+                </p>
                 <p className="font-semibold">{[addr.city, addr.state].filter(Boolean).join(', ')}{addr.pincode ? ` - ${addr.pincode}` : ''}</p>
-                {addr.phone && (
+                {(addr.mobileNumber || addr.phone) && (
                   <p className="flex items-center gap-1 font-semibold text-slate-500">
-                    <LuPhone size={10} /> {addr.phone}
+                    <LuPhone size={10} /> {addr.mobileNumber || addr.phone}
                   </p>
                 )}
               </div>

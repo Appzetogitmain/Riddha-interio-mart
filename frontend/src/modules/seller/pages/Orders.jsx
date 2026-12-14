@@ -61,7 +61,7 @@ const Orders = () => {
       const xlsxModule = await import('xlsx');
       const XLSX = xlsxModule.default ?? xlsxModule;
       const dataToExport = filteredOrders.map(order => ({
-        'Order ID': order._id ? `#ORD-${order._id.slice(-8).toUpperCase()}` : '-',
+        'Order ID': order._id ? `#${order._id.slice(-8).toUpperCase()}` : '-',
         'Date': new Date(order.createdAt).toLocaleDateString('en-GB'),
         'Customer Name': order.shippingAddress?.fullName || 'Guest',
         'City': order.shippingAddress?.city || '-',

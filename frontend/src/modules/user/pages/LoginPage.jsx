@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useUser } from "../data/UserContext";
@@ -25,7 +25,7 @@ const LoginPage = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
-  const { login, loading, setLoading } = useUser();
+  const { login, user: loggedInCustomer, loading, setLoading } = useUser();
   const { sellerLogin } = useSeller();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,6 +38,12 @@ const LoginPage = () => {
   };
 
   const role = getRole();
+
+  useEffect(() => {
+    if (role === "user" && loggedInCustomer && (loggedInCustomer.token || loggedInCustomer._id || loggedInCustomer.id)) {
+      navigate("/", { replace: true });
+    }
+  }, [role, loggedInCustomer, navigate]);
   const isDelivery = role === "delivery";
 
   const roleLoginTitle = {
@@ -105,19 +111,19 @@ const LoginPage = () => {
 
         if (role === "seller") {
           sellerLogin({ ...user, token, refreshToken, role: "seller" });
-          navigate("/seller/dashboard");
+          navigate("/seller/dashboard", { replace: true });
         } else if (role === "admin") {
           login({ ...user, token, refreshToken, role: "admin" });
-          navigate("/admin/dashboard");
+          navigate("/admin/dashboard", { replace: true });
         } else if (role === "delivery") {
           if (user.role && user.role !== "delivery") {
             throw new Error("Please use a delivery partner account to log in here.");
           }
           login({ ...user, token, refreshToken, role: "delivery" });
-          navigate("/delivery/dashboard");
+          navigate("/delivery/dashboard", { replace: true });
         } else {
           login({ ...user, token, refreshToken, role: "user" });
-          navigate("/");
+          navigate("/", { replace: true });
         }
       }
     } catch (err) {

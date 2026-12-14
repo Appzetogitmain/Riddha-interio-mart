@@ -40,22 +40,26 @@ import {
 } from 'recharts';
 import api from '../../../shared/utils/api';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'react-hot-toast';
 
 // Premium Inline Sparkline Component for KPI Cards
 const Sparkline = ({ data = [30, 45, 35, 50, 40, 60, 55], color = "#189D91" }) => {
   const chartData = data.map((val, idx) => ({ id: idx, value: val }));
   return (
-    <div className="h-8 w-20 shrink-0">
-      <AreaChart width={80} height={32} data={chartData}>
-        <Area
-          type="monotone"
-          dataKey="value"
-          stroke={color}
-          fill={`${color}15`}
-          strokeWidth={1.5}
-          dot={false}
-        />
-      </AreaChart>
+    <div className="h-8 w-14 xl:w-16 shrink-0 overflow-hidden">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={chartData} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={color}
+            fill={`${color}15`}
+            strokeWidth={1.5}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 };
@@ -121,10 +125,24 @@ const DashboardPage = () => {
     return () => clearTimeout(timer);
   }, [trackId]);
 
-  const handleTrack = (e) => {
+  const handleTrack = async (e) => {
     e.preventDefault();
-    if (trackId.trim()) {
-      navigate(`/admin/orders/tracking?id=${trackId.trim()}`);
+    const query = trackId.trim();
+    if (!query) return;
+
+    try {
+      setIsSearching(true);
+      const { data: res } = await api.get(`/auth/admin/orders/search?query=${encodeURIComponent(query)}`);
+      const matches = res?.success && Array.isArray(res.data) ? res.data : [];
+      if (matches.length === 0) {
+        toast.error('No order found matching that ID or client name');
+        return;
+      }
+      navigate(`/admin/orders/tracking?id=${encodeURIComponent(query)}`);
+    } catch (err) {
+      toast.error('Unable to verify order. Please try again.');
+    } finally {
+      setIsSearching(false);
     }
   };
 
@@ -346,12 +364,12 @@ const DashboardPage = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.05 }}
                 onClick={() => navigate(kpi.path)}
-                className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm hover:border-[var(--color-primary)] hover:shadow-md transition-all duration-300 group cursor-pointer flex flex-col justify-between min-h-[140px]"
+                className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm hover:border-[var(--color-primary)] hover:shadow-md transition-all duration-300 group cursor-pointer flex flex-col justify-between min-h-[140px] overflow-hidden"
               >
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{kpi.title}</span>
-                    <h3 className="text-2xl font-bold text-slate-900 group-hover:text-[var(--color-primary)] transition-colors">{kpi.value}</h3>
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">{kpi.title}</span>
+                    <h3 className="text-xl xl:text-2xl font-bold text-slate-900 group-hover:text-[var(--color-primary)] transition-colors break-words leading-tight">{kpi.value}</h3>
                   </div>
                   <div 
                     className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors group-hover:bg-slate-50 shrink-0 border border-slate-100"
@@ -361,14 +379,14 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 
-                <div className="flex items-end justify-between mt-4 pt-3 border-t border-slate-50">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
+                <div className="flex items-end justify-between gap-2 mt-4 pt-3 border-t border-slate-50 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
                       kpi.trend.startsWith('+') ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
                     }`}>
                       {kpi.trend}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-medium">{kpi.compareText}</span>
+                    <span className="text-[10px] text-slate-400 font-medium leading-tight line-clamp-2">{kpi.compareText}</span>
                   </div>
                   <Sparkline data={kpi.sparkData} color={kpi.color} />
                 </div>
@@ -415,8 +433,10 @@ const DashboardPage = () => {
                     dy={8}
                   />
                   <YAxis 
+                    width={64}
                     axisLine={false} 
                     tickLine={false} 
+                    tickFormatter={(v) => `₹${Number(v || 0).toLocaleString('en-IN')}`}
                     tick={{ fontSize: 10, fontWeight: 600, fill: '#64748b' }} 
                   />
                   <Tooltip 
@@ -939,7 +959,7 @@ const DashboardPage = () => {
                       className="p-2.5 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors flex items-center justify-between"
                     >
                       <div>
-                        <p className="text-[10px] font-bold text-[var(--color-primary)]">#{order._id.toString().slice(-6).toUpperCase()}</p>
+                        <p className="text-[10px] font-bold text-[var(--color-primary)]">#{order._id.toString().slice(-8).toUpperCase()}</p>
                         <p className="text-[9px] text-slate-550 mt-0.5">{order.shippingAddress?.fullName}</p>
                       </div>
                       <div className="text-right">
@@ -1042,8 +1062,10 @@ const DashboardPage = () => {
                   dy={6}
                 />
                 <YAxis 
+                  width={56}
                   axisLine={false} 
                   tickLine={false} 
+                  tickFormatter={(v) => `₹${Number(v || 0).toLocaleString('en-IN')}`}
                   tick={{ fontSize: 8, fontWeight: 600, fill: '#64748b' }} 
                 />
                 <Tooltip 

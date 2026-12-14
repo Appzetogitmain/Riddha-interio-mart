@@ -44,6 +44,7 @@ const ProductListingPage = () => {
 
   const activeCategory = searchParams.get('category') || 'all';
   const searchQuery = searchParams.get('search') || '';
+  const sellerParam = searchParams.get('seller') || '';
 
   // Fetch filter options on mount
   useEffect(() => {
@@ -88,8 +89,11 @@ const ProductListingPage = () => {
         if (filters.ecoFriendly) params.ecoFriendly = filters.ecoFriendly;
         if (filters.waterproof) params.waterproof = filters.waterproof;
 
-        // Use new filter endpoint if any filters are active, otherwise use standard products endpoint
-        const endpoint = Object.keys(params).length > 0 ? '/filters/search' : '/products';
+        const hasFilterParams = Object.keys(params).length > 0;
+        if (sellerParam) params.seller = sellerParam;
+
+        // Use /products when filtering by seller or when no advanced filter params are active
+        const endpoint = (!sellerParam && hasFilterParams) ? '/filters/search' : '/products';
         const res = await api.get(endpoint, { params });
         setProducts(res.data.data || []);
       } catch (err) {
@@ -100,7 +104,7 @@ const ProductListingPage = () => {
       }
     };
     fetchProducts();
-  }, [filters]);
+  }, [filters, sellerParam]);
 
   const filteredProducts = useMemo(() => {
     let result = [...products];

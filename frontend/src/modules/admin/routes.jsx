@@ -63,6 +63,7 @@ const TeamManagementPage = React.lazy(() => import('./pages/TeamManagementPage')
 const CreateAssistantPage = React.lazy(() => import('./pages/CreateAssistantPage'));
 const ManageUserPage = React.lazy(() => import('./pages/ManageUserPage'));
 const UserPaymentsPage = React.lazy(() => import('./pages/UserPaymentsPage'));
+const AdminEarningsPage = React.lazy(() => import('./pages/AdminEarningsPage'));
 const CashCollectionPage = React.lazy(() => import('./pages/CashCollectionPage'));
 const SellerTransactionsPage = React.lazy(() => import('./pages/SellerTransactionsPage'));
 const SellerPayoutsPage = React.lazy(() => import('./pages/SellerPayoutsPage'));
@@ -216,7 +217,8 @@ const AdminRoutes = () => {
           </Route>
 
           <Route element={<ProtectedRoute permission="payments" />}>
-            <Route path="/payments" element={<Navigate to="/admin/payments/users" replace />} />
+            <Route path="/payments" element={<Navigate to="/admin/payments/earnings" replace />} />
+            <Route path="/payments/earnings" element={<AdminEarningsPage />} />
             <Route path="/payments/users" element={<UserPaymentsPage />} />
             <Route path="/payments/delivery" element={<CashCollectionPage />} />
             <Route path="/payments/sellers" element={<SellerTransactionsPage />} />

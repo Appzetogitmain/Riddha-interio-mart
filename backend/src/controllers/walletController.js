@@ -714,3 +714,228 @@ exports.getAdminPendingPayouts = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get complete admin earnings breakdown (Order Commissions, Direct Sales, B2B/B2C Subscriptions, Ads)
+ * @route   GET /api/wallets/admin/earnings-breakdown
+ * @access  Private (Admin)
+ */
+exports.getAdminEarningsBreakdown = async (req, res, next) => {
+  try {
+    const Order = require('../models/Order');
+    const Subscription = require('../models/Subscription');
+    const B2CSubscription = require('../models/B2CSubscription');
+    const SellerAdvertisement = require('../models/SellerAdvertisement');
+    const SystemSettings = require('../models/SystemSettings');
+    const Seller = require('../models/Seller');
+
+    const { startDate, endDate } = req.query;
+    const dateFilter = {};
+    if (startDate || endDate) {
+      dateFilter.createdAt = {};
+      if (startDate) {
+        const s = new Date(startDate);
+        s.setHours(0, 0, 0, 0);
+        dateFilter.createdAt.$gte = s;
+      }
+      if (endDate) {
+        const e = new Date(endDate);
+        e.setHours(23, 59, 59, 999);
+        dateFilter.createdAt.$lte = e;
+      }
+    }
+
+    const settings = await SystemSettings.findOne().lean();
+    const defaultB2cRate = settings?.salesCommissionRate !== undefined ? Number(settings.salesCommissionRate) : 10;
+    const defaultB2bRate = settings?.b2bCommissionRate !== undefined ? Number(settings.b2bCommissionRate) : 5;
+
+    const [orders, b2bSubs, b2cSubs, adPurchases, sellers] = await Promise.all([
+      Order.find({
+        status: { $nin: ['Cancelled', 'Returned'] },
+        ...dateFilter
+      })
+        .populate('user', 'fullName email userType')
+        .populate('seller', 'shopName fullName email')
+        .populate('orderItems.product', 'name adminCommission b2bAdminCommission')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Subscription.find({
+        status: { $in: ['active', 'expired'] },
+        ...dateFilter
+      })
+        .populate('user', 'fullName email userType')
+        .sort({ createdAt: -1 })
+        .lean(),
+      B2CSubscription.find({
+        status: { $in: ['active', 'expired'] },
+        ...dateFilter
+      })
+        .populate('user', 'fullName email userType')
+        .sort({ createdAt: -1 })
+        .lean(),
+      SellerAdvertisement.find({
+        status: { $in: ['Active', 'Expired'] },
+        ...dateFilter
+      })
+        .populate('seller', 'shopName fullName')
+        .populate('plan', 'name')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Seller.find({ status: 'approved' }).select('shopName fullName').sort({ shopName: 1 }).lean()
+    ]);
+
+    let totalOrderCommission = 0;
+    let totalDirectAdminSales = 0;
+
+    const orderEarnings = orders.map((order) => {
+      const userTypeNorm = String(order.user?.userType || '').toLowerCase().trim();
+      const isB2bUser = userTypeNorm === 'enterpriser' || userTypeNorm === 'enterprise';
+      const orderSubtotal = Number(
+        order.itemsPrice ??
+        ((order.totalPrice || 0) - (order.taxAmount || 0) - (order.shippingPrice || 0))
+      );
+
+      let commissionAmount = 0;
+      let directSaleAmount = 0;
+      let effectiveRate = 0;
+
+      if (order.sellerType === 'Admin') {
+        directSaleAmount = Math.max(0, orderSubtotal);
+        effectiveRate = 100;
+        totalDirectAdminSales += directSaleAmount;
+      } else {
+        const items = order.orderItems || [];
+        let itemsGross = 0;
+        let itemsCommission = 0;
+        items.forEach((item) => {
+          const lineTotal = Number(item.price || 0) * Number(item.quantity || 1);
+          const prod = item.product;
+          const rate = isB2bUser
+            ? (prod?.b2bAdminCommission !== undefined && prod?.b2bAdminCommission !== null ? Number(prod.b2bAdminCommission) : defaultB2bRate)
+            : (prod?.adminCommission !== undefined && prod?.adminCommission !== null ? Number(prod.adminCommission) : defaultB2cRate);
+          itemsGross += lineTotal;
+          itemsCommission += (lineTotal * rate) / 100;
+        });
+
+        // Scale proportionally if coupon/discount lowered orderSubtotal below itemsGross
+        if (itemsGross > 0 && orderSubtotal > 0) {
+          const scale = orderSubtotal / itemsGross;
+          commissionAmount = Number((itemsCommission * scale).toFixed(2));
+          effectiveRate = Number(((commissionAmount / orderSubtotal) * 100).toFixed(2));
+        } else {
+          const fallbackRate = isB2bUser ? defaultB2bRate : defaultB2cRate;
+          commissionAmount = Number(((Math.max(0, orderSubtotal) * fallbackRate) / 100).toFixed(2));
+          effectiveRate = fallbackRate;
+        }
+        totalOrderCommission += commissionAmount;
+      }
+
+      const adminEarning = Number((commissionAmount + directSaleAmount).toFixed(2));
+      const sellerShare = Number(Math.max(0, orderSubtotal - adminEarning).toFixed(2));
+
+      return {
+        _id: order._id,
+        orderNumber: order.orderNumber || `#${String(order._id).slice(-8).toUpperCase()}`,
+        createdAt: order.createdAt,
+        status: order.status,
+        paymentMethod: order.paymentMethod || 'Online',
+        isPaid: Boolean(order.isPaid),
+        sellerType: order.sellerType || 'Seller',
+        sellerId: order.seller?._id || null,
+        sellerName: order.sellerType === 'Admin'
+          ? 'Riddha Mart (Admin Direct)'
+          : (order.seller?.shopName || order.seller?.fullName || 'Seller'),
+        customerName: order.user?.fullName || order.shippingAddress?.fullName || 'Customer',
+        customerEmail: order.user?.email || '',
+        buyerSegment: isB2bUser ? 'B2B' : 'B2C',
+        orderSubtotal: Number(Math.max(0, orderSubtotal).toFixed(2)),
+        totalPrice: Number((order.totalPrice || 0).toFixed(2)),
+        taxAmount: Number((order.taxAmount || 0).toFixed(2)),
+        commissionRate: effectiveRate,
+        commissionAmount,
+        directSaleAmount,
+        adminEarning,
+        sellerShare
+      };
+    });
+
+    const b2bSubscriptions = b2bSubs.map((s) => ({
+      _id: s._id,
+      type: 'B2B',
+      planId: s.planId,
+      planName: s.planName,
+      price: Number(s.price || 0),
+      billingCycle: s.billingCycle,
+      durationDays: s.durationDays,
+      status: s.status,
+      paymentId: s.razorpayPaymentId || s.razorpayOrderId || '',
+      userName: s.user?.fullName || 'Enterprise User',
+      userEmail: s.user?.email || '',
+      startDate: s.startDate,
+      endDate: s.endDate,
+      createdAt: s.createdAt
+    }));
+
+    const b2cSubscriptions = b2cSubs.map((s) => ({
+      _id: s._id,
+      type: 'B2C',
+      planId: s.planId,
+      planName: s.planName,
+      price: Number(s.price || 0),
+      billingCycle: s.billingCycle,
+      durationDays: s.durationDays,
+      status: s.status,
+      paymentId: s.razorpayPaymentId || s.razorpayOrderId || '',
+      userName: s.user?.fullName || 'Customer',
+      userEmail: s.user?.email || '',
+      startDate: s.startDate,
+      endDate: s.endDate,
+      createdAt: s.createdAt
+    }));
+
+    const adEarnings = adPurchases.map((ad) => ({
+      _id: ad._id,
+      sellerId: ad.seller?._id || null,
+      sellerName: ad.seller?.shopName || ad.seller?.fullName || 'Seller',
+      planName: ad.plan?.name || 'Advertisement Plan',
+      amountPaid: Number(ad.amountPaid || 0),
+      paymentMethod: ad.paymentMethod || 'Online',
+      transactionId: ad.transactionId || '',
+      status: ad.status,
+      createdAt: ad.createdAt
+    }));
+
+    const totalB2bSubscriptionEarnings = b2bSubscriptions.reduce((sum, s) => sum + s.price, 0);
+    const totalB2cSubscriptionEarnings = b2cSubscriptions.reduce((sum, s) => sum + s.price, 0);
+    const totalSubscriptionEarnings = totalB2bSubscriptionEarnings + totalB2cSubscriptionEarnings;
+    const totalAdEarnings = adEarnings.reduce((sum, a) => sum + a.amountPaid, 0);
+    const totalAdminEarnings =
+      totalOrderCommission + totalDirectAdminSales + totalSubscriptionEarnings + totalAdEarnings;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          totalAdminEarnings: Number(totalAdminEarnings.toFixed(2)),
+          totalOrderCommission: Number(totalOrderCommission.toFixed(2)),
+          totalDirectAdminSales: Number(totalDirectAdminSales.toFixed(2)),
+          totalSubscriptionEarnings: Number(totalSubscriptionEarnings.toFixed(2)),
+          totalB2bSubscriptionEarnings: Number(totalB2bSubscriptionEarnings.toFixed(2)),
+          totalB2cSubscriptionEarnings: Number(totalB2cSubscriptionEarnings.toFixed(2)),
+          totalAdEarnings: Number(totalAdEarnings.toFixed(2)),
+          orderCount: orderEarnings.length,
+          b2bSubCount: b2bSubscriptions.length,
+          b2cSubCount: b2cSubscriptions.length,
+          adCount: adEarnings.length
+        },
+        orderEarnings,
+        b2bSubscriptions,
+        b2cSubscriptions,
+        adEarnings,
+        sellers
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};

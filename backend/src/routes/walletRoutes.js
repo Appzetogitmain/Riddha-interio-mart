@@ -11,7 +11,8 @@ const {
   getAdminFinancialAnalytics,
   requestDeliveryCodDeposit,
   rejectDeliverySettlement,
-  getAdminPendingPayouts
+  getAdminPendingPayouts,
+  getAdminEarningsBreakdown
 } = require('../controllers/walletController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -34,5 +35,6 @@ router.post('/admin/payouts/:id/reject', authorize('admin'), rejectPayout);
 router.post('/admin/delivery/cod-deposit', authorize('admin'), depositCodLiability);
 router.post('/admin/delivery/cod-reject', authorize('admin'), rejectDeliverySettlement);
 router.get('/admin/analytics', authorize('admin'), getAdminFinancialAnalytics);
+router.get('/admin/earnings-breakdown', authorize('admin'), getAdminEarningsBreakdown);
 
 module.exports = router;

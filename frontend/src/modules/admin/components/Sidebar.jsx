@@ -337,6 +337,11 @@ const menuGroups = [
         path: "/admin/payments",
         children: [
           {
+            path: "/admin/payments/earnings",
+            icon: FiTrendingUp,
+            label: "Admin Earnings",
+          },
+          {
             path: "/admin/payments/users",
             icon: FiGrid,
             label: "User Payments",

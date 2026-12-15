@@ -6,15 +6,22 @@ import {
   Bell,
   Wallet,
   RefreshCw,
-  ArrowRight,
   Clock,
+  Search,
+  RotateCcw,
+  Eye,
 } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const RecentActivity = () => {
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('all'); // all | orders | settlements | notifications
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [orders, setOrders] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -54,16 +61,33 @@ const RecentActivity = () => {
     fetchActivity();
   }, []);
 
+  const resetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+    setStartDate('');
+    setEndDate('');
+  };
+
+  const hasFilters =
+    searchTerm.trim() !== '' || statusFilter !== 'all' || startDate !== '' || endDate !== '';
+
   const timeline = useMemo(() => {
     const items = [];
 
-    orders.slice(0, 20).forEach((ord) => {
-      const code = ord.orderNumber || `#${String(ord._id || '').slice(-6).toUpperCase()}`;
+    orders.forEach((ord) => {
+      const code = ord.orderNumber || `#${String(ord._id || '').slice(-8).toUpperCase()}`;
+      const firstItem = ord.orderItems?.[0]?.name || 'Order Items';
+      const extraCount = Math.max(0, (ord.orderItems?.length || 1) - 1);
       items.push({
         id: `ord-${ord._id}`,
         category: 'orders',
-        title: `Order ${code} • ${ord.status || 'Pending'}`,
-        subtitle: `${ord.orderItems?.length || 1} item(s) • ₹${Number(ord.totalPrice || 0).toLocaleString('en-IN')}`,
+        typeLabel: 'Order',
+        reference: code,
+        itemSummary: `${firstItem}${extraCount > 0 ? ` +${extraCount} more` : ''}`,
+        party: ord.shippingAddress?.fullName || ord.user?.fullName || 'Customer',
+        partyMeta: [ord.shippingAddress?.city, ord.paymentMethod].filter(Boolean).join(' • '),
+        amount: Number(ord.totalPrice || 0),
+        status: ord.status || 'Pending',
         time: ord.updatedAt || ord.createdAt,
         path: `/seller/orders/${ord._id}`,
         icon: ShoppingCart,
@@ -71,12 +95,17 @@ const RecentActivity = () => {
       });
     });
 
-    transactions.slice(0, 15).forEach((txn, idx) => {
+    transactions.forEach((txn, idx) => {
       items.push({
         id: `txn-${txn._id || idx}`,
         category: 'settlements',
-        title: txn.orderData?.productName || txn.description || (txn.type ? txn.type.replace(/_/g, ' ') : 'Wallet Transaction'),
-        subtitle: `₹${Number(txn.amount || 0).toLocaleString('en-IN')} • ${txn.status || 'Pending'}`,
+        typeLabel: 'Settlement',
+        reference: txn.orderData?.orderNumber || String(txn.type || 'Transaction').replace(/_/g, ' '),
+        itemSummary: txn.orderData?.productName || 'Wallet Transaction',
+        party: txn.orderData?.customerName || 'Store Wallet',
+        partyMeta: String(txn.type || '').replace(/_/g, ' '),
+        amount: Number(txn.amount || 0),
+        status: txn.status || 'Pending',
         time: txn.createdAt || txn.date,
         path: '/seller/dashboard/upcoming-settlements',
         icon: Wallet,
@@ -84,12 +113,17 @@ const RecentActivity = () => {
       });
     });
 
-    notifications.slice(0, 20).forEach((n) => {
+    notifications.forEach((n) => {
       items.push({
         id: `notif-${n._id}`,
         category: 'notifications',
-        title: n.title || 'Store Notification',
-        subtitle: n.message || n.body || '',
+        typeLabel: 'Notification',
+        reference: n.title || 'Store Alert',
+        itemSummary: n.message || n.body || '',
+        party: 'System Notification',
+        partyMeta: n.type || 'Alert',
+        amount: null,
+        status: n.isRead ? 'Read' : 'Unread',
         time: n.createdAt,
         path: '/seller/notifications',
         icon: Bell,
@@ -97,16 +131,52 @@ const RecentActivity = () => {
       });
     });
 
+    const q = searchTerm.trim().toLowerCase();
+
     return items
       .filter((item) => filter === 'all' || item.category === filter)
+      .filter((item) => statusFilter === 'all' || String(item.status).toLowerCase() === statusFilter.toLowerCase())
+      .filter((item) => {
+        if (startDate) {
+          const d = new Date(item.time);
+          const s = new Date(startDate);
+          s.setHours(0, 0, 0, 0);
+          if (d < s) return false;
+        }
+        if (endDate) {
+          const d = new Date(item.time);
+          const e = new Date(endDate);
+          e.setHours(23, 59, 59, 999);
+          if (d > e) return false;
+        }
+        return true;
+      })
+      .filter((item) => {
+        if (!q) return true;
+        return `${item.reference} ${item.itemSummary} ${item.party} ${item.partyMeta} ${item.status}`
+          .toLowerCase()
+          .includes(q);
+      })
       .sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
-  }, [orders, transactions, notifications, filter]);
+  }, [orders, transactions, notifications, filter, statusFilter, startDate, endDate, searchTerm]);
+
+  const statusOptions = useMemo(() => {
+    const vals = timeline.map((t) => t.status).filter(Boolean);
+    return [...new Set(['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Cleared', ...vals])];
+  }, [timeline]);
+
+  const { pageItems: pagedRows, paginationProps } = usePagination(
+    timeline,
+    10,
+    `${filter}-${statusFilter}-${searchTerm}-${startDate}-${endDate}`
+  );
 
   const formatTime = (dateVal) => {
-    if (!dateVal) return '';
+    if (!dateVal) return '—';
     return new Date(dateVal).toLocaleString('en-IN', {
       day: '2-digit',
       month: 'short',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -123,7 +193,7 @@ const RecentActivity = () => {
             </p>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">Recent Activity</h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              Live stream of orders, settlement updates, and store notifications.
+              Order details, settlement updates, and store notifications in one table.
             </p>
           </div>
           <button
@@ -136,7 +206,7 @@ const RecentActivity = () => {
           </button>
         </div>
 
-        {/* Filter Pills */}
+        {/* Category Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {[
             { id: 'all', label: 'All Activity' },
@@ -158,39 +228,130 @@ const RecentActivity = () => {
           ))}
         </div>
 
-        {/* Activity Feed */}
+        {/* Search & Filter Toolbar */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative w-full sm:max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <input
+                type="text"
+                placeholder="Search order #, product, customer, or alert..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-xl text-sm border border-transparent focus:border-seller-primary/30 focus:bg-white outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-3 self-end sm:self-auto">
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                >
+                  <RotateCcw size={12} /> Clear Filters
+                </button>
+              )}
+              <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                {timeline.length} {timeline.length === 1 ? 'record' : 'records'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-seller-primary"
+            >
+              <option value="all">All Statuses</option>
+              {statusOptions.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold text-slate-400 shrink-0">From</span>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-seller-primary"
+              />
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold text-slate-400 shrink-0">To</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-seller-primary"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Activity Table */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          {timeline.length > 0 ? (
-            <div className="divide-y divide-slate-100">
-              {timeline.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => item.path && navigate(item.path)}
-                    className="w-full text-left px-6 py-4 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors group"
-                  >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}>
-                        <Icon size={18} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">{item.title}</p>
-                        {item.subtitle && (
-                          <p className="text-xs text-slate-500 truncate mt-0.5">{item.subtitle}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="hidden sm:inline-flex items-center gap-1 text-xs text-slate-400">
-                        <Clock size={12} />
-                        {formatTime(item.time)}
-                      </span>
-                      <ArrowRight size={15} className="text-slate-300 group-hover:text-seller-primary transition-colors" />
-                    </div>
-                  </button>
-                );
-              })}
+          {pagedRows.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50/70 border-b border-slate-100">
+                  <tr>
+                    <th className="px-5 py-4 text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Type</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Order / Reference</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Customer / Details</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Status</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase text-right whitespace-nowrap">Amount</th>
+                    <th className="px-4 py-4 text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Date</th>
+                    <th className="px-5 py-4 text-[11px] font-semibold text-slate-500 uppercase text-right whitespace-nowrap">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedRows.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-5 py-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${item.badgeClass}`}>
+                            <Icon size={12} />
+                            {item.typeLabel}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <p className="text-sm font-bold text-slate-900 whitespace-nowrap">{item.reference}</p>
+                          <p className="text-xs text-slate-500 truncate max-w-[240px]">{item.itemSummary}</p>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <p className="text-sm font-semibold text-slate-800">{item.party}</p>
+                          {item.partyMeta && <p className="text-[11px] text-slate-400 capitalize">{item.partyMeta}</p>}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold capitalize bg-slate-100 text-slate-700">
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-right text-sm font-bold text-slate-900 whitespace-nowrap">
+                          {item.amount !== null ? `₹${item.amount.toLocaleString('en-IN')}` : '—'}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-slate-500 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={12} className="text-slate-400" />
+                            {formatTime(item.time)}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => item.path && navigate(item.path)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Eye size={13} /> View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="p-14 text-center flex flex-col items-center gap-3">
@@ -198,13 +359,14 @@ const RecentActivity = () => {
                 <Activity size={26} />
               </div>
               <p className="text-sm font-semibold text-slate-900">
-                {loading ? 'Loading recent activity...' : 'No recent activity yet'}
+                {loading ? 'Loading recent activity...' : 'No recent activity matches'}
               </p>
               <p className="text-xs text-slate-500">
-                New orders, settlements, and store alerts will appear here.
+                Try adjusting your filters or check back as new orders arrive.
               </p>
             </div>
           )}
+          <Pagination {...paginationProps} />
         </div>
       </div>
     </PageWrapper>

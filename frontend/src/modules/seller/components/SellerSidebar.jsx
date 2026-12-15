@@ -53,7 +53,6 @@ const menuItems = [
       { path: "/seller/dashboard/recent-activity", label: "Recent Activity" },
     ],
   },
-  { path: "/seller/content-generator", icon: Sparkles, label: "AI Copywriter Studio", featureId: "content-generator" },
   {
     label: "Products",
     icon: Package,
@@ -94,6 +93,7 @@ const menuItems = [
       { path: "/seller/delivery/history", label: "Delivery History" },
       { path: "/seller/delivery/failed", label: "Failed Delivery" },
       { path: "/seller/delivery/proof-of-delivery", label: "Proof of Delivery" },
+      { path: "/seller/delivery-staff", label: "Self-Managed Staff" },
     ],
   },
   {

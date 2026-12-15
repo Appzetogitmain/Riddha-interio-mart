@@ -48,6 +48,12 @@ const SettingsPage = () => {
     salesCommissionRate: 10.0,
     b2bCommissionRate: 5.0,
     b2bMinOrderQty: 10,
+    returnSettings: {
+      chargeMode: 'free',
+      b2cCharge: 0,
+      b2bCharge: 0,
+      freeForDamagedOrWrong: true,
+    },
     invoiceSettings: {
       showAdminDetails: true,
       adminName: "Riddha Interior Mart Pvt. Ltd.",
@@ -105,6 +111,12 @@ const SettingsPage = () => {
               settingsRes.data.data.b2bCommissionRate ?? 5.0,
             b2bMinOrderQty:
               settingsRes.data.data.b2bMinOrderQty ?? 10,
+            returnSettings: {
+              chargeMode: settingsRes.data.data.returnSettings?.chargeMode || 'free',
+              b2cCharge: settingsRes.data.data.returnSettings?.b2cCharge ?? 0,
+              b2bCharge: settingsRes.data.data.returnSettings?.b2bCharge ?? 0,
+              freeForDamagedOrWrong: settingsRes.data.data.returnSettings?.freeForDamagedOrWrong ?? true,
+            },
             invoiceSettings: settingsRes.data.data.invoiceSettings || {
               showAdminDetails: true,
               adminName: "Riddha Interior Mart Pvt. Ltd.",
@@ -600,6 +612,106 @@ const SettingsPage = () => {
                     <p className="text-xs text-warm-sand/70 pl-1">
                       Default minimum quantity an order must have to qualify for B2B pricing and commission.
                     </p>
+                  </div>
+
+                  {/* Super Admin Return Delivery Charges Config */}
+                  <div className="md:col-span-2 p-5 rounded-2xl border border-soft-oatmeal bg-soft-oatmeal/10 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-widest text-deep-espresso">
+                          Return Delivery Charges
+                        </p>
+                        <p className="text-xs text-warm-sand mt-0.5">
+                          Configure Free Returns or Paid Returns for B2C and B2B orders
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-xl bg-white border border-soft-oatmeal p-1">
+                        {[
+                          { id: 'free', label: 'Free Returns' },
+                          { id: 'paid', label: 'Paid Returns' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setSystemSettings((prev) => ({
+                                ...prev,
+                                returnSettings: { ...prev.returnSettings, chargeMode: opt.id },
+                              }))
+                            }
+                            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                              systemSettings.returnSettings?.chargeMode === opt.id
+                                ? 'bg-deep-espresso text-white'
+                                : 'text-warm-sand hover:text-deep-espresso'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {systemSettings.returnSettings?.chargeMode === 'paid' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">
+                            B2C Return Charge (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={systemSettings.returnSettings?.b2cCharge ?? 0}
+                            onChange={(e) =>
+                              setSystemSettings((prev) => ({
+                                ...prev,
+                                returnSettings: {
+                                  ...prev.returnSettings,
+                                  b2cCharge: Math.max(0, Number(e.target.value) || 0),
+                                },
+                              }))
+                            }
+                            className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-3 text-sm font-semibold outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-warm-sand uppercase tracking-widest pl-1">
+                            B2B Return Charge (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={systemSettings.returnSettings?.b2bCharge ?? 0}
+                            onChange={(e) =>
+                              setSystemSettings((prev) => ({
+                                ...prev,
+                                returnSettings: {
+                                  ...prev.returnSettings,
+                                  b2bCharge: Math.max(0, Number(e.target.value) || 0),
+                                },
+                              }))
+                            }
+                            className="w-full bg-white border border-soft-oatmeal rounded-xl px-4 py-3 text-sm font-semibold outline-none"
+                          />
+                        </div>
+                        <label className="sm:col-span-2 inline-flex items-center gap-2 text-xs font-semibold text-deep-espresso cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(systemSettings.returnSettings?.freeForDamagedOrWrong)}
+                            onChange={(e) =>
+                              setSystemSettings((prev) => ({
+                                ...prev,
+                                returnSettings: {
+                                  ...prev.returnSettings,
+                                  freeForDamagedOrWrong: e.target.checked,
+                                },
+                              }))
+                            }
+                            className="rounded border-soft-oatmeal"
+                          />
+                          Waive return delivery charge for Damaged Product / Wrong Product returns
+                        </label>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-2">

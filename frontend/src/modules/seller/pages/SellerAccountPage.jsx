@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 import {
   LuTrendingUp, LuTrendingDown, LuWallet, LuShoppingBag,
   LuRotateCcw, LuCreditCard, LuCalendar
@@ -32,6 +33,13 @@ const SellerAccountPage = () => {
   const [activeTab, setActiveTab] = useState('overview'); // overview | transactions | orders | returns | payouts
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [tableSearch, setTableSearch] = useState('');
+  const [tableStatus, setTableStatus] = useState('all');
+
+  useEffect(() => {
+    setTableSearch('');
+    setTableStatus('all');
+  }, [activeTab]);
 
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - i);
 
@@ -56,6 +64,84 @@ const SellerAccountPage = () => {
     fetchSummary();
   }, [fetchSummary]);
 
+  const wallet = data?.wallet || {};
+  const summary = data?.summary || {};
+  const orders = data?.orders || [];
+  const returns = data?.returns || [];
+  const payouts = data?.payouts || [];
+  const chartData = data?.chartData || [];
+  const isLoss = Number(summary.netProfit || 0) < 0;
+
+  const transactions = wallet.transactions || [];
+
+  const filteredTxns = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    return transactions.filter((tx) => {
+      if (tableStatus !== 'all' && String(tx.status || '').toLowerCase() !== tableStatus.toLowerCase()) return false;
+      if (!q) return true;
+      return (
+        String(tx.type || '').toLowerCase().includes(q) ||
+        String(tx.description || '').toLowerCase().includes(q) ||
+        String(tx.status || '').toLowerCase().includes(q)
+      );
+    });
+  }, [transactions, tableSearch, tableStatus]);
+
+  const filteredOrders = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (tableStatus !== 'all' && String(o.status || '').toLowerCase() !== tableStatus.toLowerCase()) return false;
+      if (!q) return true;
+      const ordId = String(o.orderNumber || o._id?.slice(-6) || '').toLowerCase();
+      return (
+        ordId.includes(q) ||
+        String(o.user?.fullName || '').toLowerCase().includes(q) ||
+        String(o.status || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, tableSearch, tableStatus]);
+
+  const filteredReturns = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    return returns.filter((r) => {
+      if (tableStatus !== 'all' && String(r.status || '').toLowerCase() !== tableStatus.toLowerCase()) return false;
+      if (!q) return true;
+      const ordId = String(r.order?.orderNumber || String(r.order?._id || '').slice(-6) || '').toLowerCase();
+      return (
+        ordId.includes(q) ||
+        String(r.product?.name || '').toLowerCase().includes(q) ||
+        String(r.reason || '').toLowerCase().includes(q)
+      );
+    });
+  }, [returns, tableSearch, tableStatus]);
+
+  const filteredPayouts = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    return payouts.filter((p) => {
+      if (tableStatus !== 'all' && String(p.status || '').toLowerCase() !== tableStatus.toLowerCase()) return false;
+      if (!q) return true;
+      return (
+        String(p.transactionReference || '').toLowerCase().includes(q) ||
+        String(p.adminNotes || '').toLowerCase().includes(q) ||
+        String(p.status || '').toLowerCase().includes(q)
+      );
+    });
+  }, [payouts, tableSearch, tableStatus]);
+
+  const statusOptions = useMemo(() => {
+    const src = activeTab === 'transactions' ? transactions
+      : activeTab === 'orders' ? orders
+      : activeTab === 'returns' ? returns
+      : activeTab === 'payouts' ? payouts
+      : [];
+    return Array.from(new Set(src.map((item) => item?.status).filter(Boolean)));
+  }, [activeTab, transactions, orders, returns, payouts]);
+
+  const { pageItems: pagedTxns, paginationProps: pagerTxns } = usePagination(filteredTxns, 10, `${activeTab}-${tableSearch}-${tableStatus}`);
+  const { pageItems: pagedOrders, paginationProps: pagerOrders } = usePagination(filteredOrders, 10, `${activeTab}-${tableSearch}-${tableStatus}`);
+  const { pageItems: pagedReturns, paginationProps: pagerReturns } = usePagination(filteredReturns, 10, `${activeTab}-${tableSearch}-${tableStatus}`);
+  const { pageItems: pagedPayouts, paginationProps: pagerPayouts } = usePagination(filteredPayouts, 10, `${activeTab}-${tableSearch}-${tableStatus}`);
+
   if (loading && !data) {
     return (
       <PageWrapper>
@@ -66,14 +152,6 @@ const SellerAccountPage = () => {
       </PageWrapper>
     );
   }
-
-  const wallet = data?.wallet || {};
-  const summary = data?.summary || {};
-  const orders = data?.orders || [];
-  const returns = data?.returns || [];
-  const payouts = data?.payouts || [];
-  const chartData = data?.chartData || [];
-  const isLoss = Number(summary.netProfit || 0) < 0;
 
   return (
     <PageWrapper>
@@ -234,137 +312,195 @@ const SellerAccountPage = () => {
           </div>
         )}
 
+        {activeTab !== 'overview' && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="text"
+              value={tableSearch}
+              onChange={(e) => setTableSearch(e.target.value)}
+              placeholder={
+                activeTab === 'transactions' ? 'Search type, description, status...'
+                  : activeTab === 'orders' ? 'Search order ID or customer...'
+                  : activeTab === 'returns' ? 'Search order ID, product, reason...'
+                  : 'Search UTR, reference, notes...'
+              }
+              className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#189D91]"
+            />
+            <div className="flex items-center gap-2">
+              <select
+                value={tableStatus}
+                onChange={(e) => setTableStatus(e.target.value)}
+                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:border-[#189D91]"
+              >
+                <option value="all">All Statuses</option>
+                {statusOptions.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+              {(tableSearch || tableStatus !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => { setTableSearch(''); setTableStatus('all'); }}
+                  className="px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-xl border border-slate-200"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'transactions' && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-            {(wallet.transactions || []).length === 0 ? (
-              <div className="py-16 text-center text-xs text-slate-500">No wallet transactions in this period.</div>
+            {filteredTxns.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-500">No wallet transactions matching filter.</div>
             ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Description</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                    <th className="px-4 py-3 text-right">Balance After</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {wallet.transactions.map((tx, idx) => (
-                    <tr key={tx._id || idx} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 text-slate-500">{fmtDate(tx.createdAt)}</td>
-                      <td className="px-4 py-3 font-bold uppercase text-[10px] text-slate-800">{tx.type}</td>
-                      <td className="px-4 py-3 text-slate-600">{tx.description}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 uppercase">{tx.status}</span></td>
-                      <td className={`px-4 py-3 text-right font-bold ${tx.amount >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{fmtCurrency(tx.amount)}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(tx.balanceAfter)}</td>
+              <>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Type</th>
+                      <th className="px-4 py-3">Description</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
+                      <th className="px-4 py-3 text-right">Balance After</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pagedTxns.map((tx, idx) => (
+                      <tr key={tx._id || idx} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 text-slate-500">{fmtDate(tx.createdAt)}</td>
+                        <td className="px-4 py-3 font-bold uppercase text-[10px] text-slate-800">{tx.type}</td>
+                        <td className="px-4 py-3 text-slate-600">{tx.description}</td>
+                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 uppercase">{tx.status}</span></td>
+                        <td className={`px-4 py-3 text-right font-bold ${tx.amount >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{fmtCurrency(tx.amount)}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(tx.balanceAfter)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="px-4 pb-3">
+                  <Pagination {...pagerTxns} />
+                </div>
+              </>
             )}
           </div>
         )}
 
         {activeTab === 'orders' && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-            {orders.length === 0 ? (
-              <div className="py-16 text-center text-xs text-slate-500">No orders in this period.</div>
+            {filteredOrders.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-500">No orders matching filter.</div>
             ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Order ID</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Gross</th>
-                    <th className="px-4 py-3 text-right">Net Earning</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {orders.map((o) => {
-                    const base = Number(o.itemsPrice || o.totalPrice || 0);
-                    const comm = o.adminCommission != null ? Number(o.adminCommission) : Math.round(base * 0.1 * 100) / 100;
-                    const net = o.sellerNetEarnings != null ? Number(o.sellerNetEarnings) : Math.max(0, base - comm);
-                    return (
-                      <tr key={o._id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-bold text-slate-800">#{o.orderNumber || o._id.slice(-6).toUpperCase()}</td>
-                        <td className="px-4 py-3 text-slate-600">{o.user?.fullName || 'Guest'}</td>
-                        <td className="px-4 py-3 text-slate-500">{fmtDate(o.createdAt)}</td>
-                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100">{o.status}</span></td>
-                        <td className="px-4 py-3 text-right font-bold">{fmtCurrency(o.totalPrice)}</td>
-                        <td className="px-4 py-3 text-right font-bold text-emerald-700">{o.status === 'Cancelled' ? '₹0' : fmtCurrency(net)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Order ID</th>
+                      <th className="px-4 py-3">Customer</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Gross</th>
+                      <th className="px-4 py-3 text-right">Net Earning</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pagedOrders.map((o) => {
+                      const base = Number(o.itemsPrice || o.totalPrice || 0);
+                      const comm = o.adminCommission != null ? Number(o.adminCommission) : Math.round(base * 0.1 * 100) / 100;
+                      const net = o.sellerNetEarnings != null ? Number(o.sellerNetEarnings) : Math.max(0, base - comm);
+                      return (
+                        <tr key={o._id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3 font-bold text-slate-800">#{o.orderNumber || o._id.slice(-6).toUpperCase()}</td>
+                          <td className="px-4 py-3 text-slate-600">{o.user?.fullName || 'Guest'}</td>
+                          <td className="px-4 py-3 text-slate-500">{fmtDate(o.createdAt)}</td>
+                          <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100">{o.status}</span></td>
+                          <td className="px-4 py-3 text-right font-bold">{fmtCurrency(o.totalPrice)}</td>
+                          <td className="px-4 py-3 text-right font-bold text-emerald-700">{o.status === 'Cancelled' ? '₹0' : fmtCurrency(net)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <div className="px-4 pb-3">
+                  <Pagination {...pagerOrders} />
+                </div>
+              </>
             )}
           </div>
         )}
 
         {activeTab === 'returns' && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-            {returns.length === 0 ? (
-              <div className="py-16 text-center text-xs text-slate-500">No return deductions in this period.</div>
+            {filteredReturns.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-500">No return deductions matching filter.</div>
             ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Order ID</th>
-                    <th className="px-4 py-3">Product</th>
-                    <th className="px-4 py-3">Reason</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Refund Deducted</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {returns.map((r) => (
-                    <tr key={r._id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-bold text-slate-800">#{r.order?.orderNumber || String(r.order?._id || '').slice(-6).toUpperCase()}</td>
-                      <td className="px-4 py-3 text-slate-700">{r.product?.name || 'Product'}</td>
-                      <td className="px-4 py-3 text-slate-600">{r.reason}</td>
-                      <td className="px-4 py-3 text-slate-500">{fmtDate(r.createdAt)}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700">{r.status}</span></td>
-                      <td className="px-4 py-3 text-right font-bold text-rose-600">-{fmtCurrency(r.refundAmount)}</td>
+              <>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Order ID</th>
+                      <th className="px-4 py-3">Product</th>
+                      <th className="px-4 py-3">Reason</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Refund Deducted</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pagedReturns.map((r) => (
+                      <tr key={r._id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 font-bold text-slate-800">#{r.order?.orderNumber || String(r.order?._id || '').slice(-6).toUpperCase()}</td>
+                        <td className="px-4 py-3 text-slate-700">{r.product?.name || 'Product'}</td>
+                        <td className="px-4 py-3 text-slate-600">{r.reason}</td>
+                        <td className="px-4 py-3 text-slate-500">{fmtDate(r.createdAt)}</td>
+                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700">{r.status}</span></td>
+                        <td className="px-4 py-3 text-right font-bold text-rose-600">-{fmtCurrency(r.refundAmount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="px-4 pb-3">
+                  <Pagination {...pagerReturns} />
+                </div>
+              </>
             )}
           </div>
         )}
 
         {activeTab === 'payouts' && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-            {payouts.length === 0 ? (
-              <div className="py-16 text-center text-xs text-slate-500">No payouts in this period.</div>
+            {filteredPayouts.length === 0 ? (
+              <div className="py-16 text-center text-xs text-slate-500">No payouts matching filter.</div>
             ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">UTR / Reference</th>
-                    <th className="px-4 py-3">Admin Notes</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {payouts.map((p) => (
-                    <tr key={p._id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 text-slate-500">{fmtDate(p.createdAt)}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-slate-800">{p.transactionReference || '—'}</td>
-                      <td className="px-4 py-3 text-slate-500">{p.adminNotes || '—'}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 uppercase">{p.status}</span></td>
-                      <td className="px-4 py-3 text-right font-black text-slate-900">{fmtCurrency(p.amount)}</td>
+              <>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">UTR / Reference</th>
+                      <th className="px-4 py-3">Admin Notes</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pagedPayouts.map((p) => (
+                      <tr key={p._id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 text-slate-500">{fmtDate(p.createdAt)}</td>
+                        <td className="px-4 py-3 font-mono font-bold text-slate-800">{p.transactionReference || '—'}</td>
+                        <td className="px-4 py-3 text-slate-500">{p.adminNotes || '—'}</td>
+                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 uppercase">{p.status}</span></td>
+                        <td className="px-4 py-3 text-right font-black text-slate-900">{fmtCurrency(p.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="px-4 pb-3">
+                  <Pagination {...pagerPayouts} />
+                </div>
+              </>
             )}
           </div>
         )}

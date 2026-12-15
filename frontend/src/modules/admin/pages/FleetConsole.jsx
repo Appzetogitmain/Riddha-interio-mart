@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 import {
   LuTruck, LuUser, LuMail, LuPhone, LuCheck, LuX, LuTrash2,
   LuSearch, LuFileText, LuShieldCheck, LuBriefcase,
-  LuCircleCheck, LuCircleAlert, LuImage, LuEye
+  LuCircleCheck, LuCircleAlert, LuImage, LuEye, LuPlus
 } from 'react-icons/lu';
 import { FiMoreVertical } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
@@ -437,6 +437,46 @@ const FleetConsole = () => {
   const [docPartner, setDocPartner] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showAddPartnerModal, setShowAddPartnerModal] = useState(false);
+  const [isAddingPartner, setIsAddingPartner] = useState(false);
+  const [newPartnerForm, setNewPartnerForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    password: '',
+    vehicleType: 'Bike',
+    vehicleNumber: '',
+  });
+
+  const handleAddDeliveryPerson = async (e) => {
+    e.preventDefault();
+    const cleanPhone = newPartnerForm.phone.replace(/\D/g, '');
+    if (!newPartnerForm.fullName.trim() || !newPartnerForm.email.trim() || cleanPhone.length !== 10 || newPartnerForm.password.length < 6) {
+      toast.error('Enter valid name, email, 10-digit phone, and password (min 6 chars)');
+      return;
+    }
+    try {
+      setIsAddingPartner(true);
+      const { data } = await api.post('/delivery/register', {
+        ...newPartnerForm,
+        fullName: newPartnerForm.fullName.trim(),
+        email: newPartnerForm.email.trim(),
+        phone: cleanPhone,
+      });
+      const createdId = data?.data?._id || data?.user?._id;
+      if (createdId) {
+        await api.put(`/delivery/${createdId}/approve`, { approvalStatus: 'Approved' }).catch(() => {});
+      }
+      toast.success('Delivery person added & activated!');
+      setNewPartnerForm({ fullName: '', email: '', phone: '', password: '', vehicleType: 'Bike', vehicleNumber: '' });
+      setShowAddPartnerModal(false);
+      fetchPartners();
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.response?.data?.error || 'Failed to add delivery person');
+    } finally {
+      setIsAddingPartner(false);
+    }
+  };
 
   const fetchPartners = async () => {
     try {
@@ -523,6 +563,13 @@ const FleetConsole = () => {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAddPartnerModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer"
+            >
+              <LuPlus size={14} /> Add Delivery Person
+            </button>
             <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
@@ -787,6 +834,104 @@ const FleetConsole = () => {
         onCancel={() => setDeleteTarget(null)}
         isDeleting={isDeleting}
       />
+
+      {/* ── Add Self-Managed / In-House Delivery Person Modal ─────────────── */}
+      {showAddPartnerModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowAddPartnerModal(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Add Delivery Person</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Register &amp; activate a self-managed delivery partner</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddPartnerModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <LuX size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleAddDeliveryPerson} className="space-y-3.5">
+              <input
+                type="text"
+                required
+                placeholder="Full Name *"
+                value={newPartnerForm.fullName}
+                onChange={(e) => setNewPartnerForm({ ...newPartnerForm, fullName: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Email Address *"
+                value={newPartnerForm.email}
+                onChange={(e) => setNewPartnerForm({ ...newPartnerForm, email: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+              />
+              <input
+                type="tel"
+                required
+                maxLength={10}
+                placeholder="10-Digit Phone Number *"
+                value={newPartnerForm.phone}
+                onChange={(e) => setNewPartnerForm({ ...newPartnerForm, phone: e.target.value.replace(/\D/g, '') })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                placeholder="Login Password (min 6 chars) *"
+                value={newPartnerForm.password}
+                onChange={(e) => setNewPartnerForm({ ...newPartnerForm, password: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={newPartnerForm.vehicleType}
+                  onChange={(e) => setNewPartnerForm({ ...newPartnerForm, vehicleType: e.target.value })}
+                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+                >
+                  <option value="Bike">Bike</option>
+                  <option value="Scooter">Scooter</option>
+                  <option value="Van">Van</option>
+                  <option value="Truck">Truck</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Vehicle Number"
+                  value={newPartnerForm.vehicleNumber}
+                  onChange={(e) => setNewPartnerForm({ ...newPartnerForm, vehicleNumber: e.target.value.toUpperCase() })}
+                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[var(--color-primary)]"
+                />
+              </div>
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddPartnerModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAddingPartner}
+                  className="px-5 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                >
+                  {isAddingPartner ? 'Adding...' : 'Add & Activate'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 };

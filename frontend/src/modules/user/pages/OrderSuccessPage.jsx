@@ -82,10 +82,18 @@ const OrderSuccessPage = () => {
   );
 
   const totalAmount = orders.reduce((s, o) => s + (o.totalPrice || 0), 0);
-  const itemsSubtotal = orders.reduce((s, o) => s + (o.itemsPrice || 0), 0);
+  const totalDiscount = orders.reduce((s, o) => s + (o.discountAmount || 0), 0);
+  const itemsSubtotal = orders.reduce(
+    (s, o) => s + (o.pricingBreakdown?.subtotal ?? ((o.itemsPrice || 0) + (o.discountAmount || 0))),
+    0
+  );
   const totalTax = orders.reduce((s, o) => s + (o.taxAmount || 0), 0);
   const totalShipping = orders.reduce((s, o) => s + (o.shippingPrice || 0), 0);
-  const totalDiscount = orders.reduce((s, o) => s + (o.discountAmount || 0), 0);
+  const orderGstRates = orders
+    .flatMap((o) => (o.orderItems || []).map((i) => i.gstRate))
+    .filter((r) => r !== undefined && r !== null);
+  const uniqOrderGstRates = [...new Set(orderGstRates)];
+  const gstLabel = uniqOrderGstRates.length === 1 ? `Taxes & GST (${uniqOrderGstRates[0]}%)` : 'Taxes & GST';
   const totalItemCount = orders.reduce(
     (s, o) => s + (o.orderItems || []).reduce((acc, it) => acc + (it.quantity || 1), 0),
     0
@@ -400,18 +408,8 @@ const OrderSuccessPage = () => {
 
               <div className="p-5 space-y-2.5 text-sm">
                 <div className="flex items-center justify-between text-gray-600">
-                  <span>Items Subtotal ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})</span>
+                  <span>{totalDiscount > 0 ? `Subtotal (MRP, ${totalItemCount} ${totalItemCount === 1 ? 'item' : 'items'})` : `Items Subtotal (${totalItemCount} ${totalItemCount === 1 ? 'item' : 'items'})`}</span>
                   <span className="font-semibold text-gray-900">₹{itemsSubtotal.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-600">
-                  <span>Taxes & GST</span>
-                  <span className="font-semibold text-gray-900">₹{totalTax.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-600">
-                  <span>Delivery Charges</span>
-                  <span className={`font-semibold ${totalShipping === 0 ? 'text-emerald-600' : 'text-gray-900'}`}>
-                    {totalShipping === 0 ? 'FREE' : `₹${totalShipping.toLocaleString('en-IN')}`}
-                  </span>
                 </div>
                 {totalDiscount > 0 && (
                   <div className="flex items-center justify-between text-emerald-600">
@@ -419,6 +417,16 @@ const OrderSuccessPage = () => {
                     <span className="font-bold">-₹{totalDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
+                <div className="flex items-center justify-between text-gray-600">
+                  <span>{gstLabel}</span>
+                  <span className="font-semibold text-gray-900">+₹{totalTax.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex items-center justify-between text-gray-600">
+                  <span>Delivery Charges</span>
+                  <span className={`font-semibold ${totalShipping === 0 ? 'text-emerald-600' : 'text-gray-900'}`}>
+                    {totalShipping === 0 ? 'FREE' : `₹${totalShipping.toLocaleString('en-IN')}`}
+                  </span>
+                </div>
 
                 <div className="pt-3 mt-2 border-t border-gray-200 flex items-center justify-between">
                   <div>

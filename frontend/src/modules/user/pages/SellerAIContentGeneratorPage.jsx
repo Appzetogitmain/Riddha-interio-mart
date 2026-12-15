@@ -135,16 +135,16 @@ const SellerAIContentGeneratorPage = () => {
       <div className="w-full space-y-6">
 
         {/* Hero Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-slate-700/50">
+        <div className="bg-gradient-to-r from-[#0F766E] via-[#14847a] to-[#189D91] rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-teal-700/20">
           <div className="space-y-3">
-            <div className="inline-flex items-center space-x-2 bg-amber-500/20 border border-amber-500/30 px-3 py-1 rounded-full text-xs font-semibold text-amber-300">
-              <LuSparkles className="text-amber-400" />
+            <div className="inline-flex items-center space-x-2 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-xs font-semibold text-white">
+              <LuSparkles className="text-teal-100" />
               <span>Seller AI Content Generator with Gemini</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight drop-shadow-sm" style={{ color: '#ffffff' }}>
-              AI Copywriting & <span className="text-amber-400" style={{ color: '#fbbf24' }}>Marketing Studio</span>
+            <h1 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
+              AI Copywriting &amp; <span className="text-teal-100">Marketing Studio</span>
             </h1>
-            <p className="text-slate-200 text-xs sm:text-sm max-w-2xl leading-relaxed" style={{ color: '#e2e8f0' }}>
+            <p className="text-teal-50/90 text-xs sm:text-sm max-w-2xl leading-relaxed">
               Auto-generate high-converting product descriptions, SEO meta titles, hashtags, social media posts, email campaigns, and A/B test variants in seconds.
             </p>
           </div>
@@ -152,16 +152,16 @@ const SellerAIContentGeneratorPage = () => {
           <div className="flex gap-2 shrink-0 self-start md:self-auto">
             <button
               onClick={() => setActiveTab('studio')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'studio' ? 'bg-amber-500 text-deep-espresso shadow-md' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                activeTab === 'studio' ? 'bg-white text-[#0F766E] shadow-md' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'
               }`}
             >
               AI Studio Workspace
             </button>
             <button
               onClick={() => setActiveTab('library')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'library' ? 'bg-amber-500 text-deep-espresso shadow-md' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                activeTab === 'library' ? 'bg-white text-[#0F766E] shadow-md' : 'bg-white/15 text-white hover:bg-white/25 border border-white/20'
               }`}
             >
               Content Library
@@ -180,13 +180,13 @@ const SellerAIContentGeneratorPage = () => {
                   <button
                     key={type.id}
                     onClick={() => setSelectedType(type.id)}
-                    className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all ${
+                    className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-slate-900 border-amber-500 text-amber-400 ring-2 ring-amber-500/40 shadow-lg'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                        ? 'bg-teal-50/80 border-[#189D91] text-[#0F766E] ring-2 ring-[#189D91]/25 shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-[#189D91]/40'
                     }`}
                   >
-                    <type.icon className={isSelected ? 'text-amber-400 text-lg' : 'text-slate-400 text-lg'} />
+                    <type.icon className={isSelected ? 'text-[#189D91] text-lg' : 'text-slate-400 text-lg'} />
                     <div className="mt-2">
                       <div className="font-extrabold text-[11px] leading-snug">{type.label}</div>
                     </div>
@@ -286,21 +286,21 @@ const SellerAIContentGeneratorPage = () => {
                   <button
                     type="submit"
                     disabled={generating}
-                    className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-deep-espresso font-black text-sm rounded-xl shadow-md inline-flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-sm rounded-xl shadow-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    <LuSparkles /> {generating ? 'Gemini Generating Content...' : '⚡ Generate Content with Gemini AI'}
+                    <LuSparkles /> {generating ? 'Gemini Generating Content...' : 'Generate Content with Gemini AI'}
                   </button>
                 </form>
               </div>
 
               {/* Right Column: AI Output & Editing Workspace */}
-              <div className="bg-slate-900 text-white rounded-3xl p-6 border border-slate-800 space-y-4 text-xs flex flex-col justify-between">
+              <div className="bg-white text-slate-800 rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4 text-xs flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div className="flex items-center space-x-2">
-                      <h3 className="text-base font-bold text-amber-400 font-display" style={{ color: '#fbbf24' }}>Generated Output Workspace</h3>
+                      <h3 className="text-base font-bold text-slate-900 font-display">Generated Output Workspace</h3>
                       {generatedOutput?.status && (
-                        <span className="text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/40">
+                        <span className="text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
                           {generatedOutput.status}
                         </span>
                       )}
@@ -310,14 +310,14 @@ const SellerAIContentGeneratorPage = () => {
                       <button
                         onClick={handleCopyToClipboard}
                         disabled={!editableBody}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded-xl font-bold text-[11px] inline-flex items-center gap-1"
+                        className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-bold text-[11px] inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                       >
                         <FiCopy /> {copied ? 'Copied!' : 'Copy'}
                       </button>
                       <button
                         onClick={handlePublishToProduct}
                         disabled={!generatedOutput || publishing}
-                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-deep-espresso rounded-xl font-bold text-[11px] inline-flex items-center gap-1 shadow-sm"
+                        className="px-3 py-1.5 bg-[#189D91] hover:bg-[#14847a] text-white rounded-xl font-bold text-[11px] inline-flex items-center gap-1 shadow-sm disabled:opacity-50 cursor-pointer"
                       >
                         <FiUploadCloud /> {publishing ? 'Publishing...' : '1-Click Publish'}
                       </button>
@@ -328,33 +328,33 @@ const SellerAIContentGeneratorPage = () => {
                   {generatedOutput ? (
                     <div className="mt-4 space-y-3">
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                           Generated Title / Hook
                         </label>
-                        <div className="font-extrabold text-white text-sm bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div className="font-extrabold text-slate-900 text-sm bg-slate-50 p-3 rounded-xl border border-slate-200">
                           {generatedOutput.content?.title || productName}
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                           Body Content (Editable)
                         </label>
                         <textarea
                           rows="8"
                           value={editableBody}
                           onChange={(e) => setEditableBody(e.target.value)}
-                          className="w-full p-3.5 bg-slate-950 text-slate-200 border border-slate-800 rounded-2xl font-mono leading-relaxed focus:outline-none focus:border-amber-500"
+                          className="w-full p-3.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-2xl font-mono leading-relaxed focus:outline-none focus:border-[#189D91] focus:bg-white"
                         ></textarea>
                       </div>
 
                       {/* Hashtags & Keywords Pills */}
                       {(generatedOutput.content?.hashtags?.length > 0 || generatedOutput.content?.keywords?.length > 0) && (
                         <div className="space-y-2 pt-2">
-                          <span className="text-[10px] font-bold text-amber-400 uppercase">Hashtags & Keywords</span>
+                          <span className="text-[10px] font-bold text-[#0F766E] uppercase">Hashtags & Keywords</span>
                           <div className="flex flex-wrap gap-1.5">
                             {[...(generatedOutput.content.hashtags || []), ...(generatedOutput.content.keywords || [])].map((tag, idx) => (
-                              <span key={idx} className="bg-slate-800 text-slate-300 text-[10px] font-mono px-2.5 py-1 rounded-full border border-slate-700">
+                              <span key={idx} className="bg-teal-50 text-[#0F766E] text-[10px] font-mono px-2.5 py-1 rounded-full border border-teal-200">
                                 {tag}
                               </span>
                             ))}
@@ -364,16 +364,16 @@ const SellerAIContentGeneratorPage = () => {
 
                       {/* A/B Test Variants Drawer */}
                       {generatedOutput.variants?.length > 0 && (
-                        <div className="mt-4 pt-3 border-t border-slate-800 space-y-2">
-                          <span className="text-[10px] font-bold text-amber-400 uppercase">A/B Test Variants</span>
+                        <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                          <span className="text-[10px] font-bold text-[#0F766E] uppercase">A/B Test Variants</span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {generatedOutput.variants.map((v, idx) => (
-                              <div key={idx} className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
-                                <div className="flex justify-between font-bold text-amber-300">
+                              <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                                <div className="flex justify-between font-bold text-[#0F766E]">
                                   <span>{v.variantId}</span>
-                                  <span className="text-[10px] text-emerald-400">{v.predictedCtr}% CTR</span>
+                                  <span className="text-[10px] text-emerald-700">{v.predictedCtr}% CTR</span>
                                 </div>
-                                <p className="text-[11px] text-slate-300 leading-snug">{v.content}</p>
+                                <p className="text-[11px] text-slate-700 leading-snug">{v.content}</p>
                               </div>
                             ))}
                           </div>
@@ -382,8 +382,10 @@ const SellerAIContentGeneratorPage = () => {
                     </div>
                   ) : (
                     <div className="py-20 text-center text-slate-400 space-y-3">
-                      <LuBrain className="w-12 h-12 text-amber-500/40 mx-auto animate-pulse" />
-                      <p className="font-semibold text-xs max-w-xs mx-auto">Fill in product details and click "Generate Content with Gemini AI" to start.</p>
+                      <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center mx-auto">
+                        <LuBrain className="w-8 h-8 text-[#189D91]" />
+                      </div>
+                      <p className="font-semibold text-xs text-slate-500 max-w-xs mx-auto">Fill in product details and click "Generate Content with Gemini AI" to start.</p>
                     </div>
                   )}
                 </div>
@@ -403,7 +405,7 @@ const SellerAIContentGeneratorPage = () => {
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-slate-900 text-sm">{item.content?.title || 'Generated Item'}</span>
-                      <span className="bg-amber-100 text-amber-800 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
+                      <span className="bg-teal-50 text-[#0F766E] border border-teal-200 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
                         {item.contentType}
                       </span>
                     </div>

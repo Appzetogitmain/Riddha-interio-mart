@@ -25,6 +25,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { toast } from 'react-hot-toast';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const SalesAnalytics = () => {
   const [timeRange, setTimeRange] = useState('monthly');
@@ -41,6 +42,8 @@ const SalesAnalytics = () => {
     topProducts: [],
   });
   const [loading, setLoading] = useState(true);
+  const [productSearch, setProductSearch] = useState('');
+  const [productSort, setProductSort] = useState('units'); // units | revenue
   const navigate = useNavigate();
 
   const fetchAnalytics = async () => {
@@ -63,6 +66,22 @@ const SalesAnalytics = () => {
   }, [timeRange]);
 
   const { stats, revenueTrends = [], topProducts = [] } = analytics;
+  const filteredTopProducts = React.useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return [...topProducts]
+      .filter((p) => !q || String(p.name || '').toLowerCase().includes(q))
+      .sort((a, b) =>
+        productSort === 'revenue'
+          ? Number(b.totalRevenue || 0) - Number(a.totalRevenue || 0)
+          : Number(b.totalQuantity || 0) - Number(a.totalQuantity || 0)
+      );
+  }, [topProducts, productSearch, productSort]);
+
+  const { pageItems: pagedTopProducts, paginationProps: pagerTopProducts } = usePagination(
+    filteredTopProducts,
+    10,
+    `${timeRange}-${productSearch}-${productSort}`
+  );
   const avgOrderValue =
     stats.totalOrders > 0 ? Math.round((stats.periodRevenue || 0) / stats.totalOrders) : 0;
 
@@ -230,17 +249,34 @@ const SalesAnalytics = () => {
 
         {/* Top Selling Products */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-slate-900">Top Selling Products</h3>
-              <p className="text-xs text-slate-500">Ranked by units sold in this period</p>
+              <p className="text-xs text-slate-500">Ranked by units sold or revenue in this period</p>
             </div>
-            <button
-              onClick={() => navigate('/seller/my-products')}
-              className="text-xs font-semibold text-seller-primary hover:underline inline-flex items-center gap-1"
-            >
-              All Products <ArrowRight size={14} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type="text"
+                placeholder="Search product..."
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:border-seller-primary"
+              />
+              <select
+                value={productSort}
+                onChange={(e) => setProductSort(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-seller-primary"
+              >
+                <option value="units">Sort: Units Sold</option>
+                <option value="revenue">Sort: Revenue</option>
+              </select>
+              <button
+                onClick={() => navigate('/seller/my-products')}
+                className="text-xs font-semibold text-seller-primary hover:underline inline-flex items-center gap-1"
+              >
+                All Products <ArrowRight size={14} />
+              </button>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left">
@@ -252,8 +288,8 @@ const SalesAnalytics = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {topProducts.length > 0 ? (
-                  topProducts.map((product) => (
+                {pagedTopProducts.length > 0 ? (
+                  pagedTopProducts.map((product) => (
                     <tr key={product._id} className="hover:bg-slate-50/70">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -289,6 +325,7 @@ const SalesAnalytics = () => {
               </tbody>
             </table>
           </div>
+          <Pagination {...pagerTopProducts} />
         </div>
       </div>
     </PageWrapper>

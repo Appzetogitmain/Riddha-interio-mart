@@ -246,16 +246,15 @@ const CartPage = () => {
 
               {/* Price Breakdown */}
               <div className="space-y-4">
-                <div className="flex justify-between text-[15px]">
-                  <span className="text-gray-500 font-medium">{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
-                  <span className="text-gray-900 font-bold">₹{mrpValue?.toLocaleString('en-IN')}</span>
-                </div>
-                {discountOnMRP > 0 && (
-                  <div className="flex justify-between text-[15px]">
-                    <span className="text-gray-500 font-medium">Discount &amp; offers</span>
-                    <span className="text-emerald-600 font-bold">-₹{discountOnMRP?.toLocaleString('en-IN')}</span>
+                <div className="flex justify-between items-center text-[15px]">
+                  <span className="text-gray-500 font-medium">Subtotal</span>
+                  <div className="flex items-center gap-2">
+                    {discountOnMRP > 0 && (
+                      <span className="text-gray-400 line-through font-medium">₹{mrpValue?.toLocaleString('en-IN')}</span>
+                    )}
+                    <span className="text-gray-900 font-bold">₹{Math.max(0, mrpValue - discountOnMRP).toLocaleString('en-IN')}</span>
                   </div>
-                )}
+                </div>
                 {gstAmount > 0 && (
                   <div className="flex justify-between text-[15px]">
                     <span className="text-gray-500 font-medium">{gstLabel}</span>
@@ -395,8 +394,13 @@ const CartPage = () => {
         {/* Mobile Price Summary */}
         <div className="px-5 py-6 space-y-3 border-b border-gray-100 bg-white">
           <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
-            <span>{discountOnMRP > 0 ? 'Subtotal (MRP)' : 'Subtotal'}</span>
-            <span className="font-semibold text-gray-900">₹{mrpValue?.toLocaleString('en-IN')}</span>
+            <span>Subtotal</span>
+            <div className="flex items-center gap-2">
+              {discountOnMRP > 0 && (
+                <span className="text-gray-400 line-through font-medium">₹{mrpValue?.toLocaleString('en-IN')}</span>
+              )}
+              <span className="font-semibold text-gray-900">₹{Math.max(0, mrpValue - discountOnMRP).toLocaleString('en-IN')}</span>
+            </div>
           </div>
           {gstAmount > 0 && (
             <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
@@ -410,13 +414,6 @@ const CartPage = () => {
               {deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges?.toLocaleString('en-IN')}`}
             </span>
           </div>
-
-          {discountOnMRP > 0 && (
-            <div className="flex justify-between items-center text-[15px] font-medium text-emerald-600">
-              <span>Discount</span>
-              <span className="font-semibold">-₹{discountOnMRP?.toLocaleString('en-IN')}</span>
-            </div>
-          )}
 
           <div className="pt-4 mt-2 flex justify-between items-center">
             <span className="text-[18px] font-extrabold text-gray-900">Total</span>

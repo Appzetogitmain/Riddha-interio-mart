@@ -28,7 +28,7 @@ exports.getSellerWallet = async (req, res, next) => {
       try {
         const Order = require('../models/Order');
         const orders = await Order.find({ _id: { $in: referenceIds } })
-          .select('user orderItems deliveredAt status')
+          .select('user orderItems deliveredAt status orderNumber paymentMethod')
           .populate('user', 'fullName email')
           .lean();
 
@@ -49,6 +49,9 @@ exports.getSellerWallet = async (req, res, next) => {
         const order = ordersMap[tx.referenceId.toString()];
         if (order) {
           txObj.orderData = {
+            orderNumber: order.orderNumber || `#${String(order._id).slice(-8).toUpperCase()}`,
+            orderStatus: order.status || 'Pending',
+            paymentMethod: order.paymentMethod || '',
             customerName: order.user ? order.user.fullName : 'Unknown User',
             productName: order.orderItems && order.orderItems.length > 0 ? order.orderItems[0].name : 'Unknown Product',
             itemsCount: order.orderItems ? order.orderItems.length : 0

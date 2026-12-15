@@ -61,7 +61,12 @@ const CheckoutPage = () => {
     .filter((r) => r !== undefined && r !== null);
   const uniqueGstRates = [...new Set(gstRates)];
   const gstLabel = uniqueGstRates.length === 1 ? `GST (${uniqueGstRates[0]}%)` : 'GST';
-  const grandTotal     = Math.max(0, subtotal - baseDiscount + gstAmount + deliveryCharges - couponDiscount);
+  const sellingBeforeCoupon = Math.max(0, subtotal - baseDiscount);
+  const couponRatio = sellingBeforeCoupon > 0
+    ? Math.max(0, sellingBeforeCoupon - couponDiscount) / sellingBeforeCoupon
+    : 1;
+  const effectiveGst   = Number((gstAmount * couponRatio).toFixed(2));
+  const grandTotal     = Number(Math.max(0, sellingBeforeCoupon - couponDiscount + effectiveGst + deliveryCharges).toFixed(2));
 
   const handleProceedToPayment = () => {
     if (overCapItem) {
@@ -269,9 +274,16 @@ const CheckoutPage = () => {
               </div>
 
               <div className="px-5 py-4 space-y-3">
-                <PriceLine label="Subtotal" value={`₹${subtotal.toLocaleString('en-IN')}`} />
-                {baseDiscount > 0 && <PriceLine label="Discount" value={`-₹${baseDiscount.toLocaleString('en-IN')}`} valueClass="text-emerald-600 font-black" />}
-                {gstAmount > 0 && <PriceLine label={gstLabel} value={`+₹${gstAmount.toLocaleString('en-IN')}`} />}
+                <div className="flex justify-between items-center text-[13px]">
+                  <span className="text-gray-500 font-medium">Subtotal</span>
+                  <div className="flex items-center gap-2">
+                    {baseDiscount > 0 && (
+                      <span className="text-gray-400 line-through font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
+                    )}
+                    <span className="text-gray-900 font-bold">₹{sellingBeforeCoupon.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+                {effectiveGst > 0 && <PriceLine label={gstLabel} value={`+₹${effectiveGst.toLocaleString('en-IN')}`} />}
                 <PriceLine
                   label="Shipping"
                   value={deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges}`}

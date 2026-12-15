@@ -29,6 +29,8 @@ const returnSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Please provide a return reason'],
     enum: [
+      'Damaged Product',
+      'Wrong Product',
       'Defective or Damaged',
       'Wrong Item Delivered',
       'Missing Parts or Accessories',
@@ -46,10 +48,44 @@ const returnSchema = new mongoose.Schema({
     type: [String],
     validate: [arrayLimit, 'You can upload up to 5 images']
   },
+  customerType: {
+    type: String,
+    enum: ['B2B', 'B2C'],
+    default: 'B2C'
+  },
   status: {
     type: String,
-    enum: ['Pending', 'Approved', 'Rejected', 'Received', 'Completed'],
+    enum: ['Pending', 'Approved', 'Rejected', 'Received', 'Under Inspection', 'Completed'],
     default: 'Pending'
+  },
+  approvedByRole: {
+    type: String,
+    enum: ['admin', 'seller', null],
+    default: null
+  },
+  approvedAt: {
+    type: Date,
+    default: null
+  },
+  returnDeliveryCharge: {
+    type: Number,
+    default: 0
+  },
+  chargeMode: {
+    type: String,
+    enum: ['free', 'paid'],
+    default: 'free'
+  },
+  inspection: {
+    status: {
+      type: String,
+      enum: ['None', 'Pending', 'Passed', 'Failed'],
+      default: 'None'
+    },
+    notes: { type: String, default: '' },
+    images: { type: [String], default: [] },
+    sentAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null }
   },
   refundStatus: {
     type: String,

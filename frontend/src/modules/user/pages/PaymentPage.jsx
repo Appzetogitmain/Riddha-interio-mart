@@ -22,8 +22,8 @@ import WalletPayment from "../components/WalletPayment";
 
 const PaymentPage = () => {
   const navigate = useNavigate();
-  const { cart, cartTotal, cartCount, clearCart } = useCart();
-  const { address, user } = useUser();
+  const { cart, loading: cartLoading, cartTotal, cartCount, clearCart, pricingBreakdown, getLinePricing } = useCart();
+  const { address, user, loading: userLoading } = useUser();
   const [selectedSection, setSelectedSection] = useState("online");
   const [isProcessing, setIsProcessing] = useState(false);
   const [codEligibility, setCodEligibility] = useState({
@@ -47,7 +47,12 @@ const PaymentPage = () => {
 
   // Check COD eligibility based on address & cart
   useEffect(() => {
+    const resolvedPincode = String(
+      address?.pincode || address?.zipCode || address?.postalCode || ''
+    ).trim();
+
     const checkEligibility = async () => {
+      setCodEligibility((prev) => ({ ...prev, loading: true }));
       try {
         const payload = {
           orderItems: cart.map((item) => ({
@@ -56,7 +61,7 @@ const PaymentPage = () => {
             name: item.name,
             quantity: item.quantity,
           })),
-          pincode: address?.pincode,
+          pincode: resolvedPincode,
         };
         const { data } = await api.post("/orders/cod-eligibility", payload);
         if (data.success) {
@@ -71,26 +76,53 @@ const PaymentPage = () => {
         setCodEligibility({
           eligible: false,
           loading: false,
-          reason: "Failed to verify Cash On Delivery eligibility.",
+          reason: err.response?.data?.message || "Failed to verify Cash On Delivery eligibility.",
         });
       }
     };
 
-    if (cart && cart.length > 0 && address?.pincode) {
+    if (cartLoading || userLoading) {
+      setCodEligibility((prev) => ({ ...prev, loading: true }));
+      return;
+    }
+
+    if (cart && cart.length > 0 && resolvedPincode) {
       checkEligibility();
-    } else {
+    } else if (!resolvedPincode) {
       setCodEligibility({
         eligible: false,
         loading: false,
         reason: "Please select a delivery address first.",
       });
+    } else {
+      setCodEligibility({
+        eligible: false,
+        loading: false,
+        reason: "Your cart is empty.",
+      });
     }
-  }, [cart, address]);
+  }, [cart, cartLoading, address, userLoading]);
 
-  // Pricing calculations accounting for Coupon
-  const baseTotal = cartTotal || 0;
+  // Pricing calculations accounting for Coupon & GST (matches backend orderController)
+  const subtotal = pricingBreakdown?.subtotal || 0;
+  const baseDiscount = pricingBreakdown?.discountAmount || 0;
+  const gstAmount = pricingBreakdown?.taxAmount || 0;
+  const deliveryCharges = pricingBreakdown?.shippingPrice || 0;
+  const gstRates = (pricingBreakdown?.enrichedItems || [])
+    .map((x) => x.gstRate)
+    .filter((r) => r !== undefined && r !== null);
+  const uniqueGstRates = [...new Set(gstRates)];
+  const gstLabel = uniqueGstRates.length === 1 ? `GST (${uniqueGstRates[0]}%)` : 'GST';
   const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
-  const finalTotal = Math.max(0, baseTotal - couponDiscount);
+  const sellingBeforeCoupon = Math.max(0, subtotal - baseDiscount);
+  const baseTotal = sellingBeforeCoupon;
+  const couponRatio = sellingBeforeCoupon > 0
+    ? Math.max(0, sellingBeforeCoupon - couponDiscount) / sellingBeforeCoupon
+    : 1;
+  const effectiveGst = Number((gstAmount * couponRatio).toFixed(2));
+  const finalTotal = subtotal > 0
+    ? Number(Math.max(0, sellingBeforeCoupon - couponDiscount + effectiveGst + deliveryCharges).toFixed(2))
+    : Math.max(0, (cartTotal || 0) - couponDiscount);
 
   const handlePayNow = () => {
     if (selectedSection === "cod") {
@@ -664,7 +696,7 @@ const PaymentPage = () => {
                         <div className="flex justify-between items-start gap-2">
                           <h4 className="text-sm font-sans font-bold text-gray-800 line-clamp-1">{item.name}</h4>
                           <span className="text-sm font-bold text-gray-900 shrink-0">
-                            ₹{((item.price || 0) * item.quantity).toLocaleString("en-IN")}
+                            ₹{(((getLinePricing(item)?.price ?? item.price) || 0) * item.quantity).toLocaleString("en-IN")}
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
@@ -676,11 +708,20 @@ const PaymentPage = () => {
 
               {/* Price Breakdown */}
               <div className="space-y-3.5">
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-medium">
                     Subtotal ({cartCount} {cartCount === 1 ? "item" : "items"})
                   </span>
-                  <span className="text-gray-900 font-bold">₹{baseTotal.toLocaleString("en-IN")}</span>
+                  <div className="flex items-center gap-2">
+                    {baseDiscount > 0 && (
+                      <span className="text-gray-400 line-through font-medium">
+                        ₹{subtotal.toLocaleString("en-IN")}
+                      </span>
+                    )}
+                    <span className="text-gray-900 font-bold">
+                      ₹{sellingBeforeCoupon.toLocaleString("en-IN")}
+                    </span>
+                  </div>
                 </div>
 
                 {appliedCoupon && (
@@ -690,16 +731,24 @@ const PaymentPage = () => {
                   </div>
                 )}
 
+                {effectiveGst > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500 font-medium">{gstLabel}</span>
+                    <span className="text-gray-900 font-bold">+₹{effectiveGst.toLocaleString("en-IN")}</span>
+                  </div>
+                )}
+
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500 font-medium">Shipping</span>
-                  <span className="text-[#189D91] font-bold uppercase tracking-wide">FREE</span>
+                  <span className="text-[#189D91] font-bold uppercase tracking-wide">
+                    {deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges.toLocaleString("en-IN")}`}
+                  </span>
                 </div>
 
                 <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
                   <span className="text-xl font-extrabold text-gray-900">Total</span>
                   <span className="text-xl font-extrabold text-gray-900">₹{finalTotal.toLocaleString("en-IN")}</span>
                 </div>
-                <p className="text-[11px] text-gray-400 font-medium">Price includes all taxes &amp; GST</p>
               </div>
 
               <button
@@ -735,7 +784,7 @@ const PaymentPage = () => {
             ₹{finalTotal.toLocaleString("en-IN")}
           </span>
           <span className="text-[10px] font-semibold text-[#189D91] block truncate mt-0.5">
-            Incl. all taxes &amp; GST
+            {effectiveGst > 0 ? `Includes ${gstLabel}: ₹${effectiveGst.toLocaleString("en-IN")}` : 'Total payable'}
           </span>
         </div>
         <button

@@ -8,6 +8,7 @@ import {
   LuPackage, LuRotateCcw, LuCalendar, LuMapPin, LuTrash2, LuChevronDown, LuCheck, LuX
 } from 'react-icons/lu';
 import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const fmtCurrency = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const fmtDateTime = (d) =>
@@ -27,7 +28,15 @@ const DeliveryStaffPage = () => {
   // Filters
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'seller-managed' | 'in-app'
   const [orderStatusFilter, setOrderStatusFilter] = useState('all'); // 'all' | 'active' | 'delivered' | 'returned'
+  const [paymentFilter, setPaymentFilter] = useState('all'); // 'all' | 'cod' | 'online'
   const [orderSearch, setOrderSearch] = useState('');
+  const [modalOrderSearch, setModalOrderSearch] = useState('');
+  const [modalOrderStatus, setModalOrderStatus] = useState('all');
+
+  useEffect(() => {
+    setModalOrderSearch('');
+    setModalOrderStatus('all');
+  }, [detailPartnerKey]);
 
   // Add Staff Form
   const [showAddForm, setShowAddForm] = useState(false);
@@ -133,6 +142,9 @@ const DeliveryStaffPage = () => {
         if (orderStatusFilter === 'delivered' && r.status !== 'Delivered') return false;
         if (orderStatusFilter === 'active' && (r.status === 'Delivered' || r.status === 'Cancelled')) return false;
         if (orderStatusFilter === 'returned' && !r.isReturned) return false;
+        const pm = String(r.paymentMethod || '').toLowerCase();
+        if (paymentFilter === 'cod' && !pm.includes('cod') && !pm.includes('cash')) return false;
+        if (paymentFilter === 'online' && (pm.includes('cod') || pm.includes('cash'))) return false;
         if (!q) return true;
         return (
           r.orderNumber.toLowerCase().includes(q) ||
@@ -142,7 +154,36 @@ const DeliveryStaffPage = () => {
         );
       })
       .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
-  }, [partners, selectedPartner, typeFilter, orderStatusFilter, orderSearch]);
+  }, [partners, selectedPartner, typeFilter, orderStatusFilter, paymentFilter, orderSearch]);
+
+  const { pageItems: pagedVisibleOrders, paginationProps: pagerVisibleOrders } = usePagination(
+    visibleOrders,
+    10,
+    `${selectedPartnerKey}-${typeFilter}-${orderStatusFilter}-${paymentFilter}-${orderSearch}`
+  );
+
+  const modalFilteredOrders = useMemo(() => {
+    const q = modalOrderSearch.trim().toLowerCase();
+    return [...(detailPartner?.orders || [])]
+      .filter((o) => {
+        if (modalOrderStatus === 'delivered' && o.status !== 'Delivered') return false;
+        if (modalOrderStatus === 'active' && (o.status === 'Delivered' || o.status === 'Cancelled')) return false;
+        if (modalOrderStatus === 'returned' && !o.isReturned) return false;
+        if (!q) return true;
+        return (
+          String(o.orderNumber || '').toLowerCase().includes(q) ||
+          String(o.customerName || '').toLowerCase().includes(q) ||
+          String(o.city || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
+  }, [detailPartner, modalOrderSearch, modalOrderStatus]);
+
+  const { pageItems: pagedModalOrders, paginationProps: pagerModalOrders } = usePagination(
+    modalFilteredOrders,
+    10,
+    `${detailPartnerKey}-${modalOrderStatus}-${modalOrderSearch}`
+  );
 
   return (
     <PageWrapper>
@@ -343,7 +384,20 @@ const DeliveryStaffPage = () => {
             </select>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-2">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Payment</label>
+            <select
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">All Payments</option>
+              <option value="cod">COD</option>
+              <option value="online">Online / Prepaid</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
             <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Search Orders</label>
             <div className="relative">
               <LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -351,7 +405,7 @@ const DeliveryStaffPage = () => {
                 type="text"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Order ID, customer, city, partner..."
+                placeholder="Order ID, customer, city..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#189D91]"
               />
             </div>
@@ -439,7 +493,7 @@ const DeliveryStaffPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {visibleOrders.map((row) => (
+                  {pagedVisibleOrders.map((row) => (
                     <tr key={`${row.partnerKey}-${row._id}`} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3 font-bold text-slate-900">
                         <Link to={`/seller/orders/${row._id}`} className="hover:text-[#189D91] hover:underline">
@@ -488,6 +542,7 @@ const DeliveryStaffPage = () => {
               </table>
             </div>
           )}
+          <Pagination {...pagerVisibleOrders} />
         </div>
       </div>
 
@@ -567,23 +622,42 @@ const DeliveryStaffPage = () => {
 
               {/* Orders List for this Delivery Boy */}
               <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Assigned Orders ({(detailPartner.orders || []).length})
+                    Assigned Orders ({modalFilteredOrders.length})
                   </h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPartnerKey(detailPartner.key);
-                      setDetailPartnerKey(null);
-                    }}
-                    className="text-[11px] font-bold text-[#189D91] hover:underline cursor-pointer"
-                  >
-                    Filter main table by {detailPartner.name}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={modalOrderSearch}
+                      onChange={(e) => setModalOrderSearch(e.target.value)}
+                      placeholder="Search order, customer, city..."
+                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#189D91]"
+                    />
+                    <select
+                      value={modalOrderStatus}
+                      onChange={(e) => setModalOrderStatus(e.target.value)}
+                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#189D91]"
+                    >
+                      <option value="all">All Status</option>
+                      <option value="active">Active</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="returned">Returned</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPartnerKey(detailPartner.key);
+                        setDetailPartnerKey(null);
+                      }}
+                      className="text-[11px] font-bold text-[#189D91] hover:underline cursor-pointer"
+                    >
+                      Filter main table by {detailPartner.name}
+                    </button>
+                  </div>
                 </div>
-                {(detailPartner.orders || []).length === 0 ? (
-                  <div className="py-10 text-center text-xs text-slate-500">No orders assigned yet.</div>
+                {modalFilteredOrders.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-500">No assigned orders matching filter.</div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
@@ -599,9 +673,7 @@ const DeliveryStaffPage = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {[...(detailPartner.orders || [])]
-                          .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0))
-                          .map((o) => (
+                        {pagedModalOrders.map((o) => (
                             <tr key={o._id} className="hover:bg-slate-50/70">
                               <td className="px-3.5 py-2.5 font-bold text-slate-900">
                                 <Link
@@ -642,6 +714,7 @@ const DeliveryStaffPage = () => {
                     </table>
                   </div>
                 )}
+                <Pagination {...pagerModalOrders} />
               </div>
             </div>
           </div>

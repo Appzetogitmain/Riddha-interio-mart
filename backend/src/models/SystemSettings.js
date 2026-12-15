@@ -170,6 +170,13 @@ const SystemSettingsSchema = new mongoose.Schema({
       'ai-mood-board':       { seller: false, enterpriser: true,  customer: false },
       'designer-quiz':       { seller: false, enterpriser: true,  customer: false }
     }
+  },
+  // Super Admin configurable return delivery charges
+  returnSettings: {
+    chargeMode: { type: String, enum: ['free', 'paid'], default: 'free' },
+    b2cCharge: { type: Number, default: 0, min: 0 },
+    b2bCharge: { type: Number, default: 0, min: 0 },
+    freeForDamagedOrWrong: { type: Boolean, default: true }
   }
 });
 

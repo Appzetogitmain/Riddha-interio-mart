@@ -347,9 +347,22 @@ const Wallet = () => {
                         </div>
                       </td>
                       <td className="px-8 py-5">
-                         <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg">
-                           TXN-{transaction._id ? transaction._id.slice(-6).toUpperCase() : transaction.id}
-                         </span>
+                         {(() => {
+                           const pm = String(transaction.orderData?.paymentMethod || '').toLowerCase();
+                           const isCod = pm.includes('cod') || pm.includes('cash');
+                           if (isCod) {
+                             return (
+                               <span className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                 Cash in Hand
+                               </span>
+                             );
+                           }
+                           return (
+                             <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg">
+                               TXN-{transaction._id ? transaction._id.slice(-6).toUpperCase() : transaction.id}
+                             </span>
+                           );
+                         })()}
                       </td>
                       <td className="px-8 py-5 font-semibold text-slate-900">
                         <span className={isPositive ? 'text-emerald-600' : 'text-slate-900'}>

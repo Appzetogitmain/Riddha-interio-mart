@@ -35,6 +35,7 @@ const Customers = React.lazy(() => import('./pages/Customers'));
 const Marketing = React.lazy(() => import('./pages/Marketing'));
 const HelpCenter = React.lazy(() => import('./pages/HelpCenter'));
 const SellerModulePlaceholder = React.lazy(() => import('./pages/SellerModulePlaceholder'));
+const SellerEarningsPage = React.lazy(() => import('./pages/SellerEarningsPage'));
 const SellerTerms = React.lazy(() => import('./pages/SellerTerms'));
 const SellerBulkOrders = React.lazy(() => import('./pages/SellerBulkOrders'));
 const AdvertisementPlans = React.lazy(() => import('./pages/AdvertisementPlans'));
@@ -97,16 +98,16 @@ const SellerRoutes = () => {
         <Route path="/wallet" element={<Wallet />} />
         <Route path="/reports/sales" element={<SalesReport />} />
         {/* 06. My Earnings & Payments */}
-        <Route path="/earnings/overview" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Earnings Overview" quickLink="/seller/wallet" quickLabel="Open Wallet" />} />
-        <Route path="/earnings/orders" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Order-wise Earnings" quickLink="/seller/orders" quickLabel="View Orders" />} />
-        <Route path="/earnings/pending" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Pending Earnings" quickLink="/seller/wallet" quickLabel="Open Wallet" />} />
-        <Route path="/earnings/eligible" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Eligible Earnings" quickLink="/seller/wallet" quickLabel="Open Wallet" />} />
-        <Route path="/earnings/on-hold" element={<SellerModulePlaceholder group="My Earnings & Payments" title="On Hold" quickLink="/seller/wallet" quickLabel="Open Wallet" />} />
-        <Route path="/earnings/commission" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Commission & Fees" quickLink="/seller/account" quickLabel="Account & P&L" />} />
-        <Route path="/earnings/return-deductions" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Return Deductions" quickLink="/seller/returns/charges" quickLabel="Return Charges" />} />
-        <Route path="/earnings/loss-recovery" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Loss Recovery" />} />
-        <Route path="/earnings/adjustments" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Adjustments" />} />
-        <Route path="/earnings/payment-history" element={<SellerModulePlaceholder group="My Earnings & Payments" title="Payment History" quickLink="/seller/wallet" quickLabel="Open Wallet" />} />
+        <Route path="/earnings/overview" element={<SellerEarningsPage mode="overview" />} />
+        <Route path="/earnings/orders" element={<SellerEarningsPage mode="orders" />} />
+        <Route path="/earnings/pending" element={<SellerEarningsPage mode="pending" />} />
+        <Route path="/earnings/eligible" element={<SellerEarningsPage mode="eligible" />} />
+        <Route path="/earnings/on-hold" element={<SellerEarningsPage mode="on-hold" />} />
+        <Route path="/earnings/commission" element={<SellerEarningsPage mode="commission" />} />
+        <Route path="/earnings/return-deductions" element={<SellerEarningsPage mode="return-deductions" />} />
+        <Route path="/earnings/loss-recovery" element={<SellerEarningsPage mode="loss-recovery" />} />
+        <Route path="/earnings/adjustments" element={<SellerEarningsPage mode="adjustments" />} />
+        <Route path="/earnings/payment-history" element={<SellerEarningsPage mode="payment-history" />} />
         {/* 07. Settlement & Payouts */}
         <Route path="/settlements/overview" element={<SellerModulePlaceholder group="Settlement & Payouts" title="Settlement Overview" quickLink="/seller/dashboard/upcoming-settlements" quickLabel="Upcoming Settlements" />} />
         <Route path="/settlements/upcoming" element={<SellerModulePlaceholder group="Settlement & Payouts" title="Upcoming Settlements" quickLink="/seller/dashboard/upcoming-settlements" quickLabel="View Upcoming" />} />

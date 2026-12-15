@@ -19,10 +19,12 @@ import {
   ExternalLink,
   Filter,
   RotateCcw,
+  UserPlus,
 } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const MODE_META = {
   'pending-dispatch': {
@@ -71,7 +73,42 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
   const [onlyWithProofs, setOnlyWithProofs] = useState(true);
   const [previewMedia, setPreviewMedia] = useState(null); // { type: 'image'|'video', url, label }
   const [assignOrder, setAssignOrder] = useState(null);
+  const [showAddStaffModal, setShowAddStaffModal] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
+  const [newStaff, setNewStaff] = useState({ name: '', phone: '', vehicleNumber: '', drivingLicense: '' });
   const navigate = useNavigate();
+
+  const handleAddSelfManagedStaff = async (e) => {
+    e.preventDefault();
+    const cleanName = newStaff.name.trim();
+    const cleanPhone = newStaff.phone.replace(/\D/g, '');
+    if (cleanName.length < 2) {
+      toast.error('Please enter delivery person name');
+      return;
+    }
+    if (cleanPhone.length !== 10) {
+      toast.error('Please enter a valid 10-digit phone number');
+      return;
+    }
+    try {
+      setSavingStaff(true);
+      const { data } = await api.post('/seller/staff', {
+        name: cleanName,
+        phone: cleanPhone,
+        vehicleNumber: newStaff.vehicleNumber.trim(),
+        drivingLicense: newStaff.drivingLicense.trim(),
+      });
+      if (data?.success) {
+        toast.success('Self-managed delivery person added!');
+        setNewStaff({ name: '', phone: '', vehicleNumber: '', drivingLicense: '' });
+        setShowAddStaffModal(false);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to add delivery person');
+    } finally {
+      setSavingStaff(false);
+    }
+  };
 
   const meta = MODE_META[mode] || MODE_META['pending-dispatch'];
 
@@ -210,6 +247,12 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
     endDate,
   ]);
 
+  const { pageItems: pagedOrders, paginationProps } = usePagination(
+    filteredOrders,
+    10,
+    `${mode}-${searchTerm}-${categoryFilter}-${statusFilter}-${deliveryModeFilter}-${deliveryStatusFilter}-${paymentFilter}-${startDate}-${endDate}-${onlyWithProofs}`
+  );
+
   const formatDate = (val) => {
     if (!val) return '—';
     return new Date(val).toLocaleString('en-IN', {
@@ -253,6 +296,21 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
                 {onlyWithProofs ? 'Showing Orders With Proofs' : 'Showing All Orders'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setShowAddStaffModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark transition-colors shadow-sm"
+            >
+              <UserPlus size={14} />
+              Add Self-Managed Delivery Person
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/seller/delivery-staff')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              Manage Staff
+            </button>
             <button
               type="button"
               onClick={() => fetchOrders(true)}
@@ -396,7 +454,7 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
         ) : mode === 'proof-of-delivery' ? (
           /* Order-Wise Proof of Delivery View */
           <div className="space-y-4">
-            {filteredOrders.map((order) => {
+            {pagedOrders.map((order) => {
               const deliveryImgs = order.deliveryProofImages || [];
               const pickupImgs = order.pickupProofImages || [];
               const orderImgs = order.orderImages || [];
@@ -528,6 +586,9 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
                 </div>
               );
             })}
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <Pagination {...paginationProps} />
+            </div>
           </div>
         ) : (
           /* Table View for Pending Dispatch / Shipping Details / Delivery History / Failed Delivery */
@@ -547,7 +608,7 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredOrders.map((order) => {
+                  {pagedOrders.map((order) => {
                     const orderCats = getOrderCategories(order);
                     const firstItemName = order.orderItems?.[0]?.name || 'Order Items';
                     const extraCount = Math.max(0, (order.orderItems?.length || 1) - 1);
@@ -642,6 +703,7 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
                 </tbody>
               </table>
             </div>
+            <Pagination {...paginationProps} />
           </div>
         )}
       </div>
@@ -688,6 +750,95 @@ const DeliveryShippingPage = ({ mode = 'pending-dispatch' }) => {
             fetchOrders();
           }}
         />
+      )}
+
+      {/* Add Self-Managed Delivery Person Modal */}
+      {showAddStaffModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowAddStaffModal(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Add Self-Managed Delivery Person</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Add your own delivery staff for order dispatch</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddStaffModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSelfManagedStaff} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newStaff.name}
+                  onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
+                  placeholder="Enter delivery person name"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seller-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Phone Number *</label>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  value={newStaff.phone}
+                  onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value.replace(/\D/g, '') })}
+                  placeholder="10-digit mobile number"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seller-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Vehicle Number</label>
+                <input
+                  type="text"
+                  value={newStaff.vehicleNumber}
+                  onChange={(e) => setNewStaff({ ...newStaff, vehicleNumber: e.target.value.toUpperCase() })}
+                  placeholder="e.g. MP09AB1234"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seller-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Driving License (Optional)</label>
+                <input
+                  type="text"
+                  value={newStaff.drivingLicense}
+                  onChange={(e) => setNewStaff({ ...newStaff, drivingLicense: e.target.value.toUpperCase() })}
+                  placeholder="License number"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seller-primary"
+                />
+              </div>
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddStaffModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingStaff}
+                  className="px-5 py-2 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark disabled:opacity-50"
+                >
+                  {savingStaff ? 'Adding...' : 'Add Delivery Person'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </PageWrapper>
   );

@@ -1,13 +1,18 @@
-import React from "react";
+import React, { useMemo } from "react";
 import PageWrapper from "../components/PageWrapper";
-import { LuSearch, LuFilter, LuTruck, LuPackage, LuClock, LuMapPin, LuNavigation2 } from "react-icons/lu";
+import { LuSearch, LuFilter, LuTruck, LuPackage, LuClock, LuMapPin, LuNavigation2, LuX } from "react-icons/lu";
 import { FiCheckCircle } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import api from "../../../shared/utils/api";
 import { motion, AnimatePresence } from "framer-motion";
+import Pagination, { usePagination } from "../../../shared/components/Pagination";
 
 const OrderTracking = () => {
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("All");
+  const [cityFilter, setCityFilter] = React.useState("All");
+  const [partnerFilter, setPartnerFilter] = React.useState("All");
+  const [sortBy, setSortBy] = React.useState("newest");
   const [orders, setOrders] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const navigate = useNavigate();
@@ -59,11 +64,42 @@ const OrderTracking = () => {
     }
   };
 
-  const filteredOrders = orders.filter(
-    (order) =>
-      order._id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.shippingAddress.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+  const cityOptions = useMemo(() => {
+    return Array.from(
+      new Set(orders.map((o) => o.shippingAddress?.city?.trim()).filter(Boolean))
+    ).sort();
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return orders
+      .filter((order) => {
+        if (statusFilter !== "All" && order.deliveryStatus !== statusFilter) return false;
+        if (cityFilter !== "All" && (order.shippingAddress?.city?.trim() || "") !== cityFilter) return false;
+        if (partnerFilter === "Assigned" && !order.deliveryBoy) return false;
+        if (partnerFilter === "Unassigned" && order.deliveryBoy) return false;
+        if (!q) return true;
+        return (
+          String(order._id || "").toLowerCase().includes(q) ||
+          String(order.orderNumber || "").toLowerCase().includes(q) ||
+          String(order.shippingAddress?.fullName || "").toLowerCase().includes(q) ||
+          String(order.shippingAddress?.city || "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const da = new Date(a.createdAt || 0).getTime();
+        const db = new Date(b.createdAt || 0).getTime();
+        return sortBy === "oldest" ? da - db : db - da;
+      });
+  }, [orders, searchTerm, statusFilter, cityFilter, partnerFilter, sortBy]);
+
+  const { pageItems: pagedOrders, paginationProps } = usePagination(
+    filteredOrders,
+    10,
+    `${searchTerm}-${statusFilter}-${cityFilter}-${partnerFilter}-${sortBy}`
   );
+
+  const hasActiveFilters = searchTerm || statusFilter !== "All" || cityFilter !== "All" || partnerFilter !== "All" || sortBy !== "newest";
 
   return (
     <PageWrapper>
@@ -89,16 +125,81 @@ const OrderTracking = () => {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Track by ID or Customer..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-gray-100 rounded-3xl pl-14 pr-6 py-5 focus:outline-none focus:ring-4 focus:ring-red-800/5 transition-all text-sm font-bold shadow-sm"
-          />
-          <LuSearch className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+        {/* Search & Filters */}
+        <div className="bg-white border border-gray-100 rounded-3xl p-4 shadow-sm space-y-3">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Track by Order ID, Customer, or City..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-12 pr-6 py-3.5 focus:outline-none focus:ring-4 focus:ring-red-800/5 focus:bg-white transition-all text-sm font-bold"
+            />
+            <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gray-400">
+              <LuFilter size={13} />
+              <span>Filters:</span>
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-red-800"
+            >
+              <option value="All">All Delivery Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Accepted">Accepted</option>
+              <option value="Picked">Picked</option>
+              <option value="Out for Delivery">Out for Delivery</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-red-800"
+            >
+              <option value="All">All Cities</option>
+              {cityOptions.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <select
+              value={partnerFilter}
+              onChange={(e) => setPartnerFilter(e.target.value)}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-red-800"
+            >
+              <option value="All">All Partner Assignments</option>
+              <option value="Assigned">Partner Assigned</option>
+              <option value="Unassigned">Unassigned</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-red-800"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("All");
+                  setCityFilter("All");
+                  setPartnerFilter("All");
+                  setSortBy("newest");
+                }}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer"
+              >
+                <LuX size={13} /> Clear
+              </button>
+            )}
+            <span className="ml-auto text-xs font-bold text-gray-500">
+              {filteredOrders.length} {filteredOrders.length === 1 ? "shipment" : "shipments"}
+            </span>
+          </div>
         </div>
 
         {/* Tracking List */}
@@ -116,8 +217,9 @@ const OrderTracking = () => {
              <p className="text-gray-400 text-sm mt-2">Orders you assign to partners will appear here for tracking.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
-            {filteredOrders.map((order) => (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-6">
+              {pagedOrders.map((order) => (
               <motion.div 
                 layout
                 initial={{ opacity: 0, y: 20 }}
@@ -232,7 +334,11 @@ const OrderTracking = () => {
                   </div>
                 </div>
               </motion.div>
-            ))}
+              ))}
+            </div>
+            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+              <Pagination {...paginationProps} />
+            </div>
           </div>
         ) }
       </div>

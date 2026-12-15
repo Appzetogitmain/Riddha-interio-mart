@@ -133,16 +133,16 @@ const NotificationCenterPage = () => {
       <div className="max-w-5xl mx-auto space-y-6">
 
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-slate-700/50">
+        <div className="bg-gradient-to-r from-[#0f5c55] via-[#14847a] to-[#189D91] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-teal-900/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-teal-700/30">
           <div className="space-y-3">
-            <div className="inline-flex items-center space-x-2 bg-amber-500/20 border border-amber-500/30 px-3 py-1 rounded-full text-xs font-semibold text-amber-300">
-              <LuSparkles className="text-amber-400" />
+            <div className="inline-flex items-center space-x-2 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-xs font-semibold text-white">
+              <LuSparkles className="text-teal-200" />
               <span>Multi-Channel Notification Center</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
               Notification Inbox
             </h1>
-            <p className="text-slate-200 text-xs sm:text-sm max-w-2xl leading-relaxed">
+            <p className="text-teal-50/90 text-xs sm:text-sm max-w-2xl leading-relaxed">
               Stay updated on your interior orders, project milestones, payment quotes, and personalized design offers across SMS, Email, Push & WhatsApp.
             </p>
           </div>
@@ -150,13 +150,13 @@ const NotificationCenterPage = () => {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 w-full sm:w-auto">
             <button
               onClick={() => handleMarkAsRead('all')}
-              className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-deep-espresso font-bold text-xs rounded-xl shadow-md inline-flex items-center justify-center gap-2"
+              className="px-4 py-2.5 bg-white hover:bg-teal-50 text-[#14847a] font-bold text-xs rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-colors"
             >
               <FiCheckCircle /> Mark All as Read ({unreadCount})
             </button>
             <Link
               to="/notifications/preferences"
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs rounded-xl shadow-md inline-flex items-center justify-center gap-2"
+              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs rounded-xl shadow-sm inline-flex items-center justify-center gap-2 transition-colors"
             >
               <FiSettings /> Preferences
             </Link>
@@ -170,7 +170,7 @@ const NotificationCenterPage = () => {
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
               className={`px-4 py-2.5 text-xs font-bold rounded-2xl transition-all whitespace-nowrap inline-flex items-center gap-2 shrink-0 ${activeCategory === cat.id
-                ? 'bg-slate-900 text-amber-400 shadow-md ring-2 ring-slate-900'
+                ? 'bg-[#189D91] text-white shadow-sm ring-1 ring-[#189D91]'
                 : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
             >
@@ -195,13 +195,13 @@ const NotificationCenterPage = () => {
                 <div
                   key={item._id}
                   className={`bg-white rounded-2xl p-5 border transition-all shadow-sm ${
-                    !item.isRead ? 'border-amber-500/60 bg-amber-500/5 ring-1 ring-amber-500/20' : 'border-slate-200'
+                    !item.isRead ? 'border-[#189D91]/40 bg-teal-50/40 ring-1 ring-[#189D91]/15' : 'border-slate-200'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start space-x-3.5 flex-1">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
-                        !item.isRead ? 'bg-amber-500 text-deep-espresso shadow-md font-bold' : 'bg-slate-100 text-slate-600'
+                        !item.isRead ? 'bg-[#189D91] text-white shadow-sm font-bold' : 'bg-slate-100 text-slate-600'
                       }`}>
                         {item.category === 'orders' ? '🚚' : item.category === 'projects' ? '📄' : item.category === 'promotions' ? '✨' : '🔔'}
                       </div>
@@ -210,7 +210,7 @@ const NotificationCenterPage = () => {
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="font-bold text-slate-900 text-sm">{item.title}</h4>
                           {!item.isRead && (
-                            <span className="bg-amber-500 text-deep-espresso font-black text-[9px] uppercase px-2 py-0.5 rounded-full">NEW</span>
+                            <span className="bg-[#189D91] text-white font-black text-[9px] uppercase px-2 py-0.5 rounded-full">NEW</span>
                           )}
                           <span className="text-[10px] font-semibold text-slate-400">
                             {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -224,7 +224,7 @@ const NotificationCenterPage = () => {
                           {item.actionUrl && (
                             <Link
                               to={item.actionUrl}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs rounded-xl shadow-sm"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#189D91] hover:bg-[#14847a] text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
                             >
                               <span>{item.actionLabel || 'View Action'}</span>
                               <FiExternalLink />
@@ -236,7 +236,7 @@ const NotificationCenterPage = () => {
                               onClick={() => setExpandedId(isExpanded ? null : item._id)}
                               className="text-[11px] font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1"
                             >
-                              <LuBrain className="text-amber-600" />
+                              <LuBrain className="text-[#189D91]" />
                               <span>{isExpanded ? 'Hide Channels' : 'View Multi-Channel Formats'}</span>
                             </button>
                           )}

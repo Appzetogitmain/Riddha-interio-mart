@@ -92,7 +92,7 @@ router.post('/banner-media', protect, authorize('seller', 'admin'), uploadRateLi
   const file = req.file;
   if (!file) return res.status(400).json({ success: false, error: 'Please choose an image or video' });
   const ext = require('path').extname(file.originalname).toLowerCase();
-  const isVideo = ['.mp4', '.mov'].includes(ext);
+  const isVideo = ['.mp4', '.mov', '.m4v', '.webm'].includes(ext);
   const isImage = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext);
   let uploaded = null;
   try {
@@ -104,13 +104,9 @@ router.post('/banner-media', protect, authorize('seller', 'admin'), uploadRateLi
       : { folder: 'riddha_mart/banners', image_metadata: false, transformation: [{ width: 2400, crop: 'limit', quality: 'auto', fetch_format: 'auto' }] });
 
     const { width, height } = uploaded;
-    const ratio = width / height;
-    const off = Math.abs(ratio - spec.RATIO) / spec.RATIO;
     let problem = null;
-    if (off > spec.RATIO_TOLERANCE) {
-      problem = `Wrong shape (${width} x ${height}). Banners must be ${spec.RECOMMENDED} (16:3) so nothing is cut off.`;
-    } else if (width < spec.MIN_WIDTH) {
-      problem = `Too small (${width}px wide). Minimum width is ${spec.MIN_WIDTH}px; recommended ${spec.RECOMMENDED}.`;
+    if (width < spec.MIN_WIDTH || height < (spec.MIN_HEIGHT || 80)) {
+      problem = `Image/video resolution is too small (${width} x ${height} px). Minimum is ${spec.MIN_WIDTH} x ${spec.MIN_HEIGHT || 80} px; recommended ${spec.RECOMMENDED}.`;
     } else if (isVideo && uploaded.duration && uploaded.duration > spec.MAX_VIDEO_SECONDS) {
       problem = `Video is too long (${Math.round(uploaded.duration)}s). Maximum is ${spec.MAX_VIDEO_SECONDS} seconds.`;
     }

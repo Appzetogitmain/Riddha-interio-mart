@@ -1043,11 +1043,26 @@ const OrderTrackingPage = () => {
                     ))}
                   </div>
                 )}
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>Items price</span>
-                  <span className="font-semibold text-slate-800">₹{(order.itemsPrice ?? order.totalPrice ?? 0).toLocaleString('en-IN')}</span>
-                </div>
-                {order.taxAmount > 0 && (() => {
+                {(() => {
+                  const totalDisc = order.discountAmount || order.couponDiscount || 0;
+                  const grossSubtotal = order.pricingBreakdown?.subtotal ?? ((order.itemsPrice ?? order.totalPrice ?? 0) + totalDisc);
+                  return (
+                    <>
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>{totalDisc > 0 ? 'Subtotal (MRP)' : 'Items price'}</span>
+                        <span className="font-semibold text-slate-800">₹{grossSubtotal.toLocaleString('en-IN')}</span>
+                      </div>
+                      {totalDisc > 0 && (
+                        <div className="flex items-center justify-between text-emerald-600">
+                          <span>Discount</span>
+                          <span className="font-semibold">-₹{totalDisc.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+                {(() => {
+                  if (!(order.taxAmount > 0)) return null;
                   const rates = (order.orderItems || []).map((i) => i.gstRate).filter((r) => r !== undefined && r !== null);
                   const uniq = [...new Set(rates)];
                   const gstText = uniq.length === 1 ? `GST (${uniq[0]}%)` : 'GST / Tax';
@@ -1062,12 +1077,6 @@ const OrderTrackingPage = () => {
                   <span>Shipping</span>
                   <span className="font-semibold text-slate-800">{order.shippingPrice > 0 ? `₹${order.shippingPrice.toLocaleString('en-IN')}` : 'FREE'}</span>
                 </div>
-                {(order.discountAmount > 0 || order.couponDiscount > 0) && (
-                  <div className="flex items-center justify-between text-emerald-600">
-                    <span>Discount</span>
-                    <span className="font-semibold">-₹{(order.discountAmount || order.couponDiscount || 0).toLocaleString('en-IN')}</span>
-                  </div>
-                )}
                 <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-sm font-extrabold text-slate-900">
                   <span>Total amount</span>
                   <span>₹{(order.totalPrice || 0).toLocaleString('en-IN')}</span>

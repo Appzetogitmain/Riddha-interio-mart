@@ -33,6 +33,18 @@ exports.requestReturn = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'A return request already exists for this item' });
     }
 
+    // Determine B2B vs B2C customer type and applicable return delivery charge from SystemSettings
+    const SystemSettings = require('../models/SystemSettings');
+    const settings = await SystemSettings.findOne().lean();
+    const userTypeNorm = String(req.user?.userType || '').toLowerCase().trim();
+    const customerType = (userTypeNorm === 'enterpriser' || userTypeNorm === 'enterprise') ? 'B2B' : 'B2C';
+    const rs = settings?.returnSettings || {};
+    const isDamagedOrWrong = ['Damaged Product', 'Wrong Product', 'Defective or Damaged', 'Wrong Item Delivered'].includes(reason);
+    const chargeMode = rs.chargeMode === 'paid' && !(rs.freeForDamagedOrWrong && isDamagedOrWrong) ? 'paid' : 'free';
+    const returnDeliveryCharge = chargeMode === 'paid'
+      ? Number(customerType === 'B2B' ? (rs.b2bCharge || 0) : (rs.b2cCharge || 0))
+      : 0;
+
     // Create Return request
     const returnRequest = await Return.create({
       order: orderId,
@@ -40,10 +52,13 @@ exports.requestReturn = async (req, res, next) => {
       product: item.product,
       user: req.user.id,
       seller: item.seller,
+      customerType,
       reason,
       description,
       images: images || [],
-      refundAmount: item.price * item.quantity
+      refundAmount: item.price * item.quantity,
+      chargeMode,
+      returnDeliveryCharge
     });
 
     // Update order item status
@@ -114,9 +129,9 @@ exports.getMyReturns = async (req, res, next) => {
 exports.getSellerReturns = async (req, res, next) => {
   try {
     const populateOptions = [
-      { path: 'product', select: 'name images' },
-      { path: 'user', select: 'fullName email phone' },
-      { path: 'order', select: 'shippingAddress createdAt' },
+      { path: 'product', select: 'name images sku price category' },
+      { path: 'user', select: 'fullName email phone userType' },
+      { path: 'order', select: 'orderNumber shippingAddress orderItems createdAt' },
       { path: 'deliveryBoy', select: 'fullName phone email vehicleType vehicleNumber' }
     ];
     
@@ -182,7 +197,7 @@ exports.getAllReturns = async (req, res, next) => {
 // @access  Private (Seller/Admin)
 exports.updateReturnStatus = async (req, res, next) => {
   try {
-    const { status, comment, dropoffProofImages } = req.body;
+    const { status, comment, dropoffProofImages, inspectionResult } = req.body;
     
     const returnReq = await Return.findById(req.params.id);
     if (!returnReq) {
@@ -202,28 +217,63 @@ exports.updateReturnStatus = async (req, res, next) => {
 
     const previousStatus = returnReq.status;
 
-    // Enforce proper reverse-logistics flow: a return cannot be marked Received/Completed
+    // Enforce proper reverse-logistics flow: a return cannot be marked Received/Under Inspection/Completed
     // until it has been Approved AND a delivery partner has completed the return pickup & dropoff.
-    if (status === 'Received' || status === 'Completed') {
-      if (!['Approved', 'Received', 'Completed'].includes(previousStatus)) {
+    if (status === 'Received' || status === 'Under Inspection' || status === 'Completed') {
+      if (!['Approved', 'Received', 'Under Inspection', 'Completed'].includes(previousStatus)) {
         return res.status(400).json({
           success: false,
-          error: 'Return request must be Approved before it can be completed.'
+          error: 'Return request must be Approved before it can be inspected or completed.'
         });
       }
-      const returnedByPartner = returnReq.deliveryStatus === 'Returned' || previousStatus === 'Received' || previousStatus === 'Completed';
+      const returnedByPartner = returnReq.deliveryStatus === 'Returned' || ['Received', 'Under Inspection', 'Completed'].includes(previousStatus);
       if (!returnedByPartner) {
         const msg = !returnReq.deliveryBoy || ['None', 'Pending', 'Rejected'].includes(returnReq.deliveryStatus)
-          ? 'Cannot complete return: waiting for a delivery partner to be assigned and complete pickup.'
-          : `Cannot complete return yet: delivery partner status is "${returnReq.deliveryStatus}". Wait until the item is returned.`;
+          ? 'Cannot process return: waiting for a delivery partner to be assigned and complete pickup.'
+          : `Cannot process return yet: delivery partner status is "${returnReq.deliveryStatus}". Wait until the item is returned.`;
         return res.status(400).json({ success: false, error: msg });
       }
     }
 
     returnReq.status = status;
-    
-    if (status === 'Completed' && dropoffProofImages) {
-      returnReq.dropoffProofImages = dropoffProofImages;
+
+    if (status === 'Approved' && previousStatus !== 'Approved') {
+      returnReq.approvedByRole = req.user.role === 'admin' ? 'admin' : 'seller';
+      returnReq.approvedAt = new Date();
+    }
+
+    if (status === 'Under Inspection') {
+      returnReq.inspection = {
+        ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
+        status: 'Pending',
+        notes: comment || returnReq.inspection?.notes || '',
+        sentAt: returnReq.inspection?.sentAt || new Date()
+      };
+    }
+
+    if (status === 'Completed') {
+      if (dropoffProofImages) {
+        returnReq.dropoffProofImages = dropoffProofImages;
+      }
+      if (previousStatus === 'Under Inspection' || inspectionResult) {
+        returnReq.inspection = {
+          ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
+          status: inspectionResult === 'Failed' ? 'Failed' : 'Passed',
+          notes: comment || returnReq.inspection?.notes || '',
+          images: dropoffProofImages || returnReq.inspection?.images || [],
+          completedAt: new Date()
+        };
+      }
+    }
+
+    if (status === 'Rejected' && previousStatus === 'Under Inspection') {
+      returnReq.inspection = {
+        ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
+        status: 'Failed',
+        notes: comment || returnReq.inspection?.notes || 'Failed seller inspection',
+        images: dropoffProofImages || returnReq.inspection?.images || [],
+        completedAt: new Date()
+      };
     }
 
     // Retrieve original order

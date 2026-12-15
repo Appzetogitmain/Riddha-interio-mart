@@ -21,7 +21,9 @@ import {
   Database,
   ArrowUp,
   FileText,
-  Star
+  Star,
+  Eye,
+  X
 } from 'lucide-react';
 import PageWrapper from '../components/PageWrapper';
 import { 
@@ -56,16 +58,20 @@ const SalesReport = () => {
   const [chartData, setChartData] = useState([]);
   const [pieData, setPieData] = useState([]);
   const [bestSellers, setBestSellers] = useState([]);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const handleGenerateReport = async () => {
     try {
-      const XLSX = await import('xlsx');
+      setDownloading(true);
+      const xlsxModule = await import('xlsx');
+      const XLSX = xlsxModule.default ?? xlsxModule;
       const wb = XLSX.utils.book_new();
 
-      const trendExport = chartData.map(item => ({
+      const trendExport = (chartData.length > 0 ? chartData : [{ name: 'No Data', sales: 0, revenue: 0, units: 0 }]).map(item => ({
         'Date Period': item.name,
         'Sales Count': item.sales,
-        'Revenue (₹)': item.revenue,
+        'Revenue (INR)': item.revenue,
         'Units Sold': item.units
       }));
       const wsTrends = XLSX.utils.json_to_sheet(trendExport);
@@ -81,11 +87,23 @@ const SalesReport = () => {
         XLSX.utils.book_append_sheet(wb, wsProducts, "Best Sellers");
       }
 
-      XLSX.writeFile(wb, `Seller_Ecosystem_Report_${new Date().toLocaleDateString().replace(/\//g, '-')}.xlsx`);
-      toast.success("Ecosystem report generated successfully!");
+      const fileName = `Seller_Sales_Report_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      // Use base64 data URI instead of blob: URL so Android/Flutter WebView downloads succeed
+      const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      const dataUri = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${base64}`;
+      const link = document.createElement('a');
+      link.href = dataUri;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Sales report downloaded successfully!");
     } catch (err) {
       console.error('Failed to generate report:', err);
       toast.error('Failed to generate data report.');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -293,16 +311,149 @@ const SalesReport = () => {
                  ))}
               </div>
               
-              <button 
-                 onClick={handleGenerateReport}
-                 className="w-full py-4 bg-seller-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-seller-primary/20 hover:bg-seller-dark transition-all"
-              >
-                 View Complete Report
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="w-full py-4 bg-white border-2 border-seller-primary text-seller-primary rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Eye size={15} />
+                  View Complete Report
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerateReport}
+                  disabled={downloading}
+                  className="w-full py-4 bg-seller-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-seller-primary/20 hover:bg-seller-dark transition-all inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <Download size={15} />
+                  {downloading ? 'Downloading...' : 'Download Report (Excel)'}
+                </button>
+              </div>
            </div>
 
         </div>
       </div>
+
+      {/* View Complete Report Modal */}
+      {showReportModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowReportModal(false)}
+        >
+          <div
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Complete Sales Report</h2>
+                <p className="text-xs text-slate-500">Monthly sales trends &amp; best-selling product performance</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleGenerateReport}
+                  disabled={downloading}
+                  className="px-3.5 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Download size={14} />
+                  {downloading ? 'Downloading...' : 'Download Excel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-6">
+              {/* Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Revenue</p>
+                  <p className="text-xl font-black text-slate-900 mt-1">
+                    ₹{chartData.reduce((acc, item) => acc + Number(item.revenue || 0), 0).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Total Orders</p>
+                  <p className="text-xl font-black text-slate-900 mt-1">
+                    {chartData.reduce((acc, item) => acc + Number(item.sales || 0), 0)}
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 col-span-2 sm:col-span-1">
+                  <p className="text-[10px] font-bold uppercase text-[#0F766E]">Top Products Tracked</p>
+                  <p className="text-xl font-black text-[#0F766E] mt-1">{bestSellers.length}</p>
+                </div>
+              </div>
+
+              {/* Sales & Revenue Trends Table */}
+              <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Sales &amp; Revenue Trends</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2.5">Date Period</th>
+                        <th className="px-4 py-2.5 text-right">Sales Count</th>
+                        <th className="px-4 py-2.5 text-right">Units Sold</th>
+                        <th className="px-4 py-2.5 text-right">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {chartData.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-2.5 font-semibold text-slate-800">{row.name}</td>
+                          <td className="px-4 py-2.5 text-right text-slate-700">{row.sales}</td>
+                          <td className="px-4 py-2.5 text-right text-slate-700">{row.units}</td>
+                          <td className="px-4 py-2.5 text-right font-bold text-slate-900">₹{Number(row.revenue || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Best-Selling Products Table */}
+              <div className="rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Best-Selling Products</h3>
+                </div>
+                {bestSellers.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-500">No product sales recorded yet.</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                        <tr>
+                          <th className="px-4 py-2.5">Product</th>
+                          <th className="px-4 py-2.5 text-right">Quantity Sold</th>
+                          <th className="px-4 py-2.5 text-right">Total Revenue</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {bestSellers.map((p) => (
+                          <tr key={p.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-2.5 font-semibold text-slate-800">{p.name}</td>
+                            <td className="px-4 py-2.5 text-right text-slate-700">{p.rating}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-slate-900">{p.price}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 };

@@ -241,7 +241,7 @@ async function notifySellerReturnRequest(sellerId, payload) {
     message: payload.message || 'A customer requested a return.',
     type: 'order_update',
     metadata: payload,
-    actionUrl: '/seller/returns'
+    actionUrl: '/seller/return'
   });
   io.to(`seller:${sellerId}`).emit('return:new', payload);
   if (notif) io.to(`seller:${sellerId}`).emit('notification:new', notif);

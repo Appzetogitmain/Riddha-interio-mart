@@ -135,6 +135,7 @@ const SellerRoutes = () => {
         <Route path="/reports/invoices" element={<SellerModulePlaceholder group="Reports & Documents" title="Invoices" quickLink="/seller/orders" quickLabel="View Orders" />} />
         <Route path="/reports/statements" element={<SellerModulePlaceholder group="Reports & Documents" title="Download Statements" />} />
         <Route path="/return" element={<ReturnOrders mode="requests" />} />
+        <Route path="/returns" element={<ReturnOrders mode="requests" />} />
         <Route path="/returns/approved" element={<ReturnOrders mode="approved" />} />
         <Route path="/returns/in-transit" element={<ReturnOrders mode="in-transit" />} />
         <Route path="/returns/returned" element={<ReturnOrders mode="returned" />} />

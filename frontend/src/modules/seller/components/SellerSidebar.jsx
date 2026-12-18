@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useSeller } from "../data/SellerContext";
 import api from "../../../shared/utils/api";
+import { connectSocket } from "../../../shared/utils/socket";
 import logo from "../../../assets/transparent_logo.png";
 import { OFFER_TYPES } from "../../../shared/constants/offerTypes";
 import {
@@ -235,6 +236,12 @@ const SellerSidebar = ({ isOpen, onClose }) => {
   const location = useLocation();
   const [openMenus, setOpenMenus] = React.useState({});
   const [pendingOrdersCount, setPendingOrdersCount] = React.useState(0);
+  const [returnCounts, setReturnCounts] = React.useState({
+    pending: 0,
+    inspection: 0,
+    disputes: 0,
+  });
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = React.useState(0);
   const [featureVisibility, setFeatureVisibility] = React.useState(DEFAULT_FEATURE_VISIBILITY);
 
   React.useEffect(() => {
@@ -274,19 +281,63 @@ const SellerSidebar = ({ isOpen, onClose }) => {
       setOpenMenus((prev) => ({ ...prev, [activeMenu.label]: true }));
     }
 
-    // Fetch dynamic orders count
-    const fetchOrdersCount = async () => {
+    // Fetch dynamic orders, returns, and unread notifications counts
+    const fetchSidebarCounts = async () => {
       try {
-        const { data } = await api.get("/seller/analytics?timeRange=monthly");
-        if (data.success && data.data.stats) {
-          setPendingOrdersCount(data.data.stats.pendingOrders || 0);
+        const [analyticsRes, returnsRes, notifRes] = await Promise.allSettled([
+          api.get("/seller/analytics?timeRange=monthly"),
+          api.get("/returns/seller"),
+          api.get("/notifications?limit=1"),
+        ]);
+
+        if (analyticsRes.status === "fulfilled" && analyticsRes.value?.data?.success && analyticsRes.value.data.data?.stats) {
+          setPendingOrdersCount(analyticsRes.value.data.data.stats.pendingOrders || 0);
+        }
+
+        if (returnsRes.status === "fulfilled" && returnsRes.value?.data?.success) {
+          const list = Array.isArray(returnsRes.value.data.data) ? returnsRes.value.data.data : [];
+          setReturnCounts({
+            pending: list.filter((r) => r.status === "Pending").length,
+            inspection: list.filter((r) => r.status === "Under Inspection").length,
+            disputes: list.filter((r) =>
+              ["Open", "Under Review", "Resolution Pending"].includes(r.dispute?.status)
+            ).length,
+          });
+        }
+
+        if (notifRes.status === "fulfilled" && notifRes.value?.data?.success) {
+          setUnreadNotificationsCount(notifRes.value.data.unreadCount || 0);
         }
       } catch (err) {
-        console.error("Failed to fetch pending orders count:", err);
+        console.error("Failed to fetch sidebar counts:", err);
       }
     };
-    fetchOrdersCount();
-  }, [location.pathname]);
+    fetchSidebarCounts();
+
+    const storedSeller = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("riddha_seller") || "null");
+      } catch {
+        return null;
+      }
+    })();
+    const token = seller?.token || storedSeller?.token;
+    let socket;
+    if (token) {
+      socket = connectSocket({ token });
+      socket.on("return:new", fetchSidebarCounts);
+      socket.on("notification:new", fetchSidebarCounts);
+      socket.on("order:new", fetchSidebarCounts);
+    }
+
+    return () => {
+      if (socket) {
+        socket.off("return:new", fetchSidebarCounts);
+        socket.off("notification:new", fetchSidebarCounts);
+        socket.off("order:new", fetchSidebarCounts);
+      }
+    };
+  }, [location.pathname, seller?.token]);
 
   const toggleMenu = (label) => {
     setOpenMenus((prev) => ({ ...prev, [label]: !prev[label] }));
@@ -389,8 +440,19 @@ const SellerSidebar = ({ isOpen, onClose }) => {
                     </div>
                     <div className="flex items-center gap-2">
                       {item.label === "Orders" && pendingOrdersCount > 0 && (
-                        <span className="w-5 h-5 rounded-full bg-seller-primary text-white flex items-center justify-center text-[10px] font-semibold">
+                        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-seller-primary text-white flex items-center justify-center text-[10px] font-semibold">
                           {pendingOrdersCount}
+                        </span>
+                      )}
+                      {item.label === "Returns & Refunds" &&
+                        (returnCounts.pending + returnCounts.inspection + returnCounts.disputes) > 0 && (
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] font-semibold animate-pulse">
+                            {returnCounts.pending + returnCounts.inspection + returnCounts.disputes}
+                          </span>
+                        )}
+                      {item.label === "Store Management" && unreadNotificationsCount > 0 && (
+                        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-seller-primary text-white flex items-center justify-center text-[10px] font-semibold">
+                          {unreadNotificationsCount}
                         </span>
                       )}
                       <ChevronRight
@@ -430,11 +492,31 @@ const SellerSidebar = ({ isOpen, onClose }) => {
                               if (window.innerWidth < 1024) onClose();
                             }}
                             className={({ isActive }) => `
-                              flex items-center gap-3 p-2 rounded-lg text-sm font-medium transition-all
+                              flex items-center justify-between gap-2 p-2 rounded-lg text-sm font-medium transition-all
                               ${isActive ? "text-seller-primary bg-seller-light/30" : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"}
                             `}
                           >
-                            {child.label}
+                            <span>{child.label}</span>
+                            {child.path === "/seller/return" && returnCounts.pending > 0 && (
+                              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] font-bold">
+                                {returnCounts.pending}
+                              </span>
+                            )}
+                            {child.path === "/seller/returns/inspection" && returnCounts.inspection > 0 && (
+                              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-bold">
+                                {returnCounts.inspection}
+                              </span>
+                            )}
+                            {child.path === "/seller/returns/disputes" && returnCounts.disputes > 0 && (
+                              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-purple-600 text-white flex items-center justify-center text-[10px] font-bold">
+                                {returnCounts.disputes}
+                              </span>
+                            )}
+                            {child.path === "/seller/notifications" && unreadNotificationsCount > 0 && (
+                              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-seller-primary text-white flex items-center justify-center text-[10px] font-bold">
+                                {unreadNotificationsCount}
+                              </span>
+                            )}
                           </NavLink>
                           )
                         ))}

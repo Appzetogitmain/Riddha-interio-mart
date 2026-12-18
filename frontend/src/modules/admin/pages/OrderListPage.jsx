@@ -186,7 +186,8 @@ const OrderListPage = ({ specificStatus }) => {
     try {
       const XLSX = await import('xlsx');
       const dataToExport = filteredOrders.map(order => ({
-        'Order ID': order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW'),
+        'Order ID': (order.orderNumber ? `#${order.orderNumber}` : null) || order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW'),
+        'Products': (order.orderItems || []).map(i => i.name || i.product?.name || 'Product').join(', '),
         'Customer Name': order.user?.fullName || 'Guest User',
         'Seller': order.sellerType === 'Admin' ? 'Riddha Mart' : (order.seller?.shopName || order.seller?.fullName || "Mart Direct"),
         'Total Price (₹)': order.totalPrice || 0,
@@ -456,7 +457,7 @@ const OrderListPage = ({ specificStatus }) => {
                 ) : paginatedOrders.length > 0 ? (
                   paginatedOrders.map((order) => {
                     const StatusIcon = statusIcons[order.status] || LuClipboardList;
-                    const orderDisplayId = order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW');
+                    const orderDisplayId = (order.orderNumber ? `#${order.orderNumber}` : null) || order.orderId || (order._id ? `#${order._id.slice(-8).toUpperCase()}` : '#NEW');
                     
                     return (
                       <tr
@@ -467,7 +468,13 @@ const OrderListPage = ({ specificStatus }) => {
                           <p className="font-bold text-deep-espresso">
                             {orderDisplayId}
                           </p>
-                          <p className="text-[10px] text-warm-sand uppercase tracking-wider font-bold">
+                          {order.orderItems?.length > 0 && (
+                            <p className="text-xs font-semibold text-slate-700 max-w-[220px] truncate mt-0.5" title={(order.orderItems || []).map(i => i.name || i.product?.name).filter(Boolean).join(', ')}>
+                              {order.orderItems[0]?.name || order.orderItems[0]?.product?.name || 'Product'}
+                              {order.orderItems.length > 1 ? ` +${order.orderItems.length - 1} more` : ''}
+                            </p>
+                          )}
+                          <p className="text-[10px] text-warm-sand uppercase tracking-wider font-bold mt-0.5">
                             {order.paymentMethod || 'Online'}
                           </p>
                         </td>
@@ -606,7 +613,7 @@ const OrderListPage = ({ specificStatus }) => {
                   </div>
                   <div>
                     <p className="text-[10px] font-black text-red-800 uppercase tracking-widest">Selected Order</p>
-                    <p className="text-lg font-bold text-deep-espresso">{selectedOrder.orderId || `#${selectedOrder._id?.slice(-8).toUpperCase()}`}</p>
+                    <p className="text-lg font-bold text-deep-espresso">{(selectedOrder.orderNumber ? `#${selectedOrder.orderNumber}` : null) || selectedOrder.orderId || `#${selectedOrder._id?.slice(-8).toUpperCase()}`}</p>
                   </div>
                 </div>
               )}

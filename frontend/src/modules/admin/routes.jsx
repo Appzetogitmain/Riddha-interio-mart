@@ -136,7 +136,15 @@ const AdminRoutes = () => {
             <Route path="/orders/view/:id" element={<OrderDetailPage />} />
             <Route path="/orders/tracking" element={<OrderTracking />} />
             <Route path="/bulk-orders" element={<BulkOrdersPage />} />
-            <Route path="/returns" element={<ReturnOrdersPage />} />
+            <Route path="/returns" element={<ReturnOrdersPage mode="requests" />} />
+            <Route path="/returns/approved" element={<ReturnOrdersPage mode="approved" />} />
+            <Route path="/returns/in-transit" element={<ReturnOrdersPage mode="in-transit" />} />
+            <Route path="/returns/returned" element={<ReturnOrdersPage mode="returned" />} />
+            <Route path="/returns/inspection" element={<ReturnOrdersPage mode="inspection" />} />
+            <Route path="/returns/charges" element={<ReturnOrdersPage mode="charges" />} />
+            <Route path="/returns/refund-history" element={<ReturnOrdersPage mode="refund-history" />} />
+            <Route path="/returns/replacement" element={<ReturnOrdersPage mode="replacement" />} />
+            <Route path="/returns/disputes" element={<ReturnOrdersPage mode="disputes" />} />
             <Route path="/product-batches" element={<ProductBatchesPage />} />
             <Route path="/notifications/campaigns" element={<AdminCampaignBuilderPage />} />
           </Route>

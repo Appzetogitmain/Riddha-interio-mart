@@ -5,12 +5,13 @@ import {
   FiMapPin, FiTruck, FiClock, FiCheckCircle, FiAlertTriangle, FiPhoneCall,
   FiMessageSquare, FiShield, FiStar, FiCamera, FiRefreshCw, FiArrowLeft,
   FiFileText, FiUser, FiInfo, FiChevronRight, FiNavigation, FiPackage, FiCheck,
-  FiPrinter, FiDownload, FiSend, FiX
+  FiPrinter, FiDownload, FiSend, FiX, FiRotateCcw
 } from 'react-icons/fi';
 import { LuSparkles, LuBrain, LuNavigation, LuBoxes, LuCheckCheck } from 'react-icons/lu';
 import { trackingService } from '../services/trackingService';
 import api from '../../../shared/utils/api';
 import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
+import ReturnRequestModal from '../components/ReturnRequestModal';
 import toast from 'react-hot-toast';
 import ProductImage from '../../../shared/components/ProductImage';
 
@@ -53,6 +54,11 @@ const OrderTrackingPage = () => {
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([]);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  // Return request state
+  const [orderReturns, setOrderReturns] = useState([]);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returnItem, setReturnItem] = useState(null);
 
   // Live Location, Route Progress & Speed (Dynamic — only active once dispatched)
   const [driverLoc, setDriverLoc] = useState({ speed: 0 });
@@ -155,7 +161,19 @@ const OrderTrackingPage = () => {
         targetOrderId = preferred._id;
       }
 
-      const res = await trackingService.getOrderTracking(targetOrderId).catch(() => null);
+      const [res, returnsRes] = await Promise.all([
+        trackingService.getOrderTracking(targetOrderId).catch(() => null),
+        api.get('/returns/my-returns?limit=50').catch(() => null),
+      ]);
+
+      if (returnsRes?.data?.success && Array.isArray(returnsRes.data.data)) {
+        const matched = returnsRes.data.data.filter(
+          (r) => String(r.order?._id || r.order) === String(targetOrderId)
+        );
+        setOrderReturns(matched);
+      } else {
+        setOrderReturns([]);
+      }
 
       if (res && res.success && res.data) {
         setOrder(res.data);
@@ -455,14 +473,14 @@ const OrderTrackingPage = () => {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-lg sm:text-xl font-sans font-extrabold text-white tracking-tight">
-                Order #{order?.orderNumber || 'ORD-2026-8912'}
+                Order #{order?.orderNumber || (order?._id ? String(order._id).slice(-8).toUpperCase() : '—')}
               </h1>
               <span className="bg-[#189D91] text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full">
                 {currentStatus}
               </span>
             </div>
             <p className="text-teal-100/80 text-xs truncate">
-              Live GPS tracking, delivery OTP &amp; issue resolution
+              Order ID: {order?._id || '—'} &bull; Live GPS tracking, delivery OTP &amp; returns
             </p>
           </div>
 
@@ -518,6 +536,10 @@ const OrderTrackingPage = () => {
                 {(order.orderItems || []).map((item, idx) => {
                   const productId = item.product?._id || (typeof item.product === 'string' ? item.product : null) || item.productId;
                   const sellerName = order.seller?.shopName || order.seller?.fullName || 'Riddha Interior Mart';
+                  const matchedReturn = orderReturns.find((r) => String(r.orderItem) === String(item._id));
+                  const effectiveReturnStatus = matchedReturn?.status || (item.returnStatus && item.returnStatus !== 'None' ? item.returnStatus : null);
+                  const canReturn = order.status === 'Delivered' && !effectiveReturnStatus;
+
                   return (
                     <div
                       key={idx}
@@ -536,9 +558,40 @@ const OrderTrackingPage = () => {
                         <p className="text-xs text-slate-500">
                           Seller: <span className="font-semibold text-slate-700">{sellerName}</span>
                         </p>
-                        <p className="text-base font-extrabold text-slate-900 pt-0.5">
-                          ₹{((item.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                          <p className="text-base font-extrabold text-slate-900">
+                            ₹{((item.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
+                          </p>
+                          {canReturn && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReturnItem(item);
+                                setIsReturnModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                              <FiRotateCcw size={12} />
+                              Return Item
+                            </button>
+                          )}
+                          {effectiveReturnStatus && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                effectiveReturnStatus === 'Completed' || effectiveReturnStatus === 'Approved'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : effectiveReturnStatus === 'Rejected'
+                                  ? 'bg-rose-50 text-rose-600 border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}
+                            >
+                              <FiRotateCcw size={11} />
+                              {matchedReturn?.returnNumber ? `${matchedReturn.returnNumber}: ` : ''}
+                              Return {effectiveReturnStatus}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-slate-100 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
                         <ProductImage src={item.image || item.product?.images?.[0]} alt={item.name} className="w-full h-full object-contain" />
@@ -588,6 +641,89 @@ const OrderTrackingPage = () => {
                       </button>
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* RETURN REQUESTS & LIVE STATUS CARD */}
+            {order && orderReturns.length > 0 && (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                      <FiRotateCcw className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">Return Requests &amp; Live Status</h2>
+                      <p className="text-[11px] text-slate-500">Track updates for your return requests on this order</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchTrackingData}
+                    className="text-xs font-bold text-[#189D91] hover:underline cursor-pointer"
+                  >
+                    Refresh Status
+                  </button>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {orderReturns.map((ret) => {
+                    const retId = ret.returnNumber || `RET-${String(ret._id).slice(-4).toUpperCase()}`;
+                    return (
+                      <div key={ret._id} className="py-3 first:pt-1 last:pb-0 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">
+                              {retId}
+                            </span>
+                            <span className="text-xs font-bold text-slate-900">
+                              {ret.product?.name || 'Returned Item'}
+                            </span>
+                            <span className="text-[11px] text-slate-500">
+                              &bull; Reason: {ret.reason}
+                            </span>
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                              ret.status === 'Completed' || ret.status === 'Approved'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : ret.status === 'Rejected'
+                                ? 'bg-rose-50 text-rose-600 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}
+                          >
+                            {ret.status}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                          <div>
+                            <span className="text-slate-400 block">Pickup / Transit</span>
+                            <span className="font-semibold text-slate-800">{ret.deliveryStatus || 'Pending'}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Inspection</span>
+                            <span className="font-semibold text-slate-800">{ret.inspection?.status || 'None'}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Refund</span>
+                            <span className="font-semibold text-slate-800">
+                              ₹{Number(ret.refundAmount || 0).toLocaleString('en-IN')} ({ret.refundStatus || 'Pending'})
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Replacement</span>
+                            <span className="font-semibold text-slate-800">
+                              {ret.replacement?.status && ret.replacement.status !== 'None'
+                                ? `${ret.replacement.replacementId || ''} (${ret.replacement.status})`
+                                : '—'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1409,6 +1545,24 @@ const OrderTrackingPage = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* RETURN REQUEST MODAL */}
+        {order && returnItem && (
+          <ReturnRequestModal
+            isOpen={isReturnModalOpen}
+            onClose={() => {
+              setIsReturnModalOpen(false);
+              setReturnItem(null);
+            }}
+            order={order}
+            orderItem={returnItem}
+            onSuccess={() => {
+              setIsReturnModalOpen(false);
+              setReturnItem(null);
+              fetchTrackingData();
+            }}
+          />
+        )}
 
       </div>
     </div>

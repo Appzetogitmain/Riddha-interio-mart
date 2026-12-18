@@ -39,9 +39,45 @@ const buildNumber = async (prefix, { date = new Date(), pad = 4 } = {}) => {
 const generateRFQNumber = (date) => buildNumber('RFQ', { date });
 const generateSampleRequestNumber = (date) => buildNumber('SMP', { date });
 
+const generateReturnNumber = async () => {
+  const seq = await getNextSequenceValue('return_number');
+  return `RET-${1000 + seq}`;
+};
+
+const generateInspectionCaseNumber = async () => {
+  const seq = await getNextSequenceValue('inspection_case_number');
+  return `INS-${1000 + seq}`;
+};
+
+const generateReplacementNumber = async () => {
+  const seq = await getNextSequenceValue('replacement_number');
+  return `REP-${1000 + seq}`;
+};
+
+const generateReplacementOrderNumber = async () => {
+  const seq = await getNextSequenceValue('replacement_order_number');
+  return `ORD-${78900 + seq}`;
+};
+
+const generateDisputeNumber = async () => {
+  const seq = await getNextSequenceValue('dispute_number');
+  return `DIS-${1000 + seq}`;
+};
+
+const generateChargeReceiptNumber = async () => {
+  const seq = await getNextSequenceValue('charge_receipt_number');
+  return `RCP-${1000 + seq}`;
+};
+
 module.exports = {
   getNextSequenceValue,
   buildNumber,
   generateRFQNumber,
-  generateSampleRequestNumber
+  generateSampleRequestNumber,
+  generateReturnNumber,
+  generateInspectionCaseNumber,
+  generateReplacementNumber,
+  generateReplacementOrderNumber,
+  generateDisputeNumber,
+  generateChargeReceiptNumber
 };

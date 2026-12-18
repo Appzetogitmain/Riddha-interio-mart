@@ -1,6 +1,15 @@
 const mongoose = require('mongoose');
 
 const returnSchema = new mongoose.Schema({
+  returnNumber: {
+    type: String,
+    index: true
+  },
+  inspectionCaseNumber: {
+    type: String,
+    index: true,
+    default: null
+  },
   order: {
     type: mongoose.Schema.ObjectId,
     ref: 'Order',
@@ -76,14 +85,44 @@ const returnSchema = new mongoose.Schema({
     enum: ['free', 'paid'],
     default: 'free'
   },
+  charges: {
+    shipping: { type: Number, default: 0 },
+    inspection: { type: Number, default: 0 },
+    restocking: { type: Number, default: 0 },
+    other: { type: Number, default: 0 },
+    total: { type: Number, default: 0 },
+    status: {
+      type: String,
+      enum: ['Pending', 'Collected', 'Waived'],
+      default: 'Pending'
+    },
+    notes: { type: String, default: '' },
+    receiptNumber: { type: String, default: null },
+    updatedByRole: { type: String, enum: ['admin', 'seller', null], default: null },
+    updatedAt: { type: Date, default: null },
+    collectedAt: { type: Date, default: null },
+    waivedAt: { type: Date, default: null }
+  },
   inspection: {
     status: {
       type: String,
-      enum: ['None', 'Pending', 'Passed', 'Failed'],
+      enum: ['None', 'Pending', 'In Progress', 'Passed', 'Failed', 'Reinspection'],
       default: 'None'
     },
     notes: { type: String, default: '' },
     images: { type: [String], default: [] },
+    video: { type: String, default: null },
+    assignedTo: { type: String, default: '' },
+    condition: {
+      type: String,
+      enum: ['Good Condition', 'Damaged', 'Missing Parts', 'Not Working', ''],
+      default: ''
+    },
+    decision: {
+      type: String,
+      enum: ['Refund', 'Replacement', 'Reject', ''],
+      default: ''
+    },
     sentAt: { type: Date, default: null },
     completedAt: { type: Date, default: null }
   },
@@ -110,6 +149,85 @@ const returnSchema = new mongoose.Schema({
     type: String,
     enum: ['None', 'Pending', 'Accepted', 'Picked', 'Out for Return Delivery', 'Returned', 'Rejected'],
     default: 'None'
+  },
+  courierName: {
+    type: String,
+    default: null
+  },
+  trackingNumber: {
+    type: String,
+    default: null
+  },
+  pickupDate: {
+    type: Date,
+    default: null
+  },
+  expectedDeliveryDate: {
+    type: Date,
+    default: null
+  },
+  receivedAt: {
+    type: Date,
+    default: null
+  },
+  receivedCondition: {
+    type: String,
+    enum: ['Good Condition', 'Damaged', 'Needs Check', 'Missing Parts', null],
+    default: null
+  },
+  replacement: {
+    replacementId: { type: String, default: null },
+    replacementOrderNumber: { type: String, default: null },
+    product: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Product',
+      default: null
+    },
+    status: {
+      type: String,
+      enum: ['None', 'Approved', 'Shipped', 'In Transit', 'Completed', 'Cancelled'],
+      default: 'None'
+    },
+    courierName: { type: String, default: '' },
+    trackingNumber: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    createdAt: { type: Date, default: null },
+    shippedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null }
+  },
+  dispute: {
+    disputeId: { type: String, default: null },
+    type: {
+      type: String,
+      enum: [
+        'Refund Not Received',
+        'Wrong Product',
+        'Product Damaged',
+        'Return Charges Dispute',
+        'Replacement Delay',
+        'Inspection Dispute',
+        'Other',
+        ''
+      ],
+      default: ''
+    },
+    raisedBy: {
+      type: String,
+      enum: ['Customer', 'Seller', ''],
+      default: ''
+    },
+    status: {
+      type: String,
+      enum: ['None', 'Open', 'Under Review', 'Resolution Pending', 'Resolved', 'Rejected'],
+      default: 'None'
+    },
+    description: { type: String, default: '' },
+    evidenceImages: { type: [String], default: [] },
+    resolutionNotes: { type: String, default: '' },
+    raisedAt: { type: Date, default: null },
+    updatedAt: { type: Date, default: null },
+    resolvedAt: { type: Date, default: null }
   },
   pickupProofImages: {
     type: [String],

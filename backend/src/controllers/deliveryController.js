@@ -65,7 +65,13 @@ exports.registerDelivery = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: 'Registration successful! Your delivery partner account is pending admin approval.'
+      message: 'Registration successful! Your delivery partner account is pending admin approval.',
+      data: {
+        _id: delivery._id,
+        fullName: delivery.fullName,
+        email: delivery.email,
+        phone: delivery.phone
+      }
     });
   } catch (err) {
     next(err);

@@ -15,6 +15,15 @@ import api from '../../../shared/utils/api';
 import TableSkeleton from '../../../shared/components/skeletons/TableSkeleton';
 import PageWrapper from '../components/PageWrapper';
 import ReturnInspectionModal from '../components/ReturnInspectionModal';
+import ReturnRequestsView from '../components/ReturnRequestsView';
+import ApprovedReturnsView from '../components/ApprovedReturnsView';
+import ReturnInTransitView from '../components/ReturnInTransitView';
+import ReturnedProductsView from '../components/ReturnedProductsView';
+import InspectionView from '../components/InspectionView';
+import RefundHistoryView from '../components/RefundHistoryView';
+import ReplacementView from '../components/ReplacementView';
+import DisputesView from '../components/DisputesView';
+import ReturnChargesView from '../components/ReturnChargesView';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
 const RETURN_MODE_META = {
@@ -89,6 +98,7 @@ const ReturnOrders = ({ mode = 'requests' }) => {
     freeForDamagedOrWrong: true,
   });
   const [loading, setLoading] = useState(true);
+  const [deliveryPartners, setDeliveryPartners] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [segmentFilter, setSegmentFilter] = useState('All'); // All | B2B | B2C
   const [reasonFilter, setReasonFilter] = useState('all');
@@ -103,15 +113,19 @@ const ReturnOrders = ({ mode = 'requests' }) => {
   const fetchReturns = async () => {
     try {
       setLoading(true);
-      const [retRes, settingsRes] = await Promise.allSettled([
+      const [retRes, settingsRes, deliveryRes] = await Promise.allSettled([
         api.get('/returns/seller'),
         api.get('/settings'),
+        api.get('/delivery/available'),
       ]);
       if (retRes.status === 'fulfilled' && retRes.value?.data?.success) {
         setReturns(Array.isArray(retRes.value.data.data) ? retRes.value.data.data : []);
       }
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.data?.data?.returnSettings) {
         setReturnSettings(settingsRes.value.data.data.returnSettings);
+      }
+      if (deliveryRes.status === 'fulfilled' && deliveryRes.value?.data?.success) {
+        setDeliveryPartners(Array.isArray(deliveryRes.value.data.data) ? deliveryRes.value.data.data : []);
       }
     } catch (err) {
       toast.error('Failed to fetch returns');
@@ -134,6 +148,81 @@ const ReturnOrders = ({ mode = 'requests' }) => {
       }
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to update status');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleUpdateReplacement = async (id, payload = {}) => {
+    setProcessingId(id);
+    try {
+      const res = await api.put(`/returns/${id}/replacement`, payload);
+      if (res.data.success) {
+        toast.success(`Replacement updated (${payload.status || 'Saved'})`);
+        fetchReturns();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update replacement');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleRaiseDispute = async (id, payload = {}) => {
+    setProcessingId(id);
+    try {
+      const res = await api.post(`/returns/${id}/dispute`, payload);
+      if (res.data.success) {
+        toast.success('Dispute raised successfully');
+        fetchReturns();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to raise dispute');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleUpdateDispute = async (id, payload = {}) => {
+    setProcessingId(id);
+    try {
+      const res = await api.put(`/returns/${id}/dispute`, payload);
+      if (res.data.success) {
+        toast.success(`Dispute marked as ${payload.status || 'Updated'}`);
+        fetchReturns();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update dispute');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleUpdateCharges = async (id, payload = {}) => {
+    setProcessingId(id);
+    try {
+      const res = await api.put(`/returns/${id}/charges`, payload);
+      if (res.data.success) {
+        toast.success(`Charge marked as ${payload.status || 'Updated'}`);
+        fetchReturns();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update charges');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleAssignPartner = async (id, payload = {}) => {
+    setProcessingId(id);
+    try {
+      const res = await api.put(`/returns/${id}/assign-delivery`, payload);
+      if (res.data.success) {
+        toast.success('Delivery partner assigned to return');
+        fetchReturns();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to assign partner');
     } finally {
       setProcessingId(null);
     }
@@ -264,6 +353,85 @@ const ReturnOrders = ({ mode = 'requests' }) => {
 
   return (
     <PageWrapper>
+      {mode === 'requests' ? (
+        <ReturnRequestsView
+          returns={returns}
+          loading={loading}
+          processingId={processingId}
+          onUpdateStatus={handleUpdateStatus}
+          onView={setViewReturn}
+        />
+      ) : mode === 'approved' ? (
+        <ApprovedReturnsView
+          returns={returns}
+          deliveryPartners={deliveryPartners}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onUpdateStatus={handleUpdateStatus}
+          onOpenReceiveModal={handleOpenReceiveModal}
+          onAssignPartner={handleAssignPartner}
+        />
+      ) : mode === 'in-transit' ? (
+        <ReturnInTransitView
+          returns={returns}
+          deliveryPartners={deliveryPartners}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onOpenReceiveModal={handleOpenReceiveModal}
+          onAssignPartner={handleAssignPartner}
+        />
+      ) : mode === 'returned' ? (
+        <ReturnedProductsView
+          returns={returns}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onUpdateStatus={handleUpdateStatus}
+          onOpenReceiveModal={handleOpenReceiveModal}
+        />
+      ) : mode === 'inspection' ? (
+        <InspectionView
+          returns={returns}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onUpdateStatus={handleUpdateStatus}
+        />
+      ) : mode === 'refund-history' ? (
+        <RefundHistoryView
+          returns={returns}
+          loading={loading}
+          onView={setViewReturn}
+        />
+      ) : mode === 'replacement' ? (
+        <ReplacementView
+          returns={returns}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onUpdateReplacement={handleUpdateReplacement}
+        />
+      ) : mode === 'disputes' ? (
+        <DisputesView
+          returns={returns}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onRaiseDispute={handleRaiseDispute}
+          onUpdateDispute={handleUpdateDispute}
+        />
+      ) : mode === 'charges' ? (
+        <ReturnChargesView
+          returns={returns}
+          returnSettings={returnSettings}
+          loading={loading}
+          processingId={processingId}
+          onView={setViewReturn}
+          onUpdateCharges={handleUpdateCharges}
+        />
+      ) : (
       <div className="w-full font-sans space-y-6 pb-10">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
@@ -705,7 +873,7 @@ const ReturnOrders = ({ mode = 'requests' }) => {
                                 </button>
                               </>
                             )}
-                            {ret.status === 'Under Inspection' && (
+                            {ret.status === 'Under Inspection' && ret.deliveryStatus === 'Returned' && (
                               <>
                                 <button
                                   onClick={() => handleOpenReceiveModal(ret)}
@@ -723,6 +891,24 @@ const ReturnOrders = ({ mode = 'requests' }) => {
                                 </button>
                               </>
                             )}
+                            {ret.status === 'Under Inspection' && ret.deliveryStatus !== 'Returned' && (
+                              <>
+                                <button
+                                  onClick={() => handleUpdateStatus(ret._id, 'Approved', { comment: 'Approved by inspection team' })}
+                                  disabled={processingId === ret._id}
+                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1"
+                                >
+                                  <FiCheck size={13} /> Approve Return
+                                </button>
+                                <button
+                                  onClick={() => handleUpdateStatus(ret._id, 'Rejected', { inspectionResult: 'Failed', comment: 'Rejected by inspection team' })}
+                                  disabled={processingId === ret._id}
+                                  className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold rounded-lg transition-all flex items-center gap-1"
+                                >
+                                  <FiX size={13} /> Reject
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -735,6 +921,7 @@ const ReturnOrders = ({ mode = 'requests' }) => {
           </div>
         )}
       </div>
+      )}
 
       <ReturnInspectionModal
         isOpen={isInspectionModalOpen}

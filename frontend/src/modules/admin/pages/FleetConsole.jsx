@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -428,6 +429,7 @@ const DeleteModal = ({ partner, onConfirm, onCancel, isDeleting }) => (
 
 // ─── Main Fleet Console Component ─────────────────────────────────────────────
 const FleetConsole = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [partners, setPartners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
@@ -438,6 +440,15 @@ const FleetConsole = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showAddPartnerModal, setShowAddPartnerModal] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setShowAddPartnerModal(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('add');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [isAddingPartner, setIsAddingPartner] = useState(false);
   const [newPartnerForm, setNewPartnerForm] = useState({
     fullName: '',

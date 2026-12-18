@@ -7,7 +7,30 @@ const RBACContext = createContext();
 export const useRBAC = () => {
   const context = useContext(RBACContext);
   if (!context) {
-    throw new Error('useRBAC must be used within an RBACProvider');
+    // Graceful fallback (e.g. during Vite HMR or if rendered outside RBACProvider)
+    let fallbackRole = 'admin';
+    let fallbackPerms = null;
+    try {
+      const stored = JSON.parse(localStorage.getItem('riddha_admin') || 'null');
+      if (stored?.type === 'assistant') {
+        fallbackRole = 'assistant';
+        fallbackPerms = stored.permissions || DEFAULT_ASSISTANT_PERMISSIONS;
+      }
+    } catch {
+      /* ignore */
+    }
+    return {
+      role: fallbackRole,
+      currentPermissions: fallbackPerms,
+      assistants: [],
+      loading: false,
+      switchRole: () => {},
+      hasPermission: (key) => (fallbackRole === 'admin' ? true : Boolean(fallbackPerms?.[key])),
+      fetchAssistants: () => {},
+      createAssistant: async () => {},
+      updateAssistantPermissions: async () => {},
+      deleteAssistant: async () => {},
+    };
   }
   return context;
 };

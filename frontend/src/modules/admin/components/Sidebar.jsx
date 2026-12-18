@@ -40,7 +40,8 @@ import {
   FiBell,
   FiSearch,
   FiSliders,
-  FiFileText
+  FiFileText,
+  FiRotateCcw
 } from "react-icons/fi";
 import { LuCrown, LuIndianRupee } from "react-icons/lu";
 import logoImage from "../../../assets/transparent_logo.png";
@@ -116,7 +117,24 @@ const menuGroups = [
           },
           { path: "/admin/bulk-orders", icon: FiLayers, label: "Bulk Orders", showBadge: true, badgeType: "bulk" },
           { path: "/admin/quotation-requests", icon: FiFileText, label: "Quotation Requests" },
-          { path: "/admin/returns", icon: FiPackage, label: "Return Requests", showBadge: true, badgeType: "return" },
+        ],
+      },
+      {
+        label: "Returns & Refunds",
+        icon: FiRotateCcw,
+        path: "/admin/returns",
+        showBadge: true,
+        badgeType: "return",
+        children: [
+          { path: "/admin/returns", icon: FiPackage, label: "Return Requests", showBadge: true, badgeType: "return", end: true },
+          { path: "/admin/returns/approved", icon: FiGrid, label: "Approved Returns" },
+          { path: "/admin/returns/in-transit", icon: FiTruck, label: "Return In Transit" },
+          { path: "/admin/returns/returned", icon: FiBox, label: "Returned Products" },
+          { path: "/admin/returns/inspection", icon: FiSearch, label: "Inspection" },
+          { path: "/admin/returns/charges", icon: FiDollarSign, label: "Return Charges" },
+          { path: "/admin/returns/refund-history", icon: FiClock, label: "Refund History" },
+          { path: "/admin/returns/replacement", icon: FiLayers, label: "Replacement" },
+          { path: "/admin/returns/disputes", icon: FiShield, label: "Disputes" },
         ],
       },
       {
@@ -183,6 +201,11 @@ const menuGroups = [
             badgeType: "delivery",
           },
           { path: "/admin/delivery", icon: FiGrid, label: "Manage Delivery" },
+          {
+            path: "/admin/delivery?add=1",
+            icon: FiPlus,
+            label: "Add Delivery Boy",
+          },
           {
             path: "/admin/delivery/assign",
             icon: FiTruck,
@@ -396,7 +419,7 @@ const NavItem = ({
   }
 
   const hasChildren = item.children && item.children.length > 0;
-  const isSelfActive = location.pathname === item.path || (item.label === "Order Management" && location.pathname.startsWith("/admin/orders"));
+  const isSelfActive = location.pathname === item.path || (item.label === "Order Management" && location.pathname.startsWith("/admin/orders")) || (item.label === "Returns & Refunds" && location.pathname.startsWith("/admin/returns"));
   const isChildActive =
     hasChildren &&
     item.children.some((child) => location.pathname === child.path || (item.label === "Order Management" && location.pathname.startsWith("/admin/orders")));
@@ -446,10 +469,16 @@ const NavItem = ({
         <div
           className="flex-1"
           onClick={() => {
-            if (window.innerWidth < 1024 && !hasChildren) onClose();
+            if (hasChildren) {
+              onToggle(item.label);
+            } else if (window.innerWidth < 1024) {
+              onClose();
+            }
           }}
         >
-          {item.path ? (
+          {hasChildren ? (
+            <div className="w-full">{headerContent}</div>
+          ) : item.path ? (
             <NavLink
               to={item.path}
               end={item.path === "/admin"}
@@ -555,7 +584,7 @@ const Sidebar = ({ isOpen, onClose }) => {
           }
           return location.pathname === child.path;
         });
-        if (hasMatchingChild) {
+        if (hasMatchingChild || (item.label === "Returns & Refunds" && location.pathname.startsWith("/admin/returns"))) {
           initial[item.label] = true;
         }
       });
@@ -635,7 +664,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     fetchPendingCounts();
     const interval = setInterval(fetchPendingCounts, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [feed.unreadCount, location.pathname]);
 
   const toggleExpand = (label) => {
     setExpandedItems((prev) => ({

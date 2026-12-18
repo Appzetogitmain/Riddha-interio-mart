@@ -3,6 +3,14 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const { processRefund } = require('../utils/paymentGateway');
 const paginate = require('../utils/paginate');
+const {
+  generateReturnNumber,
+  generateInspectionCaseNumber,
+  generateReplacementNumber,
+  generateReplacementOrderNumber,
+  generateDisputeNumber,
+  generateChargeReceiptNumber
+} = require('../utils/documentSequence');
 
 // @desc    Request a return
 // @route   POST /api/returns
@@ -45,8 +53,11 @@ exports.requestReturn = async (req, res, next) => {
       ? Number(customerType === 'B2B' ? (rs.b2bCharge || 0) : (rs.b2cCharge || 0))
       : 0;
 
+    const returnNumber = await generateReturnNumber();
+
     // Create Return request
     const returnRequest = await Return.create({
+      returnNumber,
       order: orderId,
       orderItem: orderItemId,
       product: item.product,
@@ -58,7 +69,15 @@ exports.requestReturn = async (req, res, next) => {
       images: images || [],
       refundAmount: item.price * item.quantity,
       chargeMode,
-      returnDeliveryCharge
+      returnDeliveryCharge,
+      charges: {
+        shipping: returnDeliveryCharge,
+        inspection: 0,
+        restocking: 0,
+        other: 0,
+        total: returnDeliveryCharge,
+        status: 'Pending'
+      }
     });
 
     // Update order item status
@@ -130,8 +149,9 @@ exports.getSellerReturns = async (req, res, next) => {
   try {
     const populateOptions = [
       { path: 'product', select: 'name images sku price category' },
+      { path: 'replacement.product', select: 'name images sku price' },
       { path: 'user', select: 'fullName email phone userType' },
-      { path: 'order', select: 'orderNumber shippingAddress orderItems createdAt' },
+      { path: 'order', select: 'orderNumber paymentMethod shippingAddress orderItems createdAt' },
       { path: 'deliveryBoy', select: 'fullName phone email vehicleType vehicleNumber' }
     ];
     
@@ -175,7 +195,9 @@ exports.getDeliveryReturns = async (req, res, next) => {
 exports.getAllReturns = async (req, res, next) => {
   try {
     const populateOptions = [
-      { path: 'product', select: 'name images' },
+      { path: 'product', select: 'name images sku price sellerType' },
+      { path: 'replacement.product', select: 'name images sku price' },
+      { path: 'order', select: 'orderNumber sellerType shippingAddress createdAt' },
       { path: 'user', select: 'fullName email phone mobileNumber' },
       { path: 'seller', select: 'shopName fullName email phone' },
       { path: 'deliveryBoy', select: 'fullName phone email' }
@@ -197,7 +219,18 @@ exports.getAllReturns = async (req, res, next) => {
 // @access  Private (Seller/Admin)
 exports.updateReturnStatus = async (req, res, next) => {
   try {
-    const { status, comment, dropoffProofImages, inspectionResult } = req.body;
+    const {
+      status,
+      comment,
+      dropoffProofImages,
+      inspectionResult,
+      inspectionStatus,
+      inspectionImages,
+      inspectionVideo,
+      assignedTo,
+      condition,
+      decision,
+    } = req.body;
     
     const returnReq = await Return.findById(req.params.id);
     if (!returnReq) {
@@ -217,9 +250,11 @@ exports.updateReturnStatus = async (req, res, next) => {
 
     const previousStatus = returnReq.status;
 
-    // Enforce proper reverse-logistics flow: a return cannot be marked Received/Under Inspection/Completed
-    // until it has been Approved AND a delivery partner has completed the return pickup & dropoff.
-    if (status === 'Received' || status === 'Under Inspection' || status === 'Completed') {
+    // Enforce proper reverse-logistics flow for post-delivery actions:
+    // - Pre-approval inspection (Pending -> Under Inspection) is allowed before approval/pickup.
+    // - Received / Completed (and post-delivery Under Inspection) require Approved + Returned deliveryStatus.
+    const isPreApprovalInspection = status === 'Under Inspection' && previousStatus === 'Pending';
+    if (!isPreApprovalInspection && (status === 'Received' || status === 'Under Inspection' || status === 'Completed')) {
       if (!['Approved', 'Received', 'Under Inspection', 'Completed'].includes(previousStatus)) {
         return res.status(400).json({
           success: false,
@@ -240,14 +275,51 @@ exports.updateReturnStatus = async (req, res, next) => {
     if (status === 'Approved' && previousStatus !== 'Approved') {
       returnReq.approvedByRole = req.user.role === 'admin' ? 'admin' : 'seller';
       returnReq.approvedAt = new Date();
+      if (previousStatus === 'Under Inspection') {
+        const existingInsp = returnReq.inspection?.toObject
+          ? returnReq.inspection.toObject()
+          : (returnReq.inspection || {});
+        returnReq.inspection = {
+          ...existingInsp,
+          status: 'Passed',
+          notes: comment || existingInsp.notes || 'Approved after team inspection',
+          images: inspectionImages || existingInsp.images || [],
+          video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
+          assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+          condition: condition !== undefined ? condition : (existingInsp.condition || ''),
+          decision: decision !== undefined ? decision : (existingInsp.decision || 'Refund'),
+          completedAt: new Date()
+        };
+      }
+      if (decision === 'Replacement' && (!returnReq.replacement || returnReq.replacement.status === 'None')) {
+        returnReq.replacement = {
+          replacementId: await generateReplacementNumber(),
+          replacementOrderNumber: await generateReplacementOrderNumber(),
+          product: returnReq.product,
+          status: 'Approved',
+          notes: comment || 'Created from team inspection',
+          createdAt: new Date()
+        };
+      }
     }
 
     if (status === 'Under Inspection') {
+      if (!returnReq.inspectionCaseNumber) {
+        returnReq.inspectionCaseNumber = await generateInspectionCaseNumber();
+      }
+      const existingInsp = returnReq.inspection?.toObject
+        ? returnReq.inspection.toObject()
+        : (returnReq.inspection || {});
       returnReq.inspection = {
-        ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
-        status: 'Pending',
-        notes: comment || returnReq.inspection?.notes || '',
-        sentAt: returnReq.inspection?.sentAt || new Date()
+        ...existingInsp,
+        status: inspectionStatus || (existingInsp.status === 'In Progress' ? 'In Progress' : 'Pending'),
+        notes: comment !== undefined ? comment : (existingInsp.notes || ''),
+        images: inspectionImages !== undefined ? inspectionImages : (existingInsp.images || []),
+        video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
+        assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+        condition: condition !== undefined ? condition : (existingInsp.condition || ''),
+        decision: decision !== undefined ? decision : (existingInsp.decision || ''),
+        sentAt: existingInsp.sentAt || new Date()
       };
     }
 
@@ -255,23 +327,47 @@ exports.updateReturnStatus = async (req, res, next) => {
       if (dropoffProofImages) {
         returnReq.dropoffProofImages = dropoffProofImages;
       }
-      if (previousStatus === 'Under Inspection' || inspectionResult) {
+      if (previousStatus === 'Under Inspection' || inspectionResult || inspectionImages || inspectionVideo) {
+        const existingInsp = returnReq.inspection?.toObject
+          ? returnReq.inspection.toObject()
+          : (returnReq.inspection || {});
         returnReq.inspection = {
-          ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
+          ...existingInsp,
           status: inspectionResult === 'Failed' ? 'Failed' : 'Passed',
-          notes: comment || returnReq.inspection?.notes || '',
-          images: dropoffProofImages || returnReq.inspection?.images || [],
+          notes: comment || existingInsp.notes || '',
+          images: inspectionImages || dropoffProofImages || existingInsp.images || [],
+          video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
+          assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+          condition: condition !== undefined ? condition : (existingInsp.condition || ''),
+          decision: decision !== undefined ? decision : (existingInsp.decision || 'Refund'),
           completedAt: new Date()
+        };
+      }
+      if (decision === 'Replacement' && (!returnReq.replacement || returnReq.replacement.status === 'None')) {
+        returnReq.replacement = {
+          replacementId: await generateReplacementNumber(),
+          replacementOrderNumber: await generateReplacementOrderNumber(),
+          product: returnReq.product,
+          status: 'Approved',
+          notes: comment || 'Created from team inspection',
+          createdAt: new Date()
         };
       }
     }
 
     if (status === 'Rejected' && previousStatus === 'Under Inspection') {
+      const existingInsp = returnReq.inspection?.toObject
+        ? returnReq.inspection.toObject()
+        : (returnReq.inspection || {});
       returnReq.inspection = {
-        ...(returnReq.inspection?.toObject ? returnReq.inspection.toObject() : (returnReq.inspection || {})),
+        ...existingInsp,
         status: 'Failed',
-        notes: comment || returnReq.inspection?.notes || 'Failed seller inspection',
-        images: dropoffProofImages || returnReq.inspection?.images || [],
+        notes: comment || existingInsp.notes || 'Failed seller inspection',
+        images: inspectionImages || dropoffProofImages || existingInsp.images || [],
+        video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
+        assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+        condition: condition !== undefined ? condition : (existingInsp.condition || ''),
+        decision: decision !== undefined ? decision : 'Reject',
         completedAt: new Date()
       };
     }
@@ -286,9 +382,11 @@ exports.updateReturnStatus = async (req, res, next) => {
     }
 
     // Process Refund & Stock Restore ONLY once when transitioning into Received or Completed
+    // (Skip monetary refund if resolved via Replacement)
+    const isReplacementResolution = decision === 'Replacement' || returnReq.inspection?.decision === 'Replacement' || (returnReq.replacement && returnReq.replacement.status !== 'None');
     if ((status === 'Received' || status === 'Completed') && previousStatus !== 'Received' && previousStatus !== 'Completed') {
       // 1. Process Refund
-      if (returnReq.refundStatus === 'Pending') {
+      if (!isReplacementResolution && returnReq.refundStatus === 'Pending') {
         if (order.paymentMethod === 'COD' || order.paymentMethod === 'Wallet' || !order.paymentResult?.id) {
           // COD or Wallet payments do not go through Razorpay.
           // Refund is processed by crediting their Wallet directly (logged below).
@@ -316,6 +414,7 @@ exports.updateReturnStatus = async (req, res, next) => {
       }
 
       // 3. Process Wallet Refund Deduction, Customer Wallet Credit & Tax Rollback Log
+      if (!isReplacementResolution) {
       try {
         const walletService = require('../services/walletService');
         await walletService.recordRefundDeduction(order, returnReq.refundAmount);
@@ -366,6 +465,7 @@ exports.updateReturnStatus = async (req, res, next) => {
         }
       } catch (refundErr) {
         console.error('Failed to log wallet refund operations:', refundErr.message);
+      }
       }
     }
 
@@ -434,6 +534,276 @@ exports.autoAssignReturn = async (req, res, next) => {
     await broadcastNewReturn(returnReq._id);
 
     res.status(200).json({ success: true, message: 'Auto-assignment triggered successfully. Searching for nearby partners...' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Manually assign a delivery partner (or courier) to a return pickup
+// @route   PUT /api/returns/:id/assign-delivery
+// @access  Private (Admin/Seller)
+exports.assignReturnDelivery = async (req, res, next) => {
+  try {
+    const { deliveryBoyId, courierName, trackingNumber } = req.body;
+    const returnReq = await Return.findById(req.params.id);
+    if (!returnReq) {
+      return res.status(404).json({ success: false, error: 'Return request not found' });
+    }
+
+    if (req.user.role === 'seller' && returnReq.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to assign delivery for this return' });
+    }
+
+    if (deliveryBoyId) {
+      const Delivery = require('../models/Delivery');
+      const partner = await Delivery.findById(deliveryBoyId);
+      if (!partner) {
+        return res.status(404).json({ success: false, error: 'Delivery partner not found' });
+      }
+      returnReq.deliveryBoy = partner._id;
+      returnReq.deliveryStatus = 'Accepted';
+      if (!returnReq.courierName) {
+        returnReq.courierName = `${partner.fullName} (Partner)`;
+      }
+    }
+
+    if (courierName !== undefined && courierName.trim()) {
+      returnReq.courierName = courierName.trim();
+    }
+    if (trackingNumber !== undefined && trackingNumber.trim()) {
+      returnReq.trackingNumber = trackingNumber.trim();
+    } else if (!returnReq.trackingNumber) {
+      returnReq.trackingNumber = `TRK-${String(returnReq._id).slice(-8).toUpperCase()}`;
+    }
+
+    if (!returnReq.pickupDate) {
+      returnReq.pickupDate = new Date();
+    }
+    if (!returnReq.expectedDeliveryDate) {
+      returnReq.expectedDeliveryDate = new Date(Date.now() + 2 * 86400000);
+    }
+
+    await returnReq.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Delivery partner assigned to return pickup',
+      data: returnReq
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Create or update replacement for a return request
+// @route   PUT /api/returns/:id/replacement
+// @access  Private (Seller/Admin)
+exports.updateReplacementStatus = async (req, res, next) => {
+  try {
+    const { status, courierName, trackingNumber, notes, productId } = req.body;
+    const returnReq = await Return.findById(req.params.id);
+    if (!returnReq) {
+      return res.status(404).json({ success: false, error: 'Return request not found' });
+    }
+
+    if (req.user.role === 'seller' && returnReq.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to update this replacement' });
+    }
+
+    const existing = returnReq.replacement?.toObject
+      ? returnReq.replacement.toObject()
+      : (returnReq.replacement || {});
+
+    const nextStatus = status || (existing.status === 'None' || !existing.status ? 'Approved' : existing.status);
+
+    const updated = {
+      ...existing,
+      replacementId: existing.replacementId || await generateReplacementNumber(),
+      replacementOrderNumber: existing.replacementOrderNumber || await generateReplacementOrderNumber(),
+      product: productId || existing.product || returnReq.product,
+      status: nextStatus,
+      courierName: courierName !== undefined ? courierName : (existing.courierName || ''),
+      trackingNumber: trackingNumber !== undefined ? trackingNumber : (existing.trackingNumber || ''),
+      notes: notes !== undefined ? notes : (existing.notes || ''),
+      createdAt: existing.createdAt || new Date(),
+    };
+
+    if (nextStatus === 'Shipped' && !updated.shippedAt) {
+      updated.shippedAt = new Date();
+    }
+    if (nextStatus === 'Completed' && !updated.completedAt) {
+      updated.completedAt = new Date();
+    }
+    if (nextStatus === 'Cancelled' && !updated.cancelledAt) {
+      updated.cancelledAt = new Date();
+    }
+
+    returnReq.replacement = updated;
+    await returnReq.save();
+
+    res.status(200).json({
+      success: true,
+      data: returnReq
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Raise a dispute on a return request
+// @route   POST /api/returns/:id/dispute
+// @access  Private (User/Seller/Admin)
+exports.raiseReturnDispute = async (req, res, next) => {
+  try {
+    const { type, description, evidenceImages } = req.body;
+    const returnReq = await Return.findById(req.params.id);
+    if (!returnReq) {
+      return res.status(404).json({ success: false, error: 'Return request not found' });
+    }
+
+    if (req.user.role === 'seller' && returnReq.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to raise dispute on this return' });
+    }
+    if (req.user.role === 'user' && returnReq.user.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to raise dispute on this return' });
+    }
+
+    const now = new Date();
+    const existing = returnReq.dispute?.toObject ? returnReq.dispute.toObject() : (returnReq.dispute || {});
+    returnReq.dispute = {
+      ...existing,
+      disputeId: existing.disputeId || await generateDisputeNumber(),
+      type: type || existing.type || 'Other',
+      raisedBy: req.user.role === 'seller' ? 'Seller' : 'Customer',
+      status: 'Open',
+      description: description || existing.description || '',
+      evidenceImages: Array.isArray(evidenceImages) ? evidenceImages : (existing.evidenceImages || []),
+      raisedAt: existing.raisedAt || now,
+      updatedAt: now
+    };
+
+    await returnReq.save();
+    res.status(200).json({ success: true, data: returnReq });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Update or resolve a return dispute
+// @route   PUT /api/returns/:id/dispute
+// @access  Private (Seller/Admin)
+exports.updateReturnDispute = async (req, res, next) => {
+  try {
+    const { status, resolutionNotes, evidenceImages, type, description } = req.body;
+    const returnReq = await Return.findById(req.params.id);
+    if (!returnReq) {
+      return res.status(404).json({ success: false, error: 'Return request not found' });
+    }
+
+    if (req.user.role === 'seller' && returnReq.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to update this dispute' });
+    }
+
+    const now = new Date();
+    const existing = returnReq.dispute?.toObject ? returnReq.dispute.toObject() : (returnReq.dispute || {});
+    const nextStatus = status || (existing.status === 'None' || !existing.status ? 'Under Review' : existing.status);
+
+    const updated = {
+      ...existing,
+      disputeId: existing.disputeId || await generateDisputeNumber(),
+      type: type || existing.type || 'Other',
+      raisedBy: existing.raisedBy || (req.user.role === 'seller' ? 'Seller' : 'Customer'),
+      status: nextStatus,
+      description: description !== undefined ? description : (existing.description || ''),
+      evidenceImages: evidenceImages !== undefined ? evidenceImages : (existing.evidenceImages || []),
+      resolutionNotes: resolutionNotes !== undefined ? resolutionNotes : (existing.resolutionNotes || ''),
+      raisedAt: existing.raisedAt || now,
+      updatedAt: now,
+    };
+
+    if ((nextStatus === 'Resolved' || nextStatus === 'Rejected') && !updated.resolvedAt) {
+      updated.resolvedAt = now;
+    }
+
+    returnReq.dispute = updated;
+    await returnReq.save();
+
+    res.status(200).json({ success: true, data: returnReq });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Add or update return charges (Admin) or collect/waive charges (Seller/Admin)
+// @route   PUT /api/returns/:id/charges
+// @access  Private (Admin/Seller)
+exports.updateReturnCharges = async (req, res, next) => {
+  try {
+    const { shipping, inspection, restocking, other, status, notes } = req.body;
+    const returnReq = await Return.findById(req.params.id);
+    if (!returnReq) {
+      return res.status(404).json({ success: false, error: 'Return request not found' });
+    }
+
+    if (req.user.role === 'seller' && returnReq.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized to update charges for this return' });
+    }
+
+    const existing = returnReq.charges?.toObject
+      ? returnReq.charges.toObject()
+      : (returnReq.charges || {});
+
+    const now = new Date();
+
+    // Only admin can edit individual charge amounts; seller can collect or waive existing charges
+    const nextShipping = req.user.role === 'admin' && shipping !== undefined
+      ? Math.max(0, Number(shipping) || 0)
+      : Number(existing.shipping ?? returnReq.returnDeliveryCharge ?? 0);
+    const nextInspection = req.user.role === 'admin' && inspection !== undefined
+      ? Math.max(0, Number(inspection) || 0)
+      : Number(existing.inspection || 0);
+    const nextRestocking = req.user.role === 'admin' && restocking !== undefined
+      ? Math.max(0, Number(restocking) || 0)
+      : Number(existing.restocking || 0);
+    const nextOther = req.user.role === 'admin' && other !== undefined
+      ? Math.max(0, Number(other) || 0)
+      : Number(existing.other || 0);
+
+    const nextTotal = Number((nextShipping + nextInspection + nextRestocking + nextOther).toFixed(2));
+    const nextStatus = status || existing.status || 'Pending';
+
+    const updated = {
+      ...existing,
+      shipping: nextShipping,
+      inspection: nextInspection,
+      restocking: nextRestocking,
+      other: nextOther,
+      total: nextTotal,
+      status: nextStatus,
+      notes: notes !== undefined ? notes : (existing.notes || ''),
+      updatedByRole: req.user.role === 'admin' ? 'admin' : 'seller',
+      updatedAt: now
+    };
+
+    if (nextStatus === 'Collected') {
+      updated.collectedAt = existing.collectedAt || now;
+      if (!updated.receiptNumber) {
+        updated.receiptNumber = await generateChargeReceiptNumber();
+      }
+    } else if (nextStatus === 'Waived') {
+      updated.waivedAt = existing.waivedAt || now;
+    }
+
+    returnReq.charges = updated;
+    returnReq.returnDeliveryCharge = nextShipping;
+    returnReq.chargeMode = nextTotal > 0 ? 'paid' : 'free';
+
+    await returnReq.save();
+
+    res.status(200).json({
+      success: true,
+      data: returnReq
+    });
   } catch (err) {
     next(err);
   }

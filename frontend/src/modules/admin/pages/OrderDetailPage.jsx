@@ -72,9 +72,12 @@ const OrderDetailPage = () => {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpInput, setOtpInput] = useState('');
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
   const dropdownRef = useRef(null);
 
-  const availableStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Returned', 'Cancelled'];
+  const availableStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'];
 
   const fetchOrderDetail = async () => {
     try {
@@ -90,12 +93,15 @@ const OrderDetailPage = () => {
     }
   };
 
-  const handleStatusUpdate = async (newStatus) => {
+  const submitStatusUpdate = async (newStatus, otp = '') => {
     const prevStatus = order?.status;
     setOrder(prev => ({ ...prev, status: newStatus }));
+    if (otp) setVerifyingOtp(true);
 
     try {
-      const { data } = await api.put(`/orders/${id}/status`, { status: newStatus });
+      const payload = { status: newStatus };
+      if (otp) payload.otp = otp;
+      const { data } = await api.put(`/orders/${id}/status`, payload);
       if (data.success && data.data) {
         setOrder(prev => ({
           ...prev,
@@ -107,14 +113,28 @@ const OrderDetailPage = () => {
           paymentStatus: data.data.paymentStatus,
         }));
         toast.success(`Order status updated to ${data.data.status}`);
+        return true;
       } else {
         setOrder(prev => ({ ...prev, status: prevStatus }));
         toast.error(data?.error || data?.message || 'Failed to update status');
+        return false;
       }
     } catch (err) {
       setOrder(prev => ({ ...prev, status: prevStatus }));
       toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to update status');
+      return false;
+    } finally {
+      setVerifyingOtp(false);
     }
+  };
+
+  const handleStatusUpdate = async (newStatus) => {
+    if (newStatus === 'Delivered') {
+      setOtpInput('');
+      setShowOtpModal(true);
+      return;
+    }
+    await submitStatusUpdate(newStatus);
   };
 
   useEffect(() => {
@@ -756,6 +776,79 @@ const OrderDetailPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Delivery OTP Verification Modal */}
+      {showOtpModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#189D91]">
+                  Delivery Verification
+                </p>
+                <h3 className="text-base font-bold text-slate-900">
+                  Enter Delivery OTP
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOtpModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+              >
+                ✕
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!otpInput.trim()) {
+                  toast.error('Please enter the 4-digit delivery OTP');
+                  return;
+                }
+                const ok = await submitStatusUpdate('Delivered', otpInput.trim());
+                if (ok) setShowOtpModal(false);
+              }}
+              className="p-6 space-y-4 text-xs"
+            >
+              <p className="text-slate-600 leading-relaxed">
+                Ask the customer for their 4-digit delivery OTP to mark this order as <strong>Delivered</strong>.
+                (Order must be marked <strong>Out for Delivery</strong> first to generate the OTP.)
+              </p>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">
+                  Delivery OTP
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoFocus
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value)}
+                  placeholder="Enter 4-digit OTP"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#189D91] text-center text-lg font-extrabold tracking-[0.3em] outline-none"
+                />
+              </div>
+              <div className="pt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowOtpModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={verifyingOtp}
+                  className="px-5 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white font-bold disabled:opacity-50"
+                >
+                  {verifyingOtp ? 'Verifying...' : 'Verify & Deliver'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 };

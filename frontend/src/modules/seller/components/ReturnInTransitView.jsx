@@ -894,14 +894,14 @@ const ReturnInTransitView = ({
                 </div>
               </div>
 
-              {/* Assign Delivery Partner Controls (when not yet assigned or reassigning) */}
-              {onAssignPartner && (
+              {/* Assign Delivery Partner Controls (only when not yet assigned) */}
+              {onAssignPartner && !trackReturn.deliveryBoy && (
                 <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                      {trackReturn.deliveryBoy ? 'Reassign Return Delivery Partner' : 'Assign Return Delivery Partner'}
+                      Assign Return Delivery Partner
                     </p>
-                    {onAutoAssign && !trackReturn.deliveryBoy && (
+                    {onAutoAssign && (
                       <button
                         type="button"
                         disabled={processingId === trackReturn._id}

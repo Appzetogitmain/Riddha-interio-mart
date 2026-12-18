@@ -252,9 +252,15 @@ exports.updateReturnStatus = async (req, res, next) => {
 
     // Enforce proper reverse-logistics flow for post-delivery actions:
     // - Pre-approval inspection (Pending -> Under Inspection) is allowed before approval/pickup.
-    // - Received / Completed (and post-delivery Under Inspection) require Approved + Returned deliveryStatus.
+    // - Marking as Received by Seller/Admin (when partner is assigned or by Admin) confirms arrival and syncs deliveryStatus -> 'Returned'.
+    // - Completed / post-delivery Under Inspection require Approved + Returned deliveryStatus (or already Received/Under Inspection).
     const isPreApprovalInspection = status === 'Under Inspection' && previousStatus === 'Pending';
-    if (!isPreApprovalInspection && (status === 'Received' || status === 'Under Inspection' || status === 'Completed')) {
+    const isConfirmingReceipt =
+      status === 'Received' &&
+      previousStatus === 'Approved' &&
+      (Boolean(returnReq.deliveryBoy) || req.user.role === 'admin');
+
+    if (!isPreApprovalInspection && !isConfirmingReceipt && (status === 'Received' || status === 'Under Inspection' || status === 'Completed')) {
       if (!['Approved', 'Received', 'Under Inspection', 'Completed'].includes(previousStatus)) {
         return res.status(400).json({
           success: false,
@@ -267,6 +273,15 @@ exports.updateReturnStatus = async (req, res, next) => {
           ? 'Cannot process return: waiting for a delivery partner to be assigned and complete pickup.'
           : `Cannot process return yet: delivery partner status is "${returnReq.deliveryStatus}". Wait until the item is returned.`;
         return res.status(400).json({ success: false, error: msg });
+      }
+    }
+
+    if (isConfirmingReceipt) {
+      if (returnReq.deliveryStatus !== 'Returned') {
+        returnReq.deliveryStatus = 'Returned';
+      }
+      if (!returnReq.receivedAt) {
+        returnReq.receivedAt = new Date();
       }
     }
 

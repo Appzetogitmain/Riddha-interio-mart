@@ -44,7 +44,7 @@ const OrderSchema = new mongoose.Schema({
       },
       returnStatus: {
         type: String,
-        enum: ['None', 'Requested', 'Approved', 'Rejected', 'Received', 'Completed'],
+        enum: ['None', 'Requested', 'Pending', 'Approved', 'Rejected', 'Received', 'Under Inspection', 'Completed'],
         default: 'None'
       },
       returnRequest: {

@@ -857,11 +857,27 @@ exports.updateOrderStatus = async (req, res) => {
       }
 
       if (newStatus === 'Delivered') {
+        const providedOtp = String(req.body.otp || '').trim();
+        const isStaticBypass =
+          (process.env.useMockOtpForDelivery === 'true' || process.env.USE_MOCK_OTP_FOR_DELIVERY === 'true') &&
+          providedOtp === '1234';
+        if (!isStaticBypass) {
+          if (!order.deliveryOtp) {
+            return res.status(400).json({
+              success: false,
+              error: 'Delivery OTP has not been generated yet. Mark the order Out for Delivery first.'
+            });
+          }
+          if (!providedOtp || order.deliveryOtp !== providedOtp) {
+            return res.status(400).json({
+              success: false,
+              error: 'Invalid delivery OTP provided.'
+            });
+          }
+        }
         if (req.body.deliveryProofImages) {
           order.deliveryProofImages = req.body.deliveryProofImages;
         }
-        // In verify-otp route is usually where Delivered is set for in-app delivery.
-        // We will also update verifyDeliveryOtp separately.
       }
       
       // Define valid overall statuses for the Order model

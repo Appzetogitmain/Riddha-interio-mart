@@ -114,6 +114,8 @@ const OrderListPage = ({ specificStatus }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [deliveryBoys, setDeliveryBoys] = useState([]);
   const [assignLoading, setAssignLoading] = useState(false);
+  const [otpModalOrder, setOtpModalOrder] = useState(null);
+  const [otpInput, setOtpInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -121,11 +123,13 @@ const OrderListPage = ({ specificStatus }) => {
     setCurrentPage(1);
   }, [searchTerm, selectedSeller, filters, activeTab, urlStatus, specificStatus]);
 
-  const handleAdminStatusChange = async (orderId, newStatus) => {
-    if (!orderId || !newStatus) return;
+  const submitAdminStatusChange = async (orderId, newStatus, otp = '') => {
+    if (!orderId || !newStatus) return false;
     setUpdatingStatusId(orderId);
     try {
-      const { data } = await api.put(`/orders/${orderId}/status`, { status: newStatus });
+      const payload = { status: newStatus };
+      if (otp) payload.otp = otp;
+      const { data } = await api.put(`/orders/${orderId}/status`, payload);
       if (data?.success && data.data) {
         setOrders((prev) =>
           prev.map((o) =>
@@ -141,14 +145,29 @@ const OrderListPage = ({ specificStatus }) => {
           )
         );
         toast.success(`Order status updated to ${data.data.status}`);
+        return true;
       } else {
         toast.error(data?.error || data?.message || "Failed to update order status");
+        return false;
       }
     } catch (err) {
       toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to update order status");
+      return false;
     } finally {
       setUpdatingStatusId(null);
     }
+  };
+
+  const handleAdminStatusChange = async (orderId, newStatus) => {
+    if (!orderId || !newStatus) return;
+    if (newStatus === 'Delivered') {
+      const target = orders.find((o) => o._id === orderId);
+      const displayId = (target?.orderNumber ? `#${target.orderNumber}` : null) || target?.orderId || `#${String(orderId).slice(-8).toUpperCase()}`;
+      setOtpInput('');
+      setOtpModalOrder({ orderId, displayId });
+      return;
+    }
+    await submitAdminStatusChange(orderId, newStatus);
   };
 
   const fetchOrders = async () => {
@@ -497,7 +516,7 @@ const OrderListPage = ({ specificStatus }) => {
                             <div className="flex items-center gap-2">
                                <StatusIcon size={14} className={order.status === 'Returned' ? 'text-purple-600' : 'text-warm-sand'} />
                                <select
-                                 value={order.status || 'Pending'}
+                                 value={order.deliveryStatus === 'Out for Delivery' && order.status !== 'Delivered' ? 'Out for Delivery' : (order.status || 'Pending')}
                                  disabled={updatingStatusId === order._id || order.status === 'Cancelled'}
                                  onChange={(e) => handleAdminStatusChange(order._id, e.target.value)}
                                  aria-label="Change order status"
@@ -505,7 +524,7 @@ const OrderListPage = ({ specificStatus }) => {
                                    order.status === 'Returned' ? 'text-purple-700 font-black' : 'text-deep-espresso'
                                  }`}
                                >
-                                 {['Pending', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Returned', 'Cancelled'].map((st) => (
+                                 {['Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Returned', 'Cancelled'].map((st) => (
                                    <option key={st} value={st}>{st}</option>
                                  ))}
                                </select>
@@ -657,6 +676,78 @@ const OrderListPage = ({ specificStatus }) => {
                 Close & Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Delivery OTP Verification Modal */}
+      {otpModalOrder && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#189D91]">
+                  Delivery Verification
+                </p>
+                <h3 className="text-base font-bold text-slate-900">
+                  Enter OTP &bull; {otpModalOrder.displayId}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpModalOrder(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+              >
+                <LuX size={18} />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!otpInput.trim()) {
+                  toast.error('Please enter the 4-digit delivery OTP');
+                  return;
+                }
+                const ok = await submitAdminStatusChange(otpModalOrder.orderId, 'Delivered', otpInput.trim());
+                if (ok) setOtpModalOrder(null);
+              }}
+              className="p-6 space-y-4 text-xs"
+            >
+              <p className="text-slate-600 leading-relaxed">
+                Ask the customer for their 4-digit delivery OTP to mark this order as <strong>Delivered</strong>.
+                (Order must be marked <strong>Out for Delivery</strong> first to generate the OTP.)
+              </p>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">
+                  Delivery OTP
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoFocus
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value)}
+                  placeholder="Enter 4-digit OTP"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#189D91] text-center text-lg font-extrabold tracking-[0.3em] outline-none"
+                />
+              </div>
+              <div className="pt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOtpModalOrder(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingStatusId === otpModalOrder.orderId}
+                  className="px-5 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white font-bold disabled:opacity-50"
+                >
+                  {updatingStatusId === otpModalOrder.orderId ? 'Verifying...' : 'Verify & Deliver'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

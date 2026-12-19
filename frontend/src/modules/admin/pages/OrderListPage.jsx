@@ -305,12 +305,16 @@ const OrderListPage = ({ specificStatus }) => {
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
-      const customerName = order.user?.fullName || "Guest";
-      const orderId = order._id || "";
+      const customerName = order.user?.fullName || order.user?.name || "";
+      const shippingName = order.shippingAddress?.fullName || order.shippingAddress?.name || "";
+      const shippingPhone = order.shippingAddress?.phone || "";
+      const orderId = String(order._id || "");
+      const orderNumber = String(order.orderNumber || "");
       const sellerName = order.seller?.shopName || order.seller?.fullName || "";
       const sellerKey = String(order.seller?._id || sellerName);
-      const displayId = (order.orderId || '').toLowerCase();
-      const q = searchTerm.toLowerCase();
+      const displayId = String(order.orderId || "").toLowerCase();
+      const q = searchTerm.trim().toLowerCase();
+      const cleanQ = q.replace(/^#/, "");
 
       const matchesSeller =
         selectedSeller === 'all' ||
@@ -319,10 +323,18 @@ const OrderListPage = ({ specificStatus }) => {
           : sellerKey === selectedSeller);
 
       const matchesSearch =
+        !q ||
         customerName.toLowerCase().includes(q) ||
-        orderId.toLowerCase().includes(q) ||
-        displayId.includes(q) ||
-        sellerName.toLowerCase().includes(q);
+        shippingName.toLowerCase().includes(q) ||
+        shippingPhone.toLowerCase().includes(q) ||
+        orderId.toLowerCase().includes(cleanQ) ||
+        orderNumber.toLowerCase().includes(cleanQ) ||
+        displayId.includes(cleanQ) ||
+        sellerName.toLowerCase().includes(q) ||
+        (Array.isArray(order.orderItems) &&
+          order.orderItems.some((item) =>
+            String(item?.name || "").toLowerCase().includes(q)
+          ));
 
       const matchesTab =
         activeTab === 'all' ||
@@ -402,7 +414,7 @@ const OrderListPage = ({ specificStatus }) => {
             />
             <input
               type="text"
-              placeholder="Search by Order ID or Customer..."
+              placeholder="Search by Order ID, Product, Customer or Seller..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-soft-oatmeal/10 border border-soft-oatmeal rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-warm-sand/20 transition-all text-sm"

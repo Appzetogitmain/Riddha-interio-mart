@@ -942,3 +942,348 @@ exports.getAdminEarningsBreakdown = async (req, res, next) => {
     next(err);
   }
 };
+
+// =========================================================================
+
+const Wallet = require('../models/Wallet');
+const UserWithdrawal = require('../models/UserWithdrawal');
+const referralService = require('../services/referralService');
+
+const getOrCreateUserWallet = async (userId) => {
+  let wallet = await Wallet.findOne({ user: userId });
+  if (!wallet) {
+    wallet = await Wallet.create({ user: userId, balance: 0, transactions: [] });
+  }
+  wallet.balance = referralService._calculateActiveBalance(wallet.transactions);
+  await wallet.save();
+  return wallet;
+};
+
+// @desc    Get user's wallet overview (balance, transactions, withdrawals)
+// @route   GET /api/wallet/user/me
+// @access  Private (User)
+exports.getUserWallet = async (req, res, next) => {
+  try {
+    const wallet = await getOrCreateUserWallet(req.user.id);
+    const withdrawals = await UserWithdrawal.find({ user: req.user.id }).sort({ createdAt: -1 });
+    const walletObj = wallet.toObject();
+    if (Array.isArray(walletObj.transactions)) {
+      walletObj.transactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    res.status(200).json({
+      success: true,
+      data: {
+        ...walletObj,
+        withdrawals,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Create wallet recharge order (Razorpay if configured, else dev test mode)
+// @route   POST /api/wallet/user/recharge/create-order
+// @access  Private (User)
+exports.createUserWalletRechargeOrder = async (req, res, next) => {
+  try {
+    const amount = Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount < 10 || amount > 500000) {
+      return res.status(400).json({
+        success: false,
+        error: 'Recharge amount must be between ₹10 and ₹5,00,000.',
+      });
+    }
+
+    const hasRazorpayKeys = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    if (hasRazorpayKeys) {
+      const { createRazorpayOrder } = require('../utils/paymentGateway');
+      const receiptId = `wlt_${String(req.user.id).slice(-6)}_${Date.now()}`;
+      const order = await createRazorpayOrder(amount, receiptId);
+      return res.status(200).json({
+        success: true,
+        razorpayConfigured: true,
+        key: process.env.RAZORPAY_KEY_ID,
+        order,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      razorpayConfigured: false,
+      mockOrderId: `WLT_TEST_${Date.now()}`,
+      amount,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Verify payment & credit user wallet recharge
+// @route   POST /api/wallet/user/recharge/verify
+// @access  Private (User)
+exports.verifyUserWalletRecharge = async (req, res, next) => {
+  try {
+    const {
+      amount,
+      paymentMethod = 'Online',
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      mockOrderId,
+    } = req.body;
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount < 10 || numericAmount > 500000) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid recharge amount.',
+      });
+    }
+
+    const hasRazorpayKeys = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    if (hasRazorpayKeys) {
+      const { verifyRazorpayPayment } = require('../utils/paymentGateway');
+      const isValid = verifyRazorpayPayment(
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature
+      );
+      if (!isValid) {
+        return res.status(400).json({
+          success: false,
+          error: 'Payment verification failed. Invalid signature.',
+        });
+      }
+    }
+
+    const wallet = await getOrCreateUserWallet(req.user.id);
+    const idempotencyKey = razorpay_payment_id
+      ? `recharge_${razorpay_payment_id}`
+      : `recharge_${mockOrderId || Date.now()}_${req.user.id}`;
+
+    const duplicate = wallet.transactions.find((t) => t.idempotencyKey === idempotencyKey);
+    if (!duplicate) {
+      wallet.transactions.push({
+        amount: Number(numericAmount.toFixed(2)),
+        type: 'wallet_recharge',
+        description: `Wallet recharge via ${paymentMethod}${
+          razorpay_payment_id ? ` (${razorpay_payment_id})` : ''
+        }`,
+        status: 'active',
+        idempotencyKey,
+      });
+      wallet.balance = referralService._calculateActiveBalance(wallet.transactions);
+      await wallet.save();
+    }
+
+    try {
+      require('../socket').notifyUserOrderStatus(req.user.id, {
+        message: `₹${numericAmount.toLocaleString('en-IN')} added to your Riddha Wallet.`,
+      });
+    } catch (_) {}
+
+    const withdrawals = await UserWithdrawal.find({ user: req.user.id }).sort({ createdAt: -1 });
+    const walletObj = wallet.toObject();
+    walletObj.transactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...walletObj,
+        withdrawals,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Request withdrawal from user wallet to Bank Account or UPI ID
+// @route   POST /api/wallet/user/withdraw
+// @access  Private (User)
+exports.requestUserWithdrawal = async (req, res, next) => {
+  try {
+    const {
+      amount,
+      payoutMethod,
+      upiId = '',
+      accountHolderName = '',
+      accountNumber = '',
+      ifscCode = '',
+      bankName = '',
+    } = req.body;
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount < 1) {
+      return res.status(400).json({ success: false, error: 'Enter a valid withdrawal amount.' });
+    }
+
+    if (!['upi', 'bank'].includes(payoutMethod)) {
+      return res.status(400).json({ success: false, error: 'Select UPI or Bank Account payout method.' });
+    }
+
+    if (payoutMethod === 'upi') {
+      if (!String(upiId).trim() || !String(upiId).includes('@')) {
+        return res.status(400).json({ success: false, error: 'Please enter a valid UPI ID (e.g. name@upi).' });
+      }
+    } else {
+      if (
+        !String(accountHolderName).trim() ||
+        !String(accountNumber).trim() ||
+        !String(ifscCode).trim()
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: 'Account holder name, account number, and IFSC code are required.',
+        });
+      }
+    }
+
+    const wallet = await getOrCreateUserWallet(req.user.id);
+    if (numericAmount > wallet.balance) {
+      return res.status(400).json({
+        success: false,
+        error: `Insufficient wallet balance. Available balance is ₹${wallet.balance.toLocaleString('en-IN')}.`,
+      });
+    }
+
+    const destinationLabel =
+      payoutMethod === 'upi'
+        ? `UPI (${String(upiId).trim()})`
+        : `Bank A/C ••••${String(accountNumber).trim().slice(-4)} (${String(ifscCode).trim().toUpperCase()})`;
+
+    wallet.transactions.push({
+      amount: -Number(numericAmount.toFixed(2)),
+      type: 'withdrawal_debit',
+      description: `Withdrawal request to ${destinationLabel}`,
+      status: 'active',
+    });
+    const txDoc = wallet.transactions[wallet.transactions.length - 1];
+    wallet.balance = referralService._calculateActiveBalance(wallet.transactions);
+    await wallet.save();
+
+    const withdrawal = await UserWithdrawal.create({
+      user: req.user.id,
+      amount: Number(numericAmount.toFixed(2)),
+      payoutMethod,
+      upiId: String(upiId).trim(),
+      accountHolderName: String(accountHolderName).trim(),
+      accountNumber: String(accountNumber).trim(),
+      ifscCode: String(ifscCode).trim().toUpperCase(),
+      bankName: String(bankName).trim(),
+      status: 'Pending',
+      walletTransactionId: txDoc?._id || null,
+    });
+
+    try {
+      require('../socket').notifyAdminRequest({
+        kind: 'withdrawal',
+        title: 'User Wallet Withdrawal Request',
+        message: `Customer requested ₹${numericAmount.toLocaleString('en-IN')} withdrawal to ${destinationLabel}.`,
+        actionUrl: '/admin/wallet',
+        metadata: { withdrawalId: String(withdrawal._id), userId: String(req.user.id) },
+      });
+    } catch (_) {}
+
+    const withdrawals = await UserWithdrawal.find({ user: req.user.id }).sort({ createdAt: -1 });
+    const walletObj = wallet.toObject();
+    walletObj.transactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.status(201).json({
+      success: true,
+      data: {
+        ...walletObj,
+        withdrawals,
+        withdrawal,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Admin: List customer wallet withdrawal requests
+// @route   GET /api/wallet/admin/user-withdrawals
+// @access  Private (Admin)
+exports.getAdminUserWithdrawals = async (req, res, next) => {
+  try {
+    const withdrawals = await UserWithdrawal.find()
+      .populate('user', 'fullName email phone')
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: withdrawals });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Admin: Approve customer wallet withdrawal
+// @route   POST /api/wallet/admin/user-withdrawals/:id/approve
+// @access  Private (Admin)
+exports.approveUserWithdrawal = async (req, res, next) => {
+  try {
+    const withdrawal = await UserWithdrawal.findById(req.params.id);
+    if (!withdrawal) {
+      return res.status(404).json({ success: false, error: 'Withdrawal request not found.' });
+    }
+    if (withdrawal.status !== 'Pending') {
+      return res.status(400).json({ success: false, error: `Withdrawal is already ${withdrawal.status}.` });
+    }
+    withdrawal.status = 'Approved';
+    withdrawal.transactionRef = req.body.transactionRef || `TXN-${Date.now().toString().slice(-8)}`;
+    withdrawal.adminNote = req.body.adminNote || 'Processed by Admin';
+    withdrawal.processedAt = new Date();
+    await withdrawal.save();
+
+    try {
+      require('../socket').notifyUserOrderStatus(withdrawal.user, {
+        message: `Your wallet withdrawal of ₹${withdrawal.amount.toLocaleString('en-IN')} has been approved (Ref: ${withdrawal.transactionRef}).`,
+      });
+    } catch (_) {}
+
+    res.status(200).json({ success: true, data: withdrawal });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Admin: Reject customer wallet withdrawal and refund balance
+// @route   POST /api/wallet/admin/user-withdrawals/:id/reject
+// @access  Private (Admin)
+exports.rejectUserWithdrawal = async (req, res, next) => {
+  try {
+    const withdrawal = await UserWithdrawal.findById(req.params.id);
+    if (!withdrawal) {
+      return res.status(404).json({ success: false, error: 'Withdrawal request not found.' });
+    }
+    if (withdrawal.status !== 'Pending') {
+      return res.status(400).json({ success: false, error: `Withdrawal is already ${withdrawal.status}.` });
+    }
+
+    withdrawal.status = 'Rejected';
+    withdrawal.adminNote = req.body.adminNote || 'Rejected by Admin';
+    withdrawal.processedAt = new Date();
+    await withdrawal.save();
+
+    const wallet = await getOrCreateUserWallet(withdrawal.user);
+    wallet.transactions.push({
+      amount: withdrawal.amount,
+      type: 'manual_adjustment',
+      description: `Withdrawal rejected — ₹${withdrawal.amount.toLocaleString('en-IN')} returned to wallet`,
+      status: 'active',
+      idempotencyKey: `wd_reject_${withdrawal._id}`,
+    });
+    wallet.balance = referralService._calculateActiveBalance(wallet.transactions);
+    await wallet.save();
+
+    try {
+      require('../socket').notifyUserOrderStatus(withdrawal.user, {
+        message: `Your wallet withdrawal of ₹${withdrawal.amount.toLocaleString('en-IN')} was rejected and credited back to your Riddha Wallet.`,
+      });
+    } catch (_) {}
+
+    res.status(200).json({ success: true, data: withdrawal });
+  } catch (err) {
+    next(err);
+  }
+};

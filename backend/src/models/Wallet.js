@@ -7,7 +7,15 @@ const WalletTransactionSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['signup_bonus', 'referral_bonus', 'purchase_debit', 'refund_credit', 'manual_adjustment'],
+    enum: [
+      'signup_bonus',
+      'referral_bonus',
+      'purchase_debit',
+      'refund_credit',
+      'wallet_recharge',
+      'withdrawal_debit',
+      'manual_adjustment'
+    ],
     required: true
   },
   description: {

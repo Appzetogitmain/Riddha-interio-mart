@@ -30,7 +30,7 @@ const getReturnDisplayId = (ret) =>
 const getOrderDisplayId = (ret) => {
   if (ret?.order?.orderNumber) return ret.order.orderNumber;
   const raw = ret?.order?._id ? String(ret.order._id) : String(ret?.order || '');
-  return raw ? `ORD-${raw.slice(-5).toUpperCase()}` : 'N/A';
+  return raw ? `#${raw.slice(-8).toUpperCase()}` : 'N/A';
 };
 
 const getChargeBreakdown = (ret) => {

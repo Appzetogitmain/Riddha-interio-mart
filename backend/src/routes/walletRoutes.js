@@ -12,12 +12,25 @@ const {
   requestDeliveryCodDeposit,
   rejectDeliverySettlement,
   getAdminPendingPayouts,
-  getAdminEarningsBreakdown
+  getAdminEarningsBreakdown,
+  getUserWallet,
+  createUserWalletRechargeOrder,
+  verifyUserWalletRecharge,
+  requestUserWithdrawal,
+  getAdminUserWithdrawals,
+  approveUserWithdrawal,
+  rejectUserWithdrawal,
 } = require('../controllers/walletController');
 const { protect, authorize } = require('../middleware/auth');
 
 // Apply protection to all wallet routes
 router.use(protect);
+
+// User / Customer Wallet endpoints
+router.get('/user/me', getUserWallet);
+router.post('/user/recharge/create-order', createUserWalletRechargeOrder);
+router.post('/user/recharge/verify', verifyUserWalletRecharge);
+router.post('/user/withdraw', requestUserWithdrawal);
 
 // Seller endpoints
 router.get('/seller/me', authorize('seller'), getSellerWallet);
@@ -36,5 +49,8 @@ router.post('/admin/delivery/cod-deposit', authorize('admin'), depositCodLiabili
 router.post('/admin/delivery/cod-reject', authorize('admin'), rejectDeliverySettlement);
 router.get('/admin/analytics', authorize('admin'), getAdminFinancialAnalytics);
 router.get('/admin/earnings-breakdown', authorize('admin'), getAdminEarningsBreakdown);
+router.get('/admin/user-withdrawals', authorize('admin'), getAdminUserWithdrawals);
+router.post('/admin/user-withdrawals/:id/approve', authorize('admin'), approveUserWithdrawal);
+router.post('/admin/user-withdrawals/:id/reject', authorize('admin'), rejectUserWithdrawal);
 
 module.exports = router;

@@ -937,12 +937,40 @@ const ReturnOrders = ({ mode = 'requests' }) => {
       {viewReturn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-100 font-sans">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Return Request Details ({getCustomerSegment(viewReturn)})</h3>
-                <p className="text-xs text-slate-500">
-                  Order #{String(viewReturn.order?._id || viewReturn.order || '').slice(-8).toUpperCase() || 'N/A'} • Status: {viewReturn.status}
-                </p>
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    Return Request Details ({getCustomerSegment(viewReturn)})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {viewReturn.returnNumber || `RET-${String(viewReturn._id).slice(-4).toUpperCase()}`} •{' '}
+                    {viewReturn.order?.orderNumber ||
+                      (() => {
+                        const raw = viewReturn.order?._id
+                          ? String(viewReturn.order._id)
+                          : String(viewReturn.order || '');
+                        return raw ? `#${raw.slice(-8).toUpperCase()}` : 'N/A';
+                      })()}
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border shrink-0 ${
+                    viewReturn.status === 'Approved'
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : viewReturn.status === 'Under Inspection'
+                      ? 'bg-amber-100 text-amber-800 border-amber-200'
+                      : viewReturn.status === 'Rejected'
+                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                      : viewReturn.status === 'Completed'
+                      ? 'bg-teal-100 text-teal-800 border-teal-200'
+                      : viewReturn.status === 'Received'
+                      ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                      : 'bg-yellow-100 text-yellow-800 border-yellow-200'
+                  }`}
+                >
+                  {viewReturn.status}
+                </span>
               </div>
               <button
                 type="button"
@@ -954,15 +982,16 @@ const ReturnOrders = ({ mode = 'requests' }) => {
             </div>
 
             <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1 text-sm">
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <div className="flex items-center gap-4 p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80">
                 <img
                   src={viewReturn.product?.images?.[0] || 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200'}
                   alt={viewReturn.product?.name || 'Product'}
                   className="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
                 />
                 <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Product &amp; Order</p>
                   <p className="font-bold text-slate-900 truncate">{viewReturn.product?.name || 'Product'}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Refund: <span className="font-bold text-slate-800">₹{(viewReturn.refundAmount || 0).toLocaleString('en-IN')}</span>
                     {' • '}Return Charge: <span className="font-bold text-slate-800">{(viewReturn.returnDeliveryCharge || 0) > 0 ? `₹${viewReturn.returnDeliveryCharge}` : 'Free'}</span>
                   </p>
@@ -985,6 +1014,14 @@ const ReturnOrders = ({ mode = 'requests' }) => {
                   <p className="text-xs text-slate-700"><span className="font-bold">Refund Status:</span> {viewReturn.refundStatus || 'Pending'}</p>
                   <p className="text-xs text-slate-700"><span className="font-bold">Delivery Status:</span> {viewReturn.deliveryStatus || 'None'}</p>
                   <p className="text-xs text-slate-700"><span className="font-bold">Inspection:</span> {viewReturn.inspection?.status || 'None'}</p>
+                  <p className="text-xs text-slate-700"><span className="font-bold">Inspection Person:</span> {viewReturn.inspection?.assignedTo || 'Not Assigned'}</p>
+                  {(viewReturn.inspection?.mode || viewReturn.inspection?.scheduledDate) && (
+                    <p className="text-xs text-slate-700">
+                      <span className="font-bold">Schedule:</span> {viewReturn.inspection?.mode || 'Inspection'}
+                      {viewReturn.inspection?.scheduledDate ? ` • ${viewReturn.inspection.scheduledDate}` : ''}
+                      {viewReturn.inspection?.scheduledTime ? ` ${viewReturn.inspection.scheduledTime}` : ''}
+                    </p>
+                  )}
                 </div>
               </div>
 

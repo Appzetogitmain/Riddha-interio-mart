@@ -113,6 +113,13 @@ const returnSchema = new mongoose.Schema({
     images: { type: [String], default: [] },
     video: { type: String, default: null },
     assignedTo: { type: String, default: '' },
+    mode: {
+      type: String,
+      enum: ['Physical Inspection', 'Video Conferencing', ''],
+      default: ''
+    },
+    scheduledDate: { type: String, default: '' },
+    scheduledTime: { type: String, default: '' },
     condition: {
       type: String,
       enum: ['Good Condition', 'Damaged', 'Missing Parts', 'Not Working', ''],

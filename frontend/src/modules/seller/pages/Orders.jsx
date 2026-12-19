@@ -179,9 +179,19 @@ const Orders = ({ statusFilter = 'All', isDetailsHub = false }) => {
   };
 
   const filteredOrders = orders.filter((order) => {
-    const q = searchTerm.toLowerCase();
-    const matchesSearch = String(order._id || '').toLowerCase().includes(q) ||
-                         String(order.shippingAddress?.fullName || '').toLowerCase().includes(q);
+    const q = searchTerm.trim().toLowerCase();
+    const cleanQ = q.replace(/^#/, '');
+    const matchesSearch = !q ||
+                         String(order._id || '').toLowerCase().includes(cleanQ) ||
+                         String(order.orderNumber || '').toLowerCase().includes(cleanQ) ||
+                         String(order.shippingAddress?.fullName || '').toLowerCase().includes(q) ||
+                         String(order.shippingAddress?.name || '').toLowerCase().includes(q) ||
+                         String(order.shippingAddress?.phone || '').toLowerCase().includes(q) ||
+                         String(order.user?.fullName || '').toLowerCase().includes(q) ||
+                         String(order.user?.name || '').toLowerCase().includes(q) ||
+                         (Array.isArray(order.orderItems) && order.orderItems.some((item) =>
+                           String(item?.name || '').toLowerCase().includes(q)
+                         ));
     const matchesTab = activeTab === 'All' || order.status === activeTab;
     if (!matchesOrderFilters(order, filters)) return false;
     
@@ -276,7 +286,7 @@ const Orders = ({ statusFilter = 'All', isDetailsHub = false }) => {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-seller-primary transition-colors" size={14} />
             <input
               type="text"
-              placeholder="Search by ID or Name..."
+              placeholder="Search by Order ID, Customer or Product Name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:border-seller-primary/30 focus:ring-4 focus:ring-seller-primary/5 transition-all text-[11px] font-bold"

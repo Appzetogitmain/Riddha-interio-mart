@@ -19,12 +19,15 @@ import {
   Check,
   Download,
   ShoppingBag,
-  TrendingUp
+  TrendingUp,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import api from '../../../shared/utils/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
+import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 
 const StockManagement = ({ alertsOnly = false }) => {
   const navigate = useNavigate();
@@ -56,6 +59,23 @@ const StockManagement = ({ alertsOnly = false }) => {
     setSearchTerm(target.sku || target.name || '');
     setStockEdit({ id: target._id, value: String(target.countInStock ?? '') });
   }, [targetProductId, products]);
+
+  const handleDeleteProduct = async (productId) => {
+    const ok = await showConfirmModal('Are you sure you want to delete this product?', {
+      title: 'Delete Product',
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await api.delete(`/products/${productId}`);
+      setProducts((prev) => prev.filter((p) => (p._id || p.id) !== productId));
+      toast.success('Product deleted successfully!');
+    } catch (err) {
+      console.error('Delete failed:', err);
+      toast.error(err.response?.data?.message || 'Failed to delete product.');
+    }
+  };
 
   const handleStockUpdate = async (productId) => {
     const qty = Number(stockEdit.value);
@@ -556,12 +576,31 @@ const StockManagement = ({ alertsOnly = false }) => {
                               </button>
                             </div>
                           ) : (
-                            <button
-                              onClick={() => setStockEdit({ id: product._id, value: String(product.countInStock) })}
-                              className="inline-flex items-center gap-1.5 ml-auto px-3.5 py-2 bg-teal-50 text-[#189D91] border border-teal-100 rounded-xl hover:bg-[#189D91] hover:text-white transition-all text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                            >
-                              <Plus size={14} className="shrink-0" /> Update Stock
-                            </button>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setStockEdit({ id: product._id, value: String(product.countInStock) })}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-teal-50 text-[#189D91] border border-teal-100 rounded-xl hover:bg-[#189D91] hover:text-white transition-all text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                <Plus size={14} className="shrink-0" /> Update Stock
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/seller/edit-product/${product._id || product.id}`)}
+                                title="Edit Product"
+                                className="p-2 bg-slate-50 text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-800 hover:text-white hover:border-slate-800 transition-all shrink-0 cursor-pointer"
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProduct(product._id || product.id)}
+                                title="Delete Product"
+                                className="p-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all shrink-0 cursor-pointer"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>

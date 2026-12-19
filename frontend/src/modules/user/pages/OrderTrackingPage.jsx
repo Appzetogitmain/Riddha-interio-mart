@@ -705,6 +705,18 @@ const OrderTrackingPage = () => {
                           <div>
                             <span className="text-slate-400 block">Inspection</span>
                             <span className="font-semibold text-slate-800">{ret.inspection?.status || 'None'}</span>
+                            {ret.inspection?.assignedTo && (
+                              <span className="block text-[10px] text-slate-600 mt-0.5">
+                                Inspector: <span className="font-semibold">{ret.inspection.assignedTo}</span>
+                              </span>
+                            )}
+                            {(ret.inspection?.mode || ret.inspection?.scheduledDate) && (
+                              <span className="block text-[10px] text-teal-700 font-medium mt-0.5">
+                                {ret.inspection?.mode || 'Inspection'}
+                                {ret.inspection?.scheduledDate ? ` • ${ret.inspection.scheduledDate}` : ''}
+                                {ret.inspection?.scheduledTime ? ` ${ret.inspection.scheduledTime}` : ''}
+                              </span>
+                            )}
                           </div>
                           <div>
                             <span className="text-slate-400 block">Refund</span>

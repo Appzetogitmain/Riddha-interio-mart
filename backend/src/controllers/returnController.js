@@ -86,6 +86,58 @@ exports.requestReturn = async (req, res, next) => {
     await order.save();
 
     try {
+      const socketSvc = require('../socket');
+      const retLabel = returnReq.returnNumber || `RET-${String(returnReq._id).slice(-4).toUpperCase()}`;
+      const insp = returnReq.inspection || {};
+      const hasScheduleUpdate =
+        inspectionMode !== undefined || inspectionDate !== undefined || inspectionTime !== undefined;
+      const statusChanged = status && status !== previousStatus;
+
+      if (statusChanged || hasScheduleUpdate) {
+        let userMsg = `Your return request ${retLabel} status is now ${returnReq.status}.`;
+        if (returnReq.status === 'Under Inspection' && (insp.mode || insp.scheduledDate)) {
+          const modeTxt = insp.mode ? `${insp.mode} ` : '';
+          const dateTxt = insp.scheduledDate ? ` on ${insp.scheduledDate}` : '';
+          const timeTxt = insp.scheduledTime ? ` at ${insp.scheduledTime}` : '';
+          const personTxt = insp.assignedTo ? ` (Inspector: ${insp.assignedTo})` : '';
+          userMsg = `${modeTxt}inspection for return ${retLabel} is scheduled${dateTxt}${timeTxt}${personTxt}.`;
+        }
+        socketSvc.notifyUserOrderStatus(returnReq.user, {
+          orderId: String(returnReq.order),
+          returnId: String(returnReq._id),
+          returnStatus: returnReq.status,
+          inspectionMode: insp.mode || '',
+          inspectionDate: insp.scheduledDate || '',
+          inspectionTime: insp.scheduledTime || '',
+          message: userMsg,
+        });
+      }
+
+      if (req.user.role === 'seller' && (returnReq.status === 'Under Inspection' || hasScheduleUpdate)) {
+        const modeTxt = insp.mode || 'Inspection';
+        const dateTxt = insp.scheduledDate ? ` on ${insp.scheduledDate}` : '';
+        const timeTxt = insp.scheduledTime ? ` at ${insp.scheduledTime}` : '';
+        const personTxt = insp.assignedTo ? ` • Inspector: ${insp.assignedTo}` : '';
+        socketSvc.notifyAdminRequest({
+          kind: 'return',
+          title: 'Return Inspection Updated',
+          message: `Seller scheduled ${modeTxt} for ${retLabel}${dateTxt}${timeTxt}${personTxt}.`,
+          actionUrl: '/admin/returns/inspection',
+          metadata: {
+            returnId: String(returnReq._id),
+            orderId: String(returnReq.order),
+            inspectionMode: insp.mode || '',
+            inspectionDate: insp.scheduledDate || '',
+            inspectionTime: insp.scheduledTime || '',
+            assignedTo: insp.assignedTo || '',
+          },
+        });
+      }
+    } catch (notifyErr) {
+      console.error('Failed to send return status/inspection notification:', notifyErr.message);
+    }
+
+    try {
       const cacheService = require('../services/cacheService');
       cacheService.del('analytics:admin:dashboard');
     } catch (_) {}
@@ -127,8 +179,9 @@ exports.requestReturn = async (req, res, next) => {
 exports.getMyReturns = async (req, res, next) => {
   try {
     const populateOptions = [
-      { path: 'product', select: 'name images' },
-      { path: 'order', select: 'totalPrice createdAt' }
+      { path: 'product', select: 'name images sku price' },
+      { path: 'replacement.product', select: 'name images sku price' },
+      { path: 'order', select: 'totalPrice createdAt orderNumber' }
     ];
     
     const result = await paginate(Return, { user: req.user.id }, req, populateOptions);
@@ -230,6 +283,9 @@ exports.updateReturnStatus = async (req, res, next) => {
       assignedTo,
       condition,
       decision,
+      inspectionMode,
+      inspectionDate,
+      inspectionTime,
     } = req.body;
     
     const returnReq = await Return.findById(req.params.id);
@@ -301,6 +357,9 @@ exports.updateReturnStatus = async (req, res, next) => {
           images: inspectionImages || existingInsp.images || [],
           video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
           assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+          mode: inspectionMode !== undefined ? inspectionMode : (existingInsp.mode || ''),
+          scheduledDate: inspectionDate !== undefined ? inspectionDate : (existingInsp.scheduledDate || ''),
+          scheduledTime: inspectionTime !== undefined ? inspectionTime : (existingInsp.scheduledTime || ''),
           condition: condition !== undefined ? condition : (existingInsp.condition || ''),
           decision: decision !== undefined ? decision : (existingInsp.decision || 'Refund'),
           completedAt: new Date()
@@ -332,6 +391,9 @@ exports.updateReturnStatus = async (req, res, next) => {
         images: inspectionImages !== undefined ? inspectionImages : (existingInsp.images || []),
         video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
         assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+        mode: inspectionMode !== undefined ? inspectionMode : (existingInsp.mode || ''),
+        scheduledDate: inspectionDate !== undefined ? inspectionDate : (existingInsp.scheduledDate || ''),
+        scheduledTime: inspectionTime !== undefined ? inspectionTime : (existingInsp.scheduledTime || ''),
         condition: condition !== undefined ? condition : (existingInsp.condition || ''),
         decision: decision !== undefined ? decision : (existingInsp.decision || ''),
         sentAt: existingInsp.sentAt || new Date()
@@ -353,6 +415,9 @@ exports.updateReturnStatus = async (req, res, next) => {
           images: inspectionImages || dropoffProofImages || existingInsp.images || [],
           video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
           assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+          mode: inspectionMode !== undefined ? inspectionMode : (existingInsp.mode || ''),
+          scheduledDate: inspectionDate !== undefined ? inspectionDate : (existingInsp.scheduledDate || ''),
+          scheduledTime: inspectionTime !== undefined ? inspectionTime : (existingInsp.scheduledTime || ''),
           condition: condition !== undefined ? condition : (existingInsp.condition || ''),
           decision: decision !== undefined ? decision : (existingInsp.decision || 'Refund'),
           completedAt: new Date()
@@ -381,6 +446,9 @@ exports.updateReturnStatus = async (req, res, next) => {
         images: inspectionImages || dropoffProofImages || existingInsp.images || [],
         video: inspectionVideo !== undefined ? inspectionVideo : (existingInsp.video || null),
         assignedTo: assignedTo !== undefined ? assignedTo : (existingInsp.assignedTo || ''),
+        mode: inspectionMode !== undefined ? inspectionMode : (existingInsp.mode || ''),
+        scheduledDate: inspectionDate !== undefined ? inspectionDate : (existingInsp.scheduledDate || ''),
+        scheduledTime: inspectionTime !== undefined ? inspectionTime : (existingInsp.scheduledTime || ''),
         condition: condition !== undefined ? condition : (existingInsp.condition || ''),
         decision: decision !== undefined ? decision : 'Reject',
         completedAt: new Date()
@@ -511,6 +579,58 @@ exports.updateReturnStatus = async (req, res, next) => {
       } catch (emailErr) {
         console.error('Failed to queue refund email:', emailErr.message);
       }
+    }
+
+    try {
+      const socketSvc = require('../socket');
+      const retLabel = returnReq.returnNumber || `RET-${String(returnReq._id).slice(-4).toUpperCase()}`;
+      const insp = returnReq.inspection || {};
+      const hasScheduleUpdate =
+        inspectionMode !== undefined || inspectionDate !== undefined || inspectionTime !== undefined;
+      const statusChanged = status && status !== previousStatus;
+
+      if (statusChanged || hasScheduleUpdate) {
+        let userMsg = `Your return request ${retLabel} status is now ${returnReq.status}.`;
+        if (returnReq.status === 'Under Inspection' && (insp.mode || insp.scheduledDate)) {
+          const modeTxt = insp.mode ? `${insp.mode} ` : '';
+          const dateTxt = insp.scheduledDate ? ` on ${insp.scheduledDate}` : '';
+          const timeTxt = insp.scheduledTime ? ` at ${insp.scheduledTime}` : '';
+          const personTxt = insp.assignedTo ? ` (Inspector: ${insp.assignedTo})` : '';
+          userMsg = `${modeTxt}inspection for return ${retLabel} is scheduled${dateTxt}${timeTxt}${personTxt}.`;
+        }
+        socketSvc.notifyUserOrderStatus(returnReq.user, {
+          orderId: String(returnReq.order),
+          returnId: String(returnReq._id),
+          returnStatus: returnReq.status,
+          inspectionMode: insp.mode || '',
+          inspectionDate: insp.scheduledDate || '',
+          inspectionTime: insp.scheduledTime || '',
+          message: userMsg,
+        });
+      }
+
+      if (req.user.role === 'seller' && (returnReq.status === 'Under Inspection' || hasScheduleUpdate)) {
+        const modeTxt = insp.mode || 'Inspection';
+        const dateTxt = insp.scheduledDate ? ` on ${insp.scheduledDate}` : '';
+        const timeTxt = insp.scheduledTime ? ` at ${insp.scheduledTime}` : '';
+        const personTxt = insp.assignedTo ? ` • Inspector: ${insp.assignedTo}` : '';
+        socketSvc.notifyAdminRequest({
+          kind: 'return',
+          title: 'Return Inspection Updated',
+          message: `Seller scheduled ${modeTxt} for ${retLabel}${dateTxt}${timeTxt}${personTxt}.`,
+          actionUrl: '/admin/returns/inspection',
+          metadata: {
+            returnId: String(returnReq._id),
+            orderId: String(returnReq.order),
+            inspectionMode: insp.mode || '',
+            inspectionDate: insp.scheduledDate || '',
+            inspectionTime: insp.scheduledTime || '',
+            assignedTo: insp.assignedTo || '',
+          },
+        });
+      }
+    } catch (notifyErr) {
+      console.error('Failed to send return status/inspection notification:', notifyErr.message);
     }
 
     try {

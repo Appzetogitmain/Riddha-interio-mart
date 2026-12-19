@@ -39,7 +39,7 @@ const getReturnDisplayId = (ret) =>
 const getOrderDisplayId = (ret) => {
   if (ret?.order?.orderNumber) return ret.order.orderNumber;
   const raw = ret?.order?._id ? String(ret.order._id) : String(ret?.order || '');
-  return raw ? `ORD-${raw.slice(-5).toUpperCase()}` : 'N/A';
+  return raw ? `#${raw.slice(-8).toUpperCase()}` : 'N/A';
 };
 
 const getProductCondition = (ret) => {
@@ -132,6 +132,9 @@ const InspectionView = ({
   const [activeInspection, setActiveInspection] = useState(null);
   const [readOnlyReport, setReadOnlyReport] = useState(false);
   const [assignedTo, setAssignedTo] = useState('');
+  const [inspectionMode, setInspectionMode] = useState('Physical Inspection');
+  const [inspectionDate, setInspectionDate] = useState('');
+  const [inspectionTime, setInspectionTime] = useState('');
   const [condition, setCondition] = useState('Good Condition');
   const [decision, setDecision] = useState('Refund');
   const [notes, setNotes] = useState('');
@@ -260,9 +263,16 @@ const InspectionView = ({
     setActiveInspection(ret);
     setReadOnlyReport(isReport);
     setAssignedTo(ret.inspection?.assignedTo || '');
+    setInspectionMode(ret.inspection?.mode || 'Physical Inspection');
+    setInspectionDate(ret.inspection?.scheduledDate || '');
+    setInspectionTime(ret.inspection?.scheduledTime || '');
     setCondition(getProductCondition(ret));
     setDecision(ret.inspection?.decision || 'Refund');
-    setNotes(ret.inspection?.notes || '');
+    const rawNotes = ret.inspection?.notes || '';
+    const isAutoNote =
+      rawNotes === 'Sent to inspection team for review' ||
+      rawNotes === 'New inspection case created';
+    setNotes(!isReport && isAutoNote ? '' : rawNotes);
     setImages(ret.inspection?.images || ret.dropoffProofImages || []);
     setVideoUrl(ret.inspection?.video || null);
   };
@@ -309,6 +319,9 @@ const InspectionView = ({
     await onUpdateStatus(activeInspection._id, 'Under Inspection', {
       inspectionStatus: nextInspectionStatus,
       assignedTo: assignedTo.trim(),
+      inspectionMode,
+      inspectionDate,
+      inspectionTime,
       condition,
       decision,
       comment: notes.trim(),
@@ -329,6 +342,9 @@ const InspectionView = ({
       await onUpdateStatus(activeInspection._id, 'Rejected', {
         inspectionResult: 'Failed',
         assignedTo: assignedTo.trim(),
+        inspectionMode,
+        inspectionDate,
+        inspectionTime,
         condition,
         decision: 'Reject',
         comment: notes.trim() || 'Rejected after team inspection',
@@ -344,6 +360,9 @@ const InspectionView = ({
       await onUpdateStatus(activeInspection._id, 'Completed', {
         inspectionResult: 'Passed',
         assignedTo: assignedTo.trim(),
+        inspectionMode,
+        inspectionDate,
+        inspectionTime,
         condition,
         decision,
         comment: notes.trim() || `Inspection completed (${decision})`,
@@ -355,6 +374,9 @@ const InspectionView = ({
       await onUpdateStatus(activeInspection._id, 'Approved', {
         inspectionResult: 'Passed',
         assignedTo: assignedTo.trim(),
+        inspectionMode,
+        inspectionDate,
+        inspectionTime,
         condition,
         decision,
         comment: notes.trim() || `Approved after team inspection (${decision})`,
@@ -374,7 +396,6 @@ const InspectionView = ({
     await onUpdateStatus(newReturnId, 'Under Inspection', {
       inspectionStatus: 'Pending',
       assignedTo: newInspector.trim(),
-      comment: 'New inspection case created',
     });
     setShowNewModal(false);
     setNewReturnId('');
@@ -854,6 +875,13 @@ const InspectionView = ({
                             <FiUser size={12} className="text-slate-400" />
                             {ret.inspection?.assignedTo || 'Unassigned'}
                           </span>
+                          {(ret.inspection?.mode || ret.inspection?.scheduledDate) && (
+                            <p className="text-[10px] text-slate-500 mt-0.5">
+                              {ret.inspection?.mode || 'Inspection'}
+                              {ret.inspection?.scheduledDate ? ` • ${ret.inspection.scheduledDate}` : ''}
+                              {ret.inspection?.scheduledTime ? ` ${ret.inspection.scheduledTime}` : ''}
+                            </p>
+                          )}
                         </td>
 
                         <td className="px-4 py-3.5">{renderConditionPill(cond)}</td>
@@ -1114,6 +1142,50 @@ const InspectionView = ({
                     <option value="Replacement">Approve / Replacement</option>
                     <option value="Reject">Reject Return</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Inspection Mode + Date + Time */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Inspection Mode
+                  </label>
+                  <select
+                    disabled={readOnlyReport}
+                    value={inspectionMode}
+                    onChange={(e) => setInspectionMode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 outline-none focus:border-rose-400 disabled:opacity-70"
+                  >
+                    <option value="Physical Inspection">Physical Inspection</option>
+                    <option value="Video Conferencing">Video Conferencing</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Inspection Date
+                  </label>
+                  <input
+                    type="date"
+                    disabled={readOnlyReport}
+                    value={inspectionDate}
+                    onChange={(e) => setInspectionDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 outline-none focus:bg-white focus:border-rose-400 disabled:opacity-70"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Inspection Time
+                  </label>
+                  <input
+                    type="time"
+                    disabled={readOnlyReport}
+                    value={inspectionTime}
+                    onChange={(e) => setInspectionTime(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 outline-none focus:bg-white focus:border-rose-400 disabled:opacity-70"
+                  />
                 </div>
               </div>
 

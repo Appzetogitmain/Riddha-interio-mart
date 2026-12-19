@@ -27,6 +27,12 @@ const STATUS_TABS = [
   { key: 'rejected', label: 'Rejected' },
 ];
 
+const formatDeliveryLocation = (loc) => {
+  if (!loc) return '';
+  if (typeof loc === 'string') return loc;
+  return [loc.address, loc.city, loc.state, loc.pincode].filter(Boolean).join(', ');
+};
+
 const QuotationRequestsPage = () => {
   const [rfqs, setRfqs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -170,7 +176,7 @@ const QuotationRequestsPage = () => {
         (r.rfqNumber || '').toLowerCase().includes(q) ||
         (r.projectName || '').toLowerCase().includes(q) ||
         customerName.includes(q) ||
-        (r.deliveryLocation || '').toLowerCase().includes(q)
+        formatDeliveryLocation(r.deliveryLocation).toLowerCase().includes(q)
       );
     });
   }, [rfqs, statusFilter, searchTerm]);
@@ -269,7 +275,7 @@ const QuotationRequestsPage = () => {
                       </td>
                       <td className="px-5 py-4">
                         <p className="font-semibold text-slate-800">{r.projectName || 'General Requirement'}</p>
-                        <p className="text-[11px] text-slate-400">{r.deliveryLocation || '—'}</p>
+                        <p className="text-[11px] text-slate-400">{formatDeliveryLocation(r.deliveryLocation) || '—'}</p>
                       </td>
                       <td className="px-5 py-4 text-center font-bold text-slate-700">
                         {(r.lineItems || []).length}
@@ -340,7 +346,7 @@ const QuotationRequestsPage = () => {
                     <FiMapPin className="text-[#189D91] mt-0.5 shrink-0" />
                     <div>
                       <p className="text-[10px] font-bold uppercase text-slate-400">Delivery Location</p>
-                      <p className="font-semibold text-slate-800">{selectedRfq.deliveryLocation || '—'}</p>
+                      <p className="font-semibold text-slate-800">{formatDeliveryLocation(selectedRfq.deliveryLocation) || '—'}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">

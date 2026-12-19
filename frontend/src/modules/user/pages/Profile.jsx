@@ -5,7 +5,7 @@ import {
   FiChevronRight, FiGift, FiCopy, FiCheck, FiHeart,
   FiShield, FiPhone, FiFileText, FiAlertCircle, FiCompass, FiTruck, FiZap, FiCheckCircle, FiClock,
   FiCreditCard, FiExternalLink, FiBriefcase, FiLayers, FiDollarSign, FiEdit3, FiPlusCircle,
-  FiActivity, FiArrowUpRight, FiTool, FiCheckSquare, FiInfo, FiShoppingBag, FiArrowDownLeft, FiRefreshCw, FiShare2
+  FiActivity, FiArrowUpRight, FiTool, FiCheckSquare, FiInfo, FiShoppingBag, FiArrowDownLeft, FiRefreshCw, FiShare2, FiRotateCcw
 } from 'react-icons/fi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
@@ -22,6 +22,8 @@ import SubscriptionModal from '../components/SubscriptionModal';
 import B2CSubscriptionModal from '../components/B2CSubscriptionModal';
 import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
 import ProfileDetailsCard from '../components/ProfileDetailsCard';
+import ProfileReturnsSection from '../components/ProfileReturnsSection';
+import UserWalletSection from '../components/UserWalletSection';
 import ProductImage from '../../../shared/components/ProductImage';
 import api from '../../../shared/utils/api';
 import {
@@ -377,7 +379,17 @@ const Profile = () => {
   const [isB2CModalOpen, setIsB2CModalOpen] = useState(false);
   const [walletBalance, setWalletBalance] = useState(null);
   const [walletTransactions, setWalletTransactions] = useState([]);
+  const [walletWithdrawals, setWalletWithdrawals] = useState([]);
   const [walletLoading, setWalletLoading] = useState(false);
+
+  const handleWalletUpdate = (walletData) => {
+    if (!walletData) return;
+    setWalletBalance(walletData.balance ?? 0);
+    setWalletTransactions(walletData.transactions || []);
+    if (Array.isArray(walletData.withdrawals)) {
+      setWalletWithdrawals(walletData.withdrawals);
+    }
+  };
   
   // Active Sidebar Tab
   const [activeTab, setActiveTabState] = useState(() => searchParams.get('tab') || 'overview');
@@ -408,6 +420,8 @@ const Profile = () => {
   const [savingBusiness, setSavingBusiness] = useState(false);
   const [recentOrders, setRecentOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [myReturns, setMyReturns] = useState([]);
+  const [returnsLoading, setReturnsLoading] = useState(false);
   const [featureVisibility, setFeatureVisibility] = useState(DEFAULT_FEATURE_VISIBILITY);
 
   useEffect(() => {
@@ -422,14 +436,16 @@ const Profile = () => {
 
   useEffect(() => {
     setWalletLoading(true);
-    api.get('/referrals/wallet')
+    api.get('/wallets/user/me')
       .then(({ data }) => {
         setWalletBalance(data?.data?.balance ?? 0);
         setWalletTransactions(data?.data?.transactions || []);
+        setWalletWithdrawals(data?.data?.withdrawals || []);
       })
       .catch(() => {
         setWalletBalance(0);
         setWalletTransactions([]);
+        setWalletWithdrawals([]);
       })
       .finally(() => setWalletLoading(false));
   }, []);
@@ -445,6 +461,16 @@ const Profile = () => {
         })
         .catch((err) => console.error('Failed to load recent orders for profile:', err))
         .finally(() => setOrdersLoading(false));
+
+      setReturnsLoading(true);
+      api.get('/returns/my-returns?limit=50')
+        .then(({ data }) => {
+          if (data?.success) {
+            setMyReturns(data.data || []);
+          }
+        })
+        .catch((err) => console.error('Failed to load returns for profile:', err))
+        .finally(() => setReturnsLoading(false));
     }
   }, [user]);
 
@@ -658,6 +684,7 @@ const Profile = () => {
         groupTitle: 'PROCUREMENT & ORDERS',
         items: [
           { id: 'orders',     label: 'My Orders', icon: FiPackage, badge: recentOrders?.length ? `${recentOrders.length}` : null },
+          { id: 'returns',    label: 'Returns', icon: FiRotateCcw, badge: myReturns?.length ? `${myReturns.length}` : null },
           { id: 'wishlist',   label: 'Wishlist', icon: FiHeart, badge: null },
           { id: 'addresses',  label: 'Addresses', icon: FiMapPin, badge: addresses?.length ? `${addresses.length}` : null },
           { id: 'rfq',        label: 'Bulk RFQ & Custom Quotes', icon: FiFileText, badge: 'B2B' },
@@ -1891,36 +1918,14 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-gray-100 pb-4">
-                        <div>
-                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                            <FiCreditCard className="text-[#189D91]" /> Enterprise Wallet & Credits
-                          </h3>
-                          <p className="text-xs text-gray-500 font-medium">
-                            Store refunds, bulk credits, and referral bonuses to apply on procurement checkouts.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="bg-gradient-to-br from-teal-900 via-[#0d4f48] to-[#189D91] rounded-2xl p-6 text-white shadow-lg space-y-4">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-black text-teal-200 uppercase tracking-widest">Available Balance</p>
-                          <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold">100% USABLE AT CHECKOUT</span>
-                        </div>
-                        <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                          {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
-                        </h2>
-                        <p className="text-xs text-teal-100/90 leading-relaxed max-w-md">
-                          Wallet balance can be applied towards any material purchase, order adjustments, and subscription renewals.
-                        </p>
-                      </div>
-
-                      <WalletTransactionsLedger 
-                        transactions={walletTransactions} 
-                        loading={walletLoading} 
-                      />
-                    </div>
+                    <UserWalletSection
+                      balance={walletBalance}
+                      transactions={walletTransactions}
+                      withdrawals={walletWithdrawals}
+                      loading={walletLoading}
+                      user={user}
+                      onWalletUpdate={handleWalletUpdate}
+                    />
                   </motion.div>
                 )}
 
@@ -1983,8 +1988,26 @@ const Profile = () => {
                   </motion.div>
                 )}
 
+                {/* TAB: RETURNS & REFUNDS */}
+                {activeTab === 'returns' && (
+                  <motion.div
+                    key="returns"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-6"
+                  >
+                    <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
+                  </motion.div>
+                )}
+
                 {/* TAB 9: SAVED MATERIALS & WISHLIST */}
-                {activeTab === 'wishlist' && (
+                {activeTab === 'returns' && (
+              <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
+            )}
+
+            {activeTab === 'wishlist' && (
                   <motion.div
                     key="wishlist"
                     initial={{ opacity: 0, y: 8 }}
@@ -2137,6 +2160,7 @@ const Profile = () => {
         groupTitle: 'SHOPPING & ORDERS',
         items: [
           { id: 'orders',     label: 'My Orders',              icon: FiPackage, badge: null },
+          { id: 'returns',    label: 'Returns',                icon: FiRotateCcw, badge: myReturns?.length ? `${myReturns.length}` : null },
           { id: 'wishlist',   label: 'My Wishlist',            icon: FiHeart,   badge: null },
           { id: 'addresses',  label: 'My Addresses',           icon: FiMapPin,  badge: addresses?.length ? `${addresses.length}` : null },
         ]
@@ -2673,8 +2697,24 @@ const Profile = () => {
                   </motion.div>
                 )}
 
+                {/* ── TAB: RETURNS ── */}
+                {activeTab === 'returns' && (
+                  <motion.div
+                    key="b2c-returns"
+                    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-6"
+                  >
+                    <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
+                  </motion.div>
+                )}
+
                 {/* ── TAB: WISHLIST ── */}
-                {activeTab === 'wishlist' && (
+                {activeTab === 'returns' && (
+              <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
+            )}
+
+            {activeTab === 'wishlist' && (
                   <motion.div
                     key="b2c-wishlist"
                     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
@@ -2743,24 +2783,14 @@ const Profile = () => {
                     transition={{ duration: 0.18 }}
                     className="space-y-6"
                   >
-                    <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-sm space-y-6">
-                      <div className="border-b border-gray-100 pb-4">
-                        <h3 className="text-lg font-black text-slate-900 flex items-center gap-2"><FiCreditCard className="text-[#189D91]" /> Riddha Wallet</h3>
-                        <p className="text-xs text-gray-500 font-medium">Use your wallet balance at checkout on any order.</p>
-                      </div>
-                      <div className="bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-6 text-white shadow-lg space-y-3">
-                        <p className="text-xs font-black text-white/80 uppercase tracking-widest">Available Balance</p>
-                        <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                          {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
-                        </h2>
-                        <p className="text-xs text-white/80">Refunds and referral credits appear here. Usable on any checkout.</p>
-                      </div>
-
-                      <WalletTransactionsLedger 
-                        transactions={walletTransactions} 
-                        loading={walletLoading} 
-                      />
-                    </div>
+                    <UserWalletSection
+                      balance={walletBalance}
+                      transactions={walletTransactions}
+                      withdrawals={walletWithdrawals}
+                      loading={walletLoading}
+                      user={user}
+                      onWalletUpdate={handleWalletUpdate}
+                    />
                   </motion.div>
                 )}
 
@@ -2894,6 +2924,7 @@ const Profile = () => {
       groupTitle: 'SHOPPING & ORDERS',
       items: [
         { id: 'orders', label: 'Orders', icon: FiPackage, badge: recentOrders?.length ? `${recentOrders.length}` : null },
+        { id: 'returns', label: 'Returns', icon: FiRotateCcw, badge: myReturns?.length ? `${myReturns.length}` : null },
         { id: 'wishlist', label: 'Wishlist', icon: FiHeart },
         { id: 'addresses', label: 'Addresses', icon: FiMapPin, badge: addresses?.length ? `${addresses.length}` : null },
       ]
@@ -3228,21 +3259,92 @@ const Profile = () => {
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100">
-                    {recentOrders.map((ord) => (
-                      <Link key={ord._id} to={`/orders/${ord._id}`} className="py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50/60 px-2 rounded-xl transition-colors">
-                        <div>
-                          <p className="text-xs font-black text-slate-800">Order #{String(ord._id).slice(-8).toUpperCase()}</p>
-                          <p className="text-[11px] text-gray-400 mt-0.5">{new Date(ord.createdAt).toLocaleDateString('en-IN')}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs font-black text-slate-900">₹{(ord.totalPrice || 0).toLocaleString('en-IN')}</p>
-                          <p className="text-[10px] font-bold uppercase text-[#189D91]">{ord.status || 'Processing'}</p>
-                        </div>
-                      </Link>
-                    ))}
+                    {recentOrders.map((ord) => {
+                      const firstItem = ord.orderItems?.[0];
+                      const firstProductId = firstItem?.product?._id || firstItem?.product;
+                      const itemImage =
+                        firstItem?.image ||
+                        firstItem?.product?.images?.[0] ||
+                        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=120';
+                      const extraCount = (ord.orderItems?.length || 0) - 1;
+                      return (
+                        <Link
+                          key={ord._id}
+                          to={`/orders/${ord._id}`}
+                          className="py-3.5 flex items-center justify-between gap-4 hover:bg-gray-50/70 px-2.5 rounded-xl transition-colors"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <img
+                              src={itemImage}
+                              alt={firstItem?.name || 'Order Item'}
+                              onClick={(e) => {
+                                if (firstProductId) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  navigate(`/product/${firstProductId}`);
+                                }
+                              }}
+                              title="View product details"
+                              className="w-12 h-12 rounded-xl object-cover border border-gray-200 bg-gray-50 shrink-0 hover:border-[#189D91] transition-colors cursor-pointer"
+                            />
+                            <div className="min-w-0">
+                              <p
+                                onClick={(e) => {
+                                  if (firstProductId) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    navigate(`/product/${firstProductId}`);
+                                  }
+                                }}
+                                title="View product details"
+                                className="text-xs sm:text-sm font-extrabold text-slate-900 hover:text-[#189D91] hover:underline truncate w-fit cursor-pointer"
+                              >
+                                {firstItem?.name || 'Interior Order'}
+                                {extraCount > 0 && (
+                                  <span className="text-[11px] font-semibold text-gray-500 ml-1.5">
+                                    +{extraCount} more
+                                  </span>
+                                )}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-gray-500 mt-0.5">
+                                <span className="font-mono font-bold text-slate-600">
+                                  #{String(ord._id).slice(-8).toUpperCase()}
+                                </span>
+                                <span>&bull;</span>
+                                <span>
+                                  {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </span>
+                                {ord.paymentMethod && (
+                                  <>
+                                    <span>&bull;</span>
+                                    <span className="uppercase font-semibold">{ord.paymentMethod}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-xs sm:text-sm font-black text-slate-900">
+                              ₹{(ord.totalPrice || 0).toLocaleString('en-IN')}
+                            </p>
+                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-teal-50 text-[#189D91] border border-teal-100 text-[10px] font-bold uppercase">
+                              {ord.status || 'Processing'}
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
               </div>
+            )}
+
+            {activeTab === 'returns' && (
+              <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
             )}
 
             {activeTab === 'wishlist' && (
@@ -3301,22 +3403,14 @@ const Profile = () => {
             )}
 
             {activeTab === 'wallet' && (
-              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-5">
-                <div className="flex items-center justify-between gap-4 border-b border-gray-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-[#189D91]/10 flex items-center justify-center text-[#189D91]">
-                      <FiCreditCard size={22} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">Riddha Wallet Balance</p>
-                      <h3 className="text-2xl font-sans font-black text-slate-900">
-                        {walletBalance === null ? '...' : `₹${walletBalance.toLocaleString('en-IN')}`}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-                <WalletTransactionsLedger transactions={walletTransactions} loading={walletLoading} />
-              </div>
+              <UserWalletSection
+                balance={walletBalance}
+                transactions={walletTransactions}
+                withdrawals={walletWithdrawals}
+                loading={walletLoading}
+                user={user}
+                onWalletUpdate={handleWalletUpdate}
+              />
             )}
 
             {activeTab === 'referrals' && (

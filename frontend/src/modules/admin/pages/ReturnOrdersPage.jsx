@@ -374,11 +374,30 @@ const ReturnOrdersPage = ({ mode = 'requests' }) => {
             className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex justify-between items-center z-10">
-              <div>
-                <h2 className="text-xl font-black text-gray-900">Return Details</h2>
-                <p className="text-xs text-gray-500">
-                  {selectedReturn.returnNumber || `RET-${String(selectedReturn._id).slice(-4).toUpperCase()}`}
-                </p>
+              <div className="flex items-center gap-3">
+                <div>
+                  <h2 className="text-xl font-black text-gray-900">Return Details</h2>
+                  <p className="text-xs text-gray-500">
+                    {selectedReturn.returnNumber || `RET-${String(selectedReturn._id).slice(-4).toUpperCase()}`}
+                  </p>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${
+                    selectedReturn.status === 'Approved'
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : selectedReturn.status === 'Under Inspection'
+                      ? 'bg-amber-100 text-amber-800 border-amber-200'
+                      : selectedReturn.status === 'Rejected'
+                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                      : selectedReturn.status === 'Completed'
+                      ? 'bg-teal-100 text-teal-800 border-teal-200'
+                      : selectedReturn.status === 'Received'
+                      ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                      : 'bg-yellow-100 text-yellow-800 border-yellow-200'
+                  }`}
+                >
+                  {selectedReturn.status}
+                </span>
               </div>
               <button
                 onClick={() => setSelectedReturn(null)}
@@ -389,13 +408,63 @@ const ReturnOrdersPage = ({ mode = 'requests' }) => {
             </div>
 
             <div className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Product & Order at the top with highlighted status */}
+              <div className="bg-blue-50/70 p-4 rounded-xl border border-blue-200/80 flex items-start justify-between gap-4">
+                <div className="flex items-start gap-4 min-w-0">
+                  <img
+                    src={selectedReturn.product?.images?.[0]}
+                    alt=""
+                    className="w-16 h-16 rounded-lg object-cover bg-white shadow-sm shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-blue-500 uppercase tracking-wider mb-1">
+                      Product &amp; Order
+                    </h3>
+                    <p className="font-bold text-blue-950 text-base truncate">
+                      {selectedReturn.product?.name}
+                    </p>
+                    <p className="text-sm text-blue-800/80 mt-0.5 font-mono">
+                      Order ID:{' '}
+                      {selectedReturn.order?.orderNumber ||
+                        (() => {
+                          const raw = selectedReturn.order?._id
+                            ? String(selectedReturn.order._id)
+                            : String(selectedReturn.order || '');
+                          return raw ? `#${raw.slice(-8).toUpperCase()}` : 'N/A';
+                        })()}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-gray-600">Status:</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border ${
+                          selectedReturn.status === 'Approved'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : selectedReturn.status === 'Under Inspection'
+                            ? 'bg-amber-100 text-amber-800 border-amber-200'
+                            : selectedReturn.status === 'Rejected'
+                            ? 'bg-rose-100 text-rose-800 border-rose-200'
+                            : selectedReturn.status === 'Completed'
+                            ? 'bg-teal-100 text-teal-800 border-teal-200'
+                            : selectedReturn.status === 'Received'
+                            ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                            : 'bg-yellow-100 text-yellow-800 border-yellow-200'
+                        }`}
+                      >
+                        {selectedReturn.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer, Seller, Delivery Boy & Inspection Person after Product */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                   <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
                     Customer Info
                   </h3>
                   <p className="font-bold text-gray-900">{selectedReturn.user?.fullName || 'N/A'}</p>
-                  <p className="text-sm text-gray-500">{selectedReturn.user?.email || 'N/A'}</p>
+                  <p className="text-sm text-gray-500 break-all">{selectedReturn.user?.email || 'N/A'}</p>
                   <p className="text-sm text-gray-500">
                     {selectedReturn.user?.phone || selectedReturn.user?.mobileNumber || 'N/A'}
                   </p>
@@ -415,7 +484,7 @@ const ReturnOrdersPage = ({ mode = 'requests' }) => {
                       <p className="font-bold text-gray-900">
                         {selectedReturn.seller?.shopName || selectedReturn.seller?.fullName || 'In House'}
                       </p>
-                      <p className="text-sm text-gray-500">{selectedReturn.seller?.email || 'N/A'}</p>
+                      <p className="text-sm text-gray-500 break-all">{selectedReturn.seller?.email || 'N/A'}</p>
                       <p className="text-sm text-gray-500">{selectedReturn.seller?.phone || 'N/A'}</p>
                     </>
                   )}
@@ -431,36 +500,50 @@ const ReturnOrdersPage = ({ mode = 'requests' }) => {
                       <p className="text-sm text-gray-500">
                         {selectedReturn.deliveryBoy.phone || 'N/A'}
                       </p>
-                      <p className="text-sm text-gray-500 mt-1 capitalize text-blue-600 font-semibold">
+                      <p className="text-sm mt-1 capitalize text-blue-600 font-semibold">
                         {selectedReturn.deliveryStatus}
                       </p>
                     </>
                   ) : (
-                    <p className="font-bold text-gray-500 mt-4 text-center italic">Not Assigned</p>
+                    <p className="font-bold text-gray-500 italic">Not Assigned</p>
                   )}
                 </div>
-              </div>
 
-              <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex items-start gap-4">
-                <img
-                  src={selectedReturn.product?.images?.[0]}
-                  alt=""
-                  className="w-16 h-16 rounded-lg object-cover bg-white shadow-sm"
-                />
-                <div>
-                  <h3 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">
-                    Product &amp; Order
+                <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+                    Inspection Person
                   </h3>
-                  <p className="font-bold text-blue-900">{selectedReturn.product?.name}</p>
-                  <p className="text-sm text-blue-700/70 mt-0.5">
-                    Order ID:{' '}
-                    {selectedReturn.order?.orderNumber ||
-                      String(selectedReturn.order?._id || selectedReturn.order || '')}
-                  </p>
-                  <p className="text-sm font-bold text-blue-800 mt-1">
-                    Status:{' '}
-                    <span className="uppercase tracking-widest">{selectedReturn.status}</span>
-                  </p>
+                  {selectedReturn.inspection?.assignedTo ? (
+                    <>
+                      <p className="font-bold text-gray-900">{selectedReturn.inspection.assignedTo}</p>
+                      {selectedReturn.inspectionCaseNumber && (
+                        <p className="text-xs text-gray-500 font-mono mt-0.5">
+                          {selectedReturn.inspectionCaseNumber}
+                        </p>
+                      )}
+                      <p className="text-sm mt-1 text-amber-700 font-semibold">
+                        {selectedReturn.inspection?.status || 'Pending'}
+                      </p>
+                      {(selectedReturn.inspection?.mode || selectedReturn.inspection?.scheduledDate) && (
+                        <p className="text-xs text-gray-600 mt-1">
+                          {selectedReturn.inspection?.mode || 'Inspection'}
+                          {selectedReturn.inspection?.scheduledDate ? ` • ${selectedReturn.inspection.scheduledDate}` : ''}
+                          {selectedReturn.inspection?.scheduledTime ? ` ${selectedReturn.inspection.scheduledTime}` : ''}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-bold text-gray-500 italic">Not Assigned</p>
+                      {(selectedReturn.inspection?.mode || selectedReturn.inspection?.scheduledDate) && (
+                        <p className="text-xs text-gray-600 mt-1">
+                          {selectedReturn.inspection?.mode || 'Inspection'}
+                          {selectedReturn.inspection?.scheduledDate ? ` • ${selectedReturn.inspection.scheduledDate}` : ''}
+                          {selectedReturn.inspection?.scheduledTime ? ` ${selectedReturn.inspection.scheduledTime}` : ''}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 

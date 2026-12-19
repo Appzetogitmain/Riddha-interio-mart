@@ -605,7 +605,17 @@ const Orders = () => {
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                           {/* Product Info */}
                           <div className="flex items-start gap-4 min-w-0 flex-1 group">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border border-gray-100 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1">
+                            <div
+                              onClick={(e) => {
+                                const pid = item.product?._id || item.product;
+                                if (pid) {
+                                  e.stopPropagation();
+                                  navigate(`/product/${pid}`);
+                                }
+                              }}
+                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border border-gray-100 bg-white overflow-hidden shrink-0 flex items-center justify-center p-1 hover:border-[#189D91]/50 transition-colors cursor-pointer"
+                              title="View product details"
+                            >
                               <img
                                 src={item.image}
                                 alt={item.name}
@@ -613,7 +623,17 @@ const Orders = () => {
                               />
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
-                              <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#189D91] transition-colors line-clamp-1">
+                              <h3
+                                onClick={(e) => {
+                                  const pid = item.product?._id || item.product;
+                                  if (pid) {
+                                    e.stopPropagation();
+                                    navigate(`/product/${pid}`);
+                                  }
+                                }}
+                                className="text-sm font-bold text-slate-900 hover:text-[#189D91] hover:underline transition-colors line-clamp-1 w-fit cursor-pointer"
+                                title="View product details"
+                              >
                                 {item.name}
                               </h3>
                               <p className="text-xs text-gray-500">

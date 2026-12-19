@@ -38,7 +38,7 @@ const getReturnDisplayId = (ret) =>
 const getOrderCode = (ret) => {
   if (ret?.order?.orderNumber) return ret.order.orderNumber;
   const raw = ret?.order?._id ? String(ret.order._id) : String(ret?.order || '');
-  return raw ? `RIM-${raw.slice(-4).toUpperCase()}` : 'N/A';
+  return raw ? `#${raw.slice(-8).toUpperCase()}` : 'N/A';
 };
 
 const formatDateParts = (dateValue) => {
@@ -462,9 +462,7 @@ const ReturnRequestsView = ({
                                   type="button"
                                   disabled={isBusy || isUnderInspection}
                                   onClick={() =>
-                                    onUpdateStatus(ret._id, 'Under Inspection', {
-                                      comment: 'Sent to inspection team for review',
-                                    })
+                                    onUpdateStatus(ret._id, 'Under Inspection', {})
                                   }
                                   title={
                                     isUnderInspection

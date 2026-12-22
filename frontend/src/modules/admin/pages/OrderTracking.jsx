@@ -185,7 +185,7 @@ const OrderTracking = () => {
                         </div>
                         <div>
                           <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 leading-none">Order ID</p>
-                          <h3 className="text-xs font-bold text-slate-800 mt-1">#{order.orderId || order._id.slice(-8).toUpperCase()}</h3>
+                          <h3 className="text-xs font-bold text-slate-800 mt-1">#{order.orderNumber || order.orderId || order._id.slice(-8).toUpperCase()}</h3>
                         </div>
                       </div>
                       <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
@@ -281,7 +281,7 @@ const OrderTracking = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-800 leading-none">
-                      Tracking <span className="text-[var(--color-primary)]">#{selectedOrder.orderId || selectedOrder._id.slice(-8).toUpperCase()}</span>
+                      Tracking <span className="text-[var(--color-primary)]">#{selectedOrder.orderNumber || selectedOrder.orderId || selectedOrder._id.slice(-8).toUpperCase()}</span>
                     </h3>
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-1.5">
                       {mapConfig.isLive ? (

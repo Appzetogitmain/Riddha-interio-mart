@@ -70,10 +70,10 @@ const QuotationRequestsPage = () => {
 
   const fetchSellers = async () => {
     try {
-      const res = await api.get('/auth/admin/sellers', { params: { status: 'approved', limit: 200 } });
+      const res = await api.get('/admin/sellers', { params: { status: 'approved', limit: 200 } });
       setSellers(res.data?.data || []);
-    } catch {
-      /* non-fatal */
+    } catch (err) {
+      console.error('Failed to fetch approved sellers:', err);
     }
   };
 
@@ -415,7 +415,9 @@ const QuotationRequestsPage = () => {
                     Route to Verified Sellers
                   </h3>
                   <div className="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {sellers.map((s) => {
+                    {sellers.length === 0 ? (
+                      <p className="col-span-2 text-slate-400 italic py-2">No approved sellers available.</p>
+                    ) : sellers.map((s) => {
                       const sid = String(s._id);
                       const checked = selectedSellerIds.includes(sid);
                       return (

@@ -168,7 +168,7 @@ const AssignDeliveryPage = () => {
                        </div>
                        <div>
                           <div className="flex items-center gap-2 mb-1">
-                             <span className="text-[10px] font-black text-warm-sand uppercase tracking-tighter">Order #{order._id.slice(-8).toUpperCase()}</span>
+                             <span className="text-[10px] font-black text-warm-sand uppercase tracking-tighter">Order #{order.orderNumber || order._id.slice(-8).toUpperCase()}</span>
                              <span className={`px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest ${order.status === 'Processing' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
                                 {order.status}
                              </span>

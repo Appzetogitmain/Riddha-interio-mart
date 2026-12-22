@@ -21,6 +21,168 @@ import {
 import api from '../../../shared/utils/api';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
 
+const SellerGroupCard = ({
+  group,
+  adjustingId,
+  setAdjustingId,
+  adjustmentValue,
+  setAdjustmentValue,
+  handleAdjustStock,
+  submitting,
+  handleViewHistory,
+}) => {
+  const { pageItems: pagedItems, paginationProps: pagerItems } = usePagination(group.items, 10);
+
+  return (
+    <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-xs">
+      {/* Seller Header */}
+      <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#189D91] shrink-0">
+            <FiShoppingCart size={16} />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">{group.label}</h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              {group.sellerType} · {group.items.length} Products · {group.totalUnits.toLocaleString()} Units
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+            New Stock: {group.newStockCount}
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-[10px] font-black uppercase tracking-wider">
+            Low Stock: {group.lowStockCount}
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200/70 text-rose-700 text-[10px] font-black uppercase tracking-wider">
+            Out of Stock: {group.outOfStockCount}
+          </span>
+        </div>
+      </div>
+
+      {/* Seller Products Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-slate-50/40">
+              <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100">Product</th>
+              <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Status</th>
+              <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Reserves</th>
+              <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-right">In Stock</th>
+              <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {pagedItems.map((product) => {
+              const isLow = product.countInStock > 0 && product.countInStock <= 10;
+              const isOut = product.countInStock === 0;
+              const reservedCount = product.reservedStock || 0;
+              const availableStock = product.countInStock - reservedCount;
+
+              return (
+                <tr key={product._id} className="hover:bg-slate-50/50 transition-colors">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-50 border border-slate-200/80 shrink-0">
+                        <img
+                          src={product.images?.[0] || 'https://via.placeholder.com/150'}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-800 text-xs truncate max-w-[260px]">{product.name}</p>
+                        <span className="text-[8px] font-bold text-slate-400 bg-slate-100 border border-slate-200/60 px-1.5 py-0.5 rounded uppercase font-mono">
+                          {product.sku || 'NO-SKU'}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-center">
+                    {isOut ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 text-rose-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-rose-100/50">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                        Out of Stock
+                      </span>
+                    ) : isLow ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-amber-100/50">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                        Low Stock
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-emerald-100/50">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        New / In Stock
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3 text-center">
+                    <div className="text-xs font-bold text-slate-700 font-mono">
+                      {reservedCount} <span className="text-[9px] font-semibold text-slate-400">Holds</span>
+                    </div>
+                    <div className="text-[9px] font-bold text-slate-400 uppercase">{availableStock} Avail</div>
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <div className="text-xs font-black text-slate-800 font-mono">
+                      {product.countInStock} <span className="text-[9px] font-bold text-slate-400">Units</span>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-center">
+                    {adjustingId === product._id ? (
+                      <div className="flex items-center gap-1.5 justify-center">
+                        <input
+                          type="text"
+                          placeholder="+10 or -5"
+                          value={adjustmentValue}
+                          onChange={(e) => setAdjustmentValue(e.target.value)}
+                          className="w-16 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-black text-slate-800 text-center focus:outline-none focus:ring-1 focus:ring-[#189D91]"
+                          autoFocus
+                        />
+                        <button
+                          onClick={() => handleAdjustStock(product._id, product.countInStock)}
+                          disabled={submitting}
+                          className="p-1 bg-[#189D91] hover:bg-[#189D91]/90 text-white rounded-lg text-xs font-bold shrink-0 disabled:opacity-50"
+                        >
+                          Apply
+                        </button>
+                        <button
+                          onClick={() => { setAdjustingId(null); setAdjustmentValue(''); }}
+                          className="p-1 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-lg text-xs shrink-0"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2 justify-center">
+                        <button
+                          onClick={() => setAdjustingId(product._id)}
+                          className="flex items-center gap-1 text-[9px] font-black text-slate-600 hover:text-[#189D91] bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 rounded-lg uppercase tracking-wider transition-colors shrink-0"
+                        >
+                          Quick Adjust
+                        </button>
+                        <button
+                          onClick={() => handleViewHistory(product)}
+                          className="flex items-center gap-1 text-[9px] font-black text-slate-400 hover:text-slate-800 bg-slate-100 border border-slate-200/60 p-1.5 rounded-lg transition-colors shrink-0"
+                          title="View Audit Logs"
+                        >
+                          <FiActivity size={12} />
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <Pagination {...pagerItems} />
+    </div>
+  );
+};
+
 const StockManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const targetProductId = searchParams.get('productId') || '';
@@ -253,6 +415,8 @@ const StockManagement = () => {
   }, [filteredProducts]);
 
   const { pageItems: pagedFilteredProducts, paginationProps: pagerFilteredProducts } = usePagination(filteredProducts, 10);
+  const { pageItems: pagedSellerGroups, paginationProps: pagerSellerGroups } = usePagination(sellerGroups, 5);
+  const { pageItems: pagedReservations, paginationProps: pagerReservations } = usePagination(reservations, 10);
   return (
     <PageWrapper>
       <div className="w-full space-y-6 pb-12">
@@ -425,6 +589,7 @@ const StockManagement = () => {
 
               {/* Table / Seller-wise Breakdown Container */}
               {viewMode === 'by_seller' && !loading ? (
+                <>
                 <div className="p-4 sm:p-5 space-y-5">
                   {sellerGroups.length === 0 ? (
                     <div className="py-20 text-center flex flex-col items-center gap-3 text-slate-300">
@@ -432,155 +597,23 @@ const StockManagement = () => {
                       <p className="font-semibold text-xs italic">No matching catalog items discovered.</p>
                     </div>
                   ) : (
-                    sellerGroups.map((group) => (
-                      <div key={group.key} className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-xs">
-                        {/* Seller Header */}
-                        <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#189D91] shrink-0">
-                              <FiShoppingCart size={16} />
-                            </div>
-                            <div>
-                              <h3 className="text-sm font-bold text-slate-900">{group.label}</h3>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                {group.sellerType} · {group.items.length} Products · {group.totalUnits.toLocaleString()} Units
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
-                              New Stock: {group.newStockCount}
-                            </span>
-                            <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-[10px] font-black uppercase tracking-wider">
-                              Low Stock: {group.lowStockCount}
-                            </span>
-                            <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200/70 text-rose-700 text-[10px] font-black uppercase tracking-wider">
-                              Out of Stock: {group.outOfStockCount}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Seller Products Table */}
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse">
-                            <thead>
-                              <tr className="bg-slate-50/40">
-                                <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100">Product</th>
-                                <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Status</th>
-                                <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Reserves</th>
-                                <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-right">In Stock</th>
-                                <th className="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 text-center">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                              {group.items.map((product) => {
-                                const isLow = product.countInStock > 0 && product.countInStock <= 10;
-                                const isOut = product.countInStock === 0;
-                                const reservedCount = product.reservedStock || 0;
-                                const availableStock = product.countInStock - reservedCount;
-
-                                return (
-                                  <tr key={product._id} className="hover:bg-slate-50/50 transition-colors">
-                                    <td className="px-5 py-3">
-                                      <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-50 border border-slate-200/80 shrink-0">
-                                          <img
-                                            src={product.images?.[0] || 'https://via.placeholder.com/150'}
-                                            alt={product.name}
-                                            className="w-full h-full object-cover"
-                                          />
-                                        </div>
-                                        <div className="min-w-0">
-                                          <p className="font-bold text-slate-800 text-xs truncate max-w-[260px]">{product.name}</p>
-                                          <span className="text-[8px] font-bold text-slate-400 bg-slate-100 border border-slate-200/60 px-1.5 py-0.5 rounded uppercase font-mono">
-                                            {product.sku || 'NO-SKU'}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </td>
-                                    <td className="px-5 py-3 text-center">
-                                      {isOut ? (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 text-rose-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-rose-100/50">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                          Out of Stock
-                                        </span>
-                                      ) : isLow ? (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-amber-100/50">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                                          Low Stock
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[9px] font-black uppercase tracking-wider border border-emerald-100/50">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                          New / In Stock
-                                        </span>
-                                      )}
-                                    </td>
-                                    <td className="px-5 py-3 text-center">
-                                      <div className="text-xs font-bold text-slate-700 font-mono">
-                                        {reservedCount} <span className="text-[9px] font-semibold text-slate-400">Holds</span>
-                                      </div>
-                                      <div className="text-[9px] font-bold text-slate-400 uppercase">{availableStock} Avail</div>
-                                    </td>
-                                    <td className="px-5 py-3 text-right">
-                                      <div className="text-xs font-black text-slate-800 font-mono">
-                                        {product.countInStock} <span className="text-[9px] font-bold text-slate-400">Units</span>
-                                      </div>
-                                    </td>
-                                    <td className="px-5 py-3 text-center">
-                                      {adjustingId === product._id ? (
-                                        <div className="flex items-center gap-1.5 justify-center">
-                                          <input
-                                            type="text"
-                                            placeholder="+10 or -5"
-                                            value={adjustmentValue}
-                                            onChange={(e) => setAdjustmentValue(e.target.value)}
-                                            className="w-16 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-black text-slate-800 text-center focus:outline-none focus:ring-1 focus:ring-[#189D91]"
-                                            autoFocus
-                                          />
-                                          <button
-                                            onClick={() => handleAdjustStock(product._id, product.countInStock)}
-                                            disabled={submitting}
-                                            className="p-1 bg-[#189D91] hover:bg-[#189D91]/90 text-white rounded-lg text-xs font-bold shrink-0 disabled:opacity-50"
-                                          >
-                                            Apply
-                                          </button>
-                                          <button
-                                            onClick={() => { setAdjustingId(null); setAdjustmentValue(''); }}
-                                            className="p-1 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-lg text-xs shrink-0"
-                                          >
-                                            Cancel
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <div className="flex gap-2 justify-center">
-                                          <button
-                                            onClick={() => setAdjustingId(product._id)}
-                                            className="flex items-center gap-1 text-[9px] font-black text-slate-600 hover:text-[#189D91] bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 rounded-lg uppercase tracking-wider transition-colors shrink-0"
-                                          >
-                                            Quick Adjust
-                                          </button>
-                                          <button
-                                            onClick={() => handleViewHistory(product)}
-                                            className="flex items-center gap-1 text-[9px] font-black text-slate-400 hover:text-slate-800 bg-slate-100 border border-slate-200/60 p-1.5 rounded-lg transition-colors shrink-0"
-                                            title="View Audit Logs"
-                                          >
-                                            <FiActivity size={12} />
-                                          </button>
-                                        </div>
-                                      )}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
+                    pagedSellerGroups.map((group) => (
+                      <SellerGroupCard
+                        key={group.key}
+                        group={group}
+                        adjustingId={adjustingId}
+                        setAdjustingId={setAdjustingId}
+                        adjustmentValue={adjustmentValue}
+                        setAdjustmentValue={setAdjustmentValue}
+                        handleAdjustStock={handleAdjustStock}
+                        submitting={submitting}
+                        handleViewHistory={handleViewHistory}
+                      />
                     ))
                   )}
                 </div>
+                <Pagination {...pagerSellerGroups} />
+                </>
               ) : (
               <>
               <div className="flex-1 overflow-x-auto">
@@ -799,7 +832,7 @@ const StockManagement = () => {
                       </tr>
                     ))
                   ) : reservations.length > 0 ? (
-                    reservations.map((hold) => (
+                    pagedReservations.map((hold) => (
                       <tr key={hold._id} className="hover:bg-slate-50/30 transition-colors">
                         <td className="px-5 py-4">
                           <p className="font-bold text-slate-800 text-xs">{hold.product?.name || 'Unknown Asset'}</p>
@@ -848,6 +881,7 @@ const StockManagement = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination {...pagerReservations} />
           </div>
         )}
       </div>

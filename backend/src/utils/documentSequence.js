@@ -37,6 +37,7 @@ const buildNumber = async (prefix, { date = new Date(), pad = 4 } = {}) => {
 };
 
 const generateRFQNumber = (date) => buildNumber('RFQ', { date });
+const generateOrderNumber = (date) => buildNumber('ORD', { date });
 const generateSampleRequestNumber = (date) => buildNumber('SMP', { date });
 
 const generateReturnNumber = async () => {
@@ -73,6 +74,7 @@ module.exports = {
   getNextSequenceValue,
   buildNumber,
   generateRFQNumber,
+  generateOrderNumber,
   generateSampleRequestNumber,
   generateReturnNumber,
   generateInspectionCaseNumber,

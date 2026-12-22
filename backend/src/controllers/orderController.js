@@ -8,6 +8,7 @@ const paginate = require('../utils/paginate');
 const { geocodeAddress } = require('../utils/geocoder');
 const filterService = require('../services/filterService');
 const { estimateEtaMinutesFromDistance } = require('../utils/deliveryEta');
+const { generateOrderNumber } = require('../utils/documentSequence');
 
 // Set deliveryTimeline.outForDeliveryAt/expectedDeliveryTime on an order the moment it goes
 // "Out for Delivery", using the seller/shipping coordinates already geocoded at order creation.
@@ -38,7 +39,7 @@ const applyOutForDeliveryEta = (order) => {
 // Builds the customer-facing status notification, including the ETA when the order just went
 // "Out for Delivery" so the customer knows when to expect it rather than just that it shipped.
 const buildOrderStatusMessage = (order) => {
-  const shortId = order._id.toString().slice(-8).toUpperCase();
+  const shortId = order.orderNumber || order._id.toString().slice(-8).toUpperCase();
   // deliveryStatus defaults to the literal string 'None' rather than being unset, so it can't
   // just be checked for truthiness — that produced "is now None" instead of the real status.
   const label = (order.deliveryStatus && order.deliveryStatus !== 'None') ? order.deliveryStatus : order.status;
@@ -53,6 +54,7 @@ const buildOrderStatusMessage = (order) => {
 // 3 call sites (COD, verifyPayment, Razorpay webhook) below can't drift from each other.
 const buildSellerOrderNotifyPayload = (order, customerName) => ({
   orderId: String(order._id),
+  orderNumber: order.orderNumber,
   totalPrice: order.totalPrice,
   itemsCount: order.orderItems.reduce((sum, i) => sum + i.quantity, 0),
   status: order.status,
@@ -308,8 +310,10 @@ exports.addOrderItems = async (req, res) => {
       
       const itemsPriceAfterCoupon = Number((groupPricing.subtotal - groupPricing.discountAmount - couponDiscount).toFixed(2));
       const finalOrderTotal = Number((itemsPriceAfterCoupon + taxCalculation.totalTax + groupPricing.shippingPrice).toFixed(2));
+      const orderNumber = await generateOrderNumber();
 
       const order = new Order({
+        orderNumber,
         orderItems: group.items,
         user: req.user.id,
         seller: group.seller,
@@ -492,7 +496,7 @@ exports.addOrderItems = async (req, res) => {
             notifyUserOrderStatus(savedOrder.user, {
               orderId: String(savedOrder._id),
               status: savedOrder.status,
-              message: `Order #${savedOrder.orderId || String(savedOrder._id).slice(-8).toUpperCase()} placed successfully!`
+              message: `Order #${savedOrder.orderNumber || savedOrder.orderId || String(savedOrder._id).slice(-8).toUpperCase()} placed successfully!`
             });
           }
         } catch (e) {
@@ -1390,8 +1394,8 @@ exports.respondToNewOrder = async (req, res) => {
           orderId: String(updatedOrder._id),
           status: updatedOrder.status,
           message: updatedOrder.sellerResponse === 'Accepted'
-            ? `Your order #${updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} has been accepted by the seller.`
-            : `Your order #${updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} was declined by the seller.`
+            ? `Your order #${updatedOrder.orderNumber || updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} has been accepted by the seller.`
+            : `Your order #${updatedOrder.orderNumber || updatedOrder.orderId || String(updatedOrder._id).slice(-8).toUpperCase()} was declined by the seller.`
         });
       }
     } catch (e) {
@@ -1590,7 +1594,7 @@ exports.verifyPayment = async (req, res) => {
           notifyUserOrderStatus(order.user, {
             orderId: String(order._id),
             status: order.status,
-            message: `Payment confirmed! Order #${order.orderId || String(order._id).slice(-8).toUpperCase()} is now being processed.`
+            message: `Payment confirmed! Order #${order.orderNumber || order.orderId || String(order._id).slice(-8).toUpperCase()} is now being processed.`
           });
         }
       } catch (e) {

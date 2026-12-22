@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FiBox,
   FiTruck,
@@ -112,10 +113,21 @@ const ApprovedReturnsView = ({
   const [reasonFilter, setReasonFilter] = useState('all');
   const [dateRange, setDateRange] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [openMenuId, setOpenMenuId] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null); // { id, top, right, openUp }
   const [assignReturn, setAssignReturn] = useState(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState('');
   const pageSize = 5;
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const close = () => setOpenMenu(null);
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [openMenu]);
 
   // All approved returns (including those that moved through delivery & completion)
   const approvedPool = useMemo(() => {
@@ -453,6 +465,7 @@ const ApprovedReturnsView = ({
                     <th className="px-4 py-3.5">RETURN REASON</th>
                     <th className="px-4 py-3.5">INSPECTION CASE</th>
                     <th className="px-4 py-3.5">CURRENT STATUS</th>
+                    <th className="px-4 py-3.5">REFUND</th>
                     <th className="px-4 py-3.5">ACTIONS</th>
                   </tr>
                 </thead>
@@ -533,6 +546,36 @@ const ApprovedReturnsView = ({
                         <td className="px-4 py-3.5">{renderStageBadge(stage)}</td>
 
                         <td className="px-4 py-3.5">
+                          {(() => {
+                            const refStatus = ret.refundStatus || 'Pending';
+                            const refundDone = [
+                              'Processed',
+                              'Refunded',
+                              'Completed',
+                              'Refunded to Wallet',
+                            ].includes(refStatus);
+                            return (
+                              <div>
+                                <p className="font-bold text-slate-900">
+                                  ₹{Number(ret.refundAmount || 0).toLocaleString('en-IN')}
+                                </p>
+                                <span
+                                  className={`mt-0.5 inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                    refundDone
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : refStatus === 'Failed'
+                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                                  }`}
+                                >
+                                  {refundDone ? `Refund Done (${refStatus})` : refStatus}
+                                </span>
+                              </div>
+                            );
+                          })()}
+                        </td>
+
+                        <td className="px-4 py-3.5">
                           <div className="flex items-center gap-1.5 relative">
                             <button
                               type="button"
@@ -560,56 +603,79 @@ const ApprovedReturnsView = ({
                             <div className="relative">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setOpenMenuId(openMenuId === ret._id ? null : ret._id)
-                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (openMenu?.id === ret._id) {
+                                    setOpenMenu(null);
+                                    return;
+                                  }
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  const openUp = window.innerHeight - rect.bottom < 160;
+                                  setOpenMenu({
+                                    id: ret._id,
+                                    top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                    right: Math.max(8, window.innerWidth - rect.right),
+                                    openUp,
+                                  });
+                                }}
                                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
                               >
                                 <FiMoreHorizontal size={15} />
                               </button>
 
-                              {openMenuId === ret._id && (
-                                <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-20">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenMenuId(null);
-                                      onView(ret);
+                              {openMenu?.id === ret._id &&
+                                createPortal(
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                      position: 'fixed',
+                                      top: openMenu.top,
+                                      right: openMenu.right,
+                                      transform: openMenu.openUp ? 'translateY(-100%)' : 'none',
                                     }}
-                                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                                    className="w-44 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-[9999]"
                                   >
-                                    <FiEye size={13} /> View Details
-                                  </button>
-                                  {stage === 'inspection_pending' && onOpenReceiveModal && (
                                     <button
                                       type="button"
-                                      disabled={isBusy}
                                       onClick={() => {
-                                        setOpenMenuId(null);
-                                        onOpenReceiveModal(ret);
+                                        setOpenMenu(null);
+                                        onView(ret);
                                       }}
-                                      className="w-full text-left px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"
+                                      className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
                                     >
-                                      <FiCheckCircle size={13} /> Confirm &amp; Restock
+                                      <FiEye size={13} /> View Details
                                     </button>
-                                  )}
-                                  {stage === 'inspection_pending' && onUpdateStatus && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => {
-                                        setOpenMenuId(null);
-                                        onUpdateStatus(ret._id, 'Under Inspection', {
-                                          comment: 'Sent for post-delivery inspection',
-                                        });
-                                      }}
-                                      className="w-full text-left px-3 py-2 text-xs font-medium text-purple-700 hover:bg-purple-50 flex items-center gap-2"
-                                    >
-                                      <FiPackage size={13} /> Send to Inspection
-                                    </button>
-                                  )}
-                                </div>
-                              )}
+                                    {stage === 'inspection_pending' && onOpenReceiveModal && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => {
+                                          setOpenMenu(null);
+                                          onOpenReceiveModal(ret);
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <FiCheckCircle size={13} /> Confirm &amp; Restock
+                                      </button>
+                                    )}
+                                    {stage === 'inspection_pending' && onUpdateStatus && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => {
+                                          setOpenMenu(null);
+                                          onUpdateStatus(ret._id, 'Under Inspection', {
+                                            comment: 'Sent for post-delivery inspection',
+                                          });
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-xs font-medium text-purple-700 hover:bg-purple-50 flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <FiPackage size={13} /> Send to Inspection
+                                      </button>
+                                    )}
+                                  </div>,
+                                  document.body
+                                )}
                             </div>
                           </div>
                         </td>

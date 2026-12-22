@@ -84,6 +84,11 @@ const ProfileReturnsSection = ({ returns = [], loading = false }) => {
               ret.inspection?.status && ret.inspection.status !== 'None';
             const hasReplacement =
               ret.replacement?.status && ret.replacement.status !== 'None';
+            const refundStatusText = ret.refundStatus || 'Pending';
+            const isRefundDone = ['Processed', 'Refunded', 'Completed', 'Refunded to Wallet'].includes(
+              refundStatusText
+            );
+            const refundAmountFormatted = Number(ret.refundAmount || 0).toLocaleString('en-IN');
 
             return (
               <div
@@ -124,13 +129,20 @@ const ProfileReturnsSection = ({ returns = [], loading = false }) => {
                   </div>
 
                   <div className="flex flex-col items-end gap-2 shrink-0">
-                    <span
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                        ret.status
-                      )}`}
-                    >
-                      {ret.status}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <span
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                          ret.status
+                        )}`}
+                      >
+                        {ret.status}
+                      </span>
+                      {isRefundDone && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                          Refund Done • ₹{refundAmountFormatted}
+                        </span>
+                      )}
+                    </div>
                     {orderId && (
                       <Link
                         to={`/orders/${orderId}`}
@@ -148,10 +160,18 @@ const ProfileReturnsSection = ({ returns = [], loading = false }) => {
                       Refund
                     </span>
                     <span className="font-bold text-slate-900">
-                      ₹{Number(ret.refundAmount || 0).toLocaleString('en-IN')}
+                      ₹{refundAmountFormatted}
                     </span>
-                    <span className="block text-[11px] text-slate-500">
-                      {ret.refundStatus || 'Pending'}
+                    <span
+                      className={`mt-1 inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                        isRefundDone
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : refundStatusText === 'Failed'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}
+                    >
+                      {isRefundDone ? `Refund Done (${refundStatusText})` : refundStatusText}
                     </span>
                   </div>
 

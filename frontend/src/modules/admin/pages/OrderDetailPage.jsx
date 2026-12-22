@@ -222,7 +222,7 @@ const OrderDetailPage = () => {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-xl md:text-2xl font-bold text-deep-espresso">
-                  #{order.orderId || order._id.slice(-8).toUpperCase()}
+                  #{order.orderNumber || order.orderId || order._id.slice(-8).toUpperCase()}
                 </h1>
                 <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusColors[order.status] || 'bg-gray-100 text-gray-700'}`}>
                   {order.status}

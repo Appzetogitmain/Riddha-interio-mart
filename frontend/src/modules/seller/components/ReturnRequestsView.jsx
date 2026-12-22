@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FiSearch,
   FiFilter,
@@ -88,8 +89,19 @@ const ReturnRequestsView = ({
 
   const [sortAsc, setSortAsc] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [openMenuId, setOpenMenuId] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null);
   const pageSize = 5;
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const close = () => setOpenMenu(null);
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [openMenu]);
 
   const stats = useMemo(() => {
     const newRequests = returns.filter((r) => r.status === 'Pending').length;
@@ -493,43 +505,66 @@ const ReturnRequestsView = ({
                             <div className="relative">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setOpenMenuId(openMenuId === ret._id ? null : ret._id)
-                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (openMenu?.id === ret._id) {
+                                    setOpenMenu(null);
+                                    return;
+                                  }
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  const openUp = window.innerHeight - rect.bottom < 140;
+                                  setOpenMenu({
+                                    id: ret._id,
+                                    top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                    right: Math.max(8, window.innerWidth - rect.right),
+                                    openUp,
+                                  });
+                                }}
                                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
                               >
                                 <FiMoreHorizontal size={15} />
                               </button>
 
-                              {openMenuId === ret._id && (
-                                <div className="absolute right-0 mt-1 w-40 bg-white rounded-xl shadow-lg border border-slate-200 py-1 z-20">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenMenuId(null);
-                                      onView(ret);
+                              {openMenu?.id === ret._id &&
+                                createPortal(
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                      position: 'fixed',
+                                      top: openMenu.top,
+                                      right: openMenu.right,
+                                      transform: openMenu.openUp ? 'translateY(-100%)' : 'none',
                                     }}
-                                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                                    className="w-40 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-[9999]"
                                   >
-                                    <FiEye size={13} /> View Details
-                                  </button>
-                                  {canAct && (
                                     <button
                                       type="button"
-                                      disabled={isBusy}
                                       onClick={() => {
-                                        setOpenMenuId(null);
-                                        onUpdateStatus(ret._id, 'Rejected', {
-                                          comment: 'Rejected by seller',
-                                        });
+                                        setOpenMenu(null);
+                                        onView(ret);
                                       }}
-                                      className="w-full text-left px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2"
+                                      className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
                                     >
-                                      <FiX size={13} /> Reject Request
+                                      <FiEye size={13} /> View Details
                                     </button>
-                                  )}
-                                </div>
-                              )}
+                                    {canAct && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => {
+                                          setOpenMenu(null);
+                                          onUpdateStatus(ret._id, 'Rejected', {
+                                            comment: 'Rejected by seller',
+                                          });
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <FiX size={13} /> Reject Request
+                                      </button>
+                                    )}
+                                  </div>,
+                                  document.body
+                                )}
                             </div>
                           </div>
                         </td>

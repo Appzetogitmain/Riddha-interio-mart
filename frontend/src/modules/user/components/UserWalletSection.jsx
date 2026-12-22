@@ -11,6 +11,8 @@ import {
   FiX,
   FiSmartphone,
   FiHome,
+  FiTrendingUp,
+  FiGift,
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../shared/utils/api';
@@ -66,12 +68,52 @@ const UserWalletSection = ({
   const stats = useMemo(() => {
     let totalCredited = 0;
     let totalDebited = 0;
+    let referralEarnings = 0;
+    let signupBonuses = 0;
+    let refundCredits = 0;
+    let rechargeTotal = 0;
+    let withdrawnTotal = 0;
+    let thisMonthEarnings = 0;
+
+    const now = new Date();
+    const curMonth = now.getMonth();
+    const curYear = now.getFullYear();
+
     transactions.forEach((tx) => {
       if (tx.status !== 'active') return;
-      if (tx.amount > 0) totalCredited += Number(tx.amount);
-      else totalDebited += Math.abs(Number(tx.amount));
+      const amt = Number(tx.amount || 0);
+      if (amt > 0) {
+        totalCredited += amt;
+        if (tx.type === 'referral_bonus') referralEarnings += amt;
+        else if (tx.type === 'signup_bonus') signupBonuses += amt;
+        else if (tx.type === 'refund_credit') refundCredits += amt;
+        else if (tx.type === 'wallet_recharge') rechargeTotal += amt;
+
+        if (tx.type === 'referral_bonus' || tx.type === 'signup_bonus') {
+          const txDate = new Date(tx.createdAt);
+          if (txDate.getMonth() === curMonth && txDate.getFullYear() === curYear) {
+            thisMonthEarnings += amt;
+          }
+        }
+      } else {
+        const absAmt = Math.abs(amt);
+        totalDebited += absAmt;
+        if (tx.type === 'withdrawal_debit') withdrawnTotal += absAmt;
+      }
     });
-    return { totalCredited, totalDebited };
+
+    const totalRewardEarnings = referralEarnings + signupBonuses;
+    return {
+      totalCredited,
+      totalDebited,
+      referralEarnings,
+      signupBonuses,
+      refundCredits,
+      rechargeTotal,
+      withdrawnTotal,
+      totalRewardEarnings,
+      thisMonthEarnings,
+    };
   }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
@@ -257,6 +299,63 @@ const UserWalletSection = ({
             <p className="text-lg font-extrabold text-slate-900 mt-1">{withdrawals.length}</p>
             <p className="text-[11px] text-slate-500">
               {withdrawals.filter((w) => w.status === 'Pending').length} pending approval
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Earnings Overview Section */}
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
+          <div>
+            <h4 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <FiTrendingUp className="text-[#189D91]" size={18} />
+              Earnings Overview
+            </h4>
+            <p className="text-xs text-gray-500">
+              Breakdown of your referral rewards, signup bonuses, refunds, and payouts
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-teal-50 text-[#0E746C] border border-teal-100 px-3 py-1 rounded-full">
+            <FiGift size={12} />
+            This Month: ₹{stats.thisMonthEarnings.toLocaleString('en-IN')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#0E746C]">Total Rewards Earned</p>
+            <p className="text-lg font-extrabold text-slate-900 mt-1">
+              ₹{stats.totalRewardEarnings.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {user?.referralCount ? `${user.referralCount} referrals` : 'Referrals & signup'}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-indigo-700">Referral Earnings</p>
+            <p className="text-lg font-extrabold text-slate-900 mt-1">
+              ₹{stats.referralEarnings.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-slate-500">From friend invites</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-100">
+            <p className="text-[10px] font-black uppercase tracking-wider text-amber-700">Refunds Credited</p>
+            <p className="text-lg font-extrabold text-slate-900 mt-1">
+              ₹{stats.refundCredits.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-slate-500">Return &amp; order refunds</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-600">Total Withdrawn</p>
+            <p className="text-lg font-extrabold text-slate-900 mt-1">
+              ₹{stats.withdrawnTotal.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Recharged: ₹{stats.rechargeTotal.toLocaleString('en-IN')}
             </p>
           </div>
         </div>

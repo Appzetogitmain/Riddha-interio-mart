@@ -699,7 +699,7 @@ const ManageUserPage = ({ type }) => {
                     {userOrders.map((ord) => (
                       <div key={ord._id} className="p-3 bg-slate-50 border border-slate-100 hover:bg-slate-100/50 rounded-xl transition-colors flex justify-between items-center">
                         <div>
-                          <p className="text-xs font-black text-slate-800 leading-none">Order #{ord._id.slice(-8).toUpperCase()}</p>
+                          <p className="text-xs font-black text-slate-800 leading-none">Order #{ord.orderNumber || ord._id.slice(-8).toUpperCase()}</p>
                           <p className="text-[9px] text-slate-400 font-bold mt-1.5 uppercase tracking-wider">
                             {new Date(ord.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                           </p>

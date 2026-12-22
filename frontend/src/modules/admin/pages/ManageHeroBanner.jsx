@@ -62,7 +62,7 @@ const inp = "w-full bg-gray-50 border border-gray-200 focus:border-teal-400 focu
 
 /* Banner preview overlay — reused in form and in review modal */
 const BannerPreview = ({ form, height = 'h-[260px] md:h-[420px]' }) => (
-  <div className={`relative ${height} w-full overflow-hidden rounded-2xl bg-gray-100`}>
+  <div className={`relative ${height} w-full overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950]`}>
     {form.bgImage?.src ? (
       form.bgImage.src.match(/\.(mp4|webm|ogg|mov)$/i) || form.bgImage.src.startsWith('data:video') ? (
         <video src={form.bgImage.src} autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover" />
@@ -70,17 +70,17 @@ const BannerPreview = ({ form, height = 'h-[260px] md:h-[420px]' }) => (
         <img src={form.bgImage.src} alt={form.bgImage?.alt || 'Banner'} className="absolute inset-0 h-full w-full object-cover" />
       )
     ) : (
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300 gap-2">
-        <LuMonitor size={40} />
+      <div className="absolute inset-0 hidden sm:flex flex-col items-end justify-center pr-10 md:pr-14 text-teal-200/45 gap-2 pointer-events-none">
+        <LuMonitor size={36} />
         <span className="text-xs font-semibold">No media selected</span>
       </div>
     )}
-    <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent flex items-center">
+    <div className={`absolute inset-0 flex items-center ${form.bgImage?.src ? 'bg-gradient-to-r from-black/60 via-black/25 to-transparent' : ''}`}>
       <div className="px-8 max-w-xl space-y-3">
         <span className="inline-block px-3 py-1 bg-teal-500/20 border border-teal-400/40 text-teal-300 rounded-full text-[9px] font-black uppercase tracking-widest">
           Preview
         </span>
-        <h2 className="text-2xl md:text-4xl font-bold text-white leading-tight">
+        <h2 className="text-2xl md:text-4xl font-bold !text-white leading-tight">
           {form.title || 'Your Banner Title'}
         </h2>
         <p className="text-sm text-white/80 leading-relaxed">

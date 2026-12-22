@@ -2003,10 +2003,6 @@ const Profile = () => {
                 )}
 
                 {/* TAB 9: SAVED MATERIALS & WISHLIST */}
-                {activeTab === 'returns' && (
-              <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
-            )}
-
             {activeTab === 'wishlist' && (
                   <motion.div
                     key="wishlist"
@@ -2196,22 +2192,22 @@ const Profile = () => {
       <div className="min-h-screen bg-[#F4F6F9] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12 text-slate-800">
 
         {/* B2C Pro Top Banner */}
-        <div className="bg-gradient-to-r from-orange-600 via-amber-500 to-yellow-500 text-white border-b border-orange-700/30 px-4 py-5 sm:px-6 md:px-8 md:py-6 shadow-md">
+        <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] text-white border-b border-teal-900/40 px-4 py-5 sm:px-6 md:px-8 md:py-6 shadow-md">
           <div className="max-w-[1700px] mx-auto lg:px-4 2xl:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
 
             <div className="flex items-start sm:items-center gap-3.5 w-full md:w-auto min-w-0">
               <div className="relative shrink-0">
-                <div className="h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center overflow-hidden shadow-inner">
+                <div className="h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center overflow-hidden shadow-inner">
                   {user.avatar ? (
                     <img src={user.avatar} alt="Avatar" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-xl sm:text-2xl font-black text-white tracking-wider">{initials}</span>
+                    <span className="text-xl sm:text-2xl font-black text-amber-300 tracking-wider">{initials}</span>
                   )}
                 </div>
                 <button
                   onClick={() => navigate('/profile/edit')}
                   title="Edit Profile"
-                  className="absolute -bottom-1 -right-1 bg-white text-orange-500 rounded-lg p-1.5 shadow-md transition-all active:scale-90"
+                  className="absolute -bottom-1 -right-1 bg-white text-[#189D91] rounded-lg p-1.5 shadow-md transition-all active:scale-90"
                 >
                   <FiSettings size={12} />
                 </button>
@@ -2219,25 +2215,25 @@ const Profile = () => {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                     <LuCrown size={11} /> B2C • {b2cPlanName}
                   </span>
-                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-teal-100 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                     B2C Customer Account
                   </span>
-                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-400/30 border border-emerald-300/40 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                     Active
                   </span>
                 </div>
                 <h1 className="text-lg sm:text-xl md:text-2xl font-sans font-extrabold text-white mt-1.5 leading-snug truncate">
                   {user.fullName || user.name || 'Customer'}
                 </h1>
-                <div className="text-[11px] sm:text-xs text-white/85 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                <div className="text-[11px] sm:text-xs text-teal-200/85 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                   <span className="truncate max-w-full">{user.email}</span>
-                  <span className="hidden sm:inline">•</span>
-                  <span className="whitespace-nowrap">Member Since {memberSince}</span>
-                  <span className="hidden sm:inline">•</span>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="hidden sm:inline text-teal-300/60">•</span>
+                  <span className="whitespace-nowrap text-teal-100/80">Member Since {memberSince}</span>
+                  <span className="hidden sm:inline text-teal-300/60">•</span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-teal-100/80">
                     <FiClock className="w-3 h-3" /> {b2cDaysRemaining} days left
                   </span>
                 </div>
@@ -2247,19 +2243,19 @@ const Profile = () => {
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
               <button
                 onClick={() => setIsB2CModalOpen(true)}
-                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white hover:bg-teal-50 text-[#189D91] font-black text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <FiZap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Manage Plan
               </button>
               <Link
                 to="/plans"
-                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <LuCrown size={14} className="text-yellow-200 shrink-0" /> Upgrade Plan
+                <LuCrown size={14} className="text-amber-300 shrink-0" /> Upgrade Plan
               </Link>
               <button
                 onClick={handleLogout}
-                className="col-span-2 sm:col-span-1 min-h-[42px] px-3 sm:px-4 py-2.5 bg-white/15 hover:bg-red-500/30 border border-white/25 text-white font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="col-span-2 sm:col-span-1 min-h-[42px] px-3 sm:px-4 py-2.5 bg-red-500/15 hover:bg-red-500/25 border border-red-300/30 text-red-100 font-bold text-[10.5px] sm:text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <FiLogOut size={14} className="shrink-0" /> Sign Out
               </button>
@@ -2294,7 +2290,7 @@ const Profile = () => {
                       onClick={() => setActiveTab(item.id)}
                       className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
                         isActive
-                          ? 'bg-orange-500 text-white shadow-sm'
+                          ? 'bg-[#189D91] text-white shadow-sm'
                           : 'bg-white text-slate-600 border border-gray-200 hover:bg-gray-50'
                       }`}
                     >
@@ -2308,14 +2304,14 @@ const Profile = () => {
               {/* Desktop Sticky Sidebar */}
               <div className="hidden lg:block bg-white rounded-2xl border border-gray-200/80 shadow-sm p-3.5 sticky top-20 space-y-5">
 
-                <div className="p-3 bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl border border-orange-100 flex items-center justify-between">
+                <div className="p-3 bg-gradient-to-br from-teal-50 to-emerald-50 rounded-xl border border-teal-100 flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest">B2C Pro Dashboard</p>
+                    <p className="text-[10px] font-black text-[#189D91] uppercase tracking-widest">B2C Pro Dashboard</p>
                     <p className="text-xs font-bold text-slate-800 truncate max-w-[170px]">
                       {user.fullName || user.name || 'My Account'}
                     </p>
                   </div>
-                  <span className="h-2.5 w-2.5 rounded-full bg-orange-500 animate-pulse ring-4 ring-orange-100" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse ring-4 ring-emerald-100" />
                 </div>
 
                 <div className="space-y-4">
@@ -2334,17 +2330,17 @@ const Profile = () => {
                               onClick={() => setActiveTab(item.id)}
                               className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left group ${
                                 isActive
-                                  ? 'bg-orange-500 text-white shadow-sm font-black'
-                                  : 'text-slate-600 hover:bg-slate-50 hover:text-orange-600'
+                                  ? 'bg-[#189D91] text-white shadow-sm font-black'
+                                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#189D91]'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 truncate">
-                                <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-orange-500 transition-colors'} />
+                                <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#189D91] transition-colors'} />
                                 <span className="truncate">{item.label}</span>
                               </div>
                               {item.badge && (
                                 <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-black uppercase tracking-wider ${
-                                  isActive ? 'bg-white/20 text-white' : 'bg-orange-50 text-orange-600 border border-orange-100'
+                                  isActive ? 'bg-white/20 text-white' : 'bg-teal-50 text-[#189D91] border border-teal-100'
                                 }`}>
                                   {item.badge}
                                 </span>
@@ -2360,9 +2356,9 @@ const Profile = () => {
                 <div className="pt-3 border-t border-gray-100 space-y-2">
                   <button
                     onClick={() => setIsB2CModalOpen(true)}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 text-xs font-bold transition-all"
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#189D91] text-xs font-bold transition-all"
                   >
-                    <LuCrown className="text-orange-500" size={14} /> Pro Membership Plans
+                    <LuCrown className="text-[#189D91]" size={14} /> Pro Membership Plans
                   </button>
                   <button
                     onClick={handleLogout}
@@ -2387,20 +2383,20 @@ const Profile = () => {
                     className="space-y-6"
                   >
                     {/* Active Plan Banner */}
-                    <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
+                    <div className="bg-gradient-to-r from-[#0d2824] via-[#09413b] to-[#125950] rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
                       <div className="absolute -top-10 -right-10 w-44 h-44 bg-white/10 rounded-full blur-2xl pointer-events-none" />
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 relative z-10">
                         <div className="flex items-start sm:items-center gap-3">
-                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-orange-500 flex items-center justify-center font-black shadow-md shrink-0">
+                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-[#189D91] flex items-center justify-center font-black shadow-md shrink-0">
                             <LuCrown className="w-5 h-5 sm:w-6 sm:h-6" />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[11px] sm:text-xs font-black text-white/90 uppercase tracking-widest">{b2cPlanName}</span>
-                              <span className="px-2 py-0.5 rounded-full bg-white/25 text-white border border-white/30 text-[9px] font-black uppercase">ACTIVE</span>
+                              <span className="text-[11px] sm:text-xs font-black text-amber-300 uppercase tracking-widest">{b2cPlanName}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-black uppercase">ACTIVE</span>
                             </div>
                             <h3 className="text-base sm:text-lg font-sans font-extrabold text-white mt-0.5 leading-snug">Your Pro Membership is Active</h3>
-                            <p className="text-[11px] sm:text-xs text-white/85 font-medium flex items-center gap-1.5 mt-1">
+                            <p className="text-[11px] sm:text-xs text-teal-100/85 font-medium flex items-center gap-1.5 mt-1">
                               <FiClock className="w-3.5 h-3.5 shrink-0" />
                               <span>Valid until {b2cEndDate} • {b2cDaysRemaining} days remaining</span>
                             </p>
@@ -2408,7 +2404,7 @@ const Profile = () => {
                         </div>
                         <button
                           onClick={() => setIsB2CModalOpen(true)}
-                          className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-orange-50 text-orange-600 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
+                          className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-teal-50 text-[#189D91] font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
                         >
                           <FiZap className="w-4 h-4" /> Manage Plan
                         </button>
@@ -2466,12 +2462,12 @@ const Profile = () => {
                         {b2cBenefits.map((b, i) => {
                           const Icon = b.icon;
                           return (
-                            <div key={i} className="p-3.5 rounded-xl border border-gray-100 hover:border-orange-200 hover:bg-orange-50/20 transition-all flex items-start gap-3 group">
+                            <div key={i} className="p-3.5 rounded-xl border border-gray-100 hover:border-[#189D91]/30 hover:bg-teal-50/20 transition-all flex items-start gap-3 group">
                               <div className={`w-9 h-9 rounded-xl ${b.color} bg-opacity-20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
                                 <Icon size={16} />
                               </div>
                               <div>
-                                <p className="text-xs font-bold text-slate-800 group-hover:text-orange-600 transition-colors">{b.label}</p>
+                                <p className="text-xs font-bold text-slate-800 group-hover:text-[#189D91] transition-colors">{b.label}</p>
                                 <p className="text-[10px] text-gray-400 mt-0.5">{b.detail}</p>
                               </div>
                             </div>
@@ -2482,7 +2478,7 @@ const Profile = () => {
 
                     {/* Quick Shortcuts */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <Link to="/orders" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-orange-300/50 transition-all flex items-center justify-between group">
+                      <Link to="/orders" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-[#189D91]/40 transition-all flex items-center justify-between group">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#189D91] flex items-center justify-center group-hover:scale-105 transition-transform"><FiPackage size={18} /></div>
                           <div>
@@ -2493,7 +2489,7 @@ const Profile = () => {
                         <FiChevronRight size={14} className="text-gray-300 group-hover:text-[#189D91]" />
                       </Link>
 
-                      <Link to="/categories" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-orange-300/50 transition-all flex items-center justify-between group">
+                      <Link to="/categories" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-[#189D91]/40 transition-all flex items-center justify-between group">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform"><LuStore size={18} /></div>
                           <div>
@@ -2504,7 +2500,7 @@ const Profile = () => {
                         <FiChevronRight size={14} className="text-gray-300 group-hover:text-purple-600" />
                       </Link>
 
-                      <Link to="/referral-rewards" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-orange-300/50 transition-all flex items-center justify-between group">
+                      <Link to="/referral-rewards" className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm hover:border-[#189D91]/40 transition-all flex items-center justify-between group">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform"><FiGift size={18} /></div>
                           <div>
@@ -2529,13 +2525,13 @@ const Profile = () => {
                               <Link
                                 key={tool.id}
                                 to={tool.link}
-                                className="p-3.5 rounded-xl border border-gray-100 hover:border-orange-300/60 hover:bg-orange-50/20 transition-all flex items-start gap-3 group"
+                                className="p-3.5 rounded-xl border border-gray-100 hover:border-[#189D91]/40 hover:bg-teal-50/20 transition-all flex items-start gap-3 group"
                               >
                                 <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${tool.accent} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
                                   <Icon size={16} />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate transition-colors">
+                                  <p className="text-xs font-bold text-slate-800 group-hover:text-[#189D91] truncate transition-colors">
                                     {tool.title}
                                   </p>
                                   <p className="text-[10px] text-gray-400 line-clamp-1 mt-0.5">{tool.subtitle}</p>
@@ -2655,7 +2651,7 @@ const Profile = () => {
                           <div className="sm:col-span-3 text-center py-10 space-y-3 bg-gray-50/50 rounded-2xl border border-dashed border-gray-200">
                             <LuHammer className="mx-auto text-gray-300" size={32} />
                             <p className="text-xs font-bold text-gray-500">Hire services not included in your current plan</p>
-                            <button onClick={() => setIsB2CModalOpen(true)} className="px-4 py-2 bg-orange-500 text-white text-xs font-bold rounded-xl shadow-sm">Upgrade to Unlock →</button>
+                            <button onClick={() => setIsB2CModalOpen(true)} className="px-4 py-2 bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold rounded-xl shadow-sm transition-all">Upgrade to Unlock →</button>
                           </div>
                         )}
                       </div>
@@ -2710,10 +2706,6 @@ const Profile = () => {
                 )}
 
                 {/* ── TAB: WISHLIST ── */}
-                {activeTab === 'returns' && (
-              <ProfileReturnsSection returns={myReturns} loading={returnsLoading} />
-            )}
-
             {activeTab === 'wishlist' && (
                   <motion.div
                     key="b2c-wishlist"
@@ -2855,15 +2847,15 @@ const Profile = () => {
                           </div>
                           <FiChevronRight size={14} className="text-gray-400 group-hover:text-[#189D91]" />
                         </Link>
-                        <button onClick={() => setIsB2CModalOpen(true)} className="p-4 rounded-2xl border border-gray-200/80 hover:border-orange-400/50 transition-all flex items-center justify-between group bg-orange-50/30 text-left">
+                        <button onClick={() => setIsB2CModalOpen(true)} className="p-4 rounded-2xl border border-gray-200/80 hover:border-[#189D91]/50 transition-all flex items-center justify-between group bg-teal-50/30 text-left">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center group-hover:scale-105 transition-transform"><LuCrown size={18} /></div>
+                            <div className="w-10 h-10 rounded-xl bg-teal-100 text-[#189D91] flex items-center justify-center group-hover:scale-105 transition-transform"><LuCrown size={18} /></div>
                             <div>
                               <p className="text-xs font-black text-slate-800">Pro Membership</p>
                               <p className="text-[10px] text-gray-400">Manage plan & renewal</p>
                             </div>
                           </div>
-                          <FiChevronRight size={14} className="text-gray-400 group-hover:text-orange-600" />
+                          <FiChevronRight size={14} className="text-gray-400 group-hover:text-[#189D91]" />
                         </button>
                       </div>
                       <div className="pt-4 border-t border-gray-100 space-y-2">

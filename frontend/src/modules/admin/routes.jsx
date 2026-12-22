@@ -43,6 +43,7 @@ const EditCategoryPage = React.lazy(() => import('./pages/EditCategoryPage'));
 const AddCategoryGridItemPage = React.lazy(() => import('./pages/AddCategoryGridItemPage'));
 const AddBrandPage = React.lazy(() => import('./pages/AddBrandPage'));
 const PendingSellers = React.lazy(() => import('./pages/PendingSellers'));
+const UserPayoutsPage = React.lazy(() => import('./pages/UserPayoutsPage'));
 const ActiveSellers = React.lazy(() => import('./pages/ActiveSellers'));
 const SellerAccountPage = React.lazy(() => import('./pages/SellerAccountPage'));
 const SellerBusinessOverviewPage = React.lazy(() => import('./pages/SellerBusinessOverviewPage'));
@@ -231,6 +232,12 @@ const AdminRoutes = () => {
             <Route path="/payments/delivery" element={<CashCollectionPage />} />
             <Route path="/payments/sellers" element={<SellerTransactionsPage />} />
             <Route path="/payments/seller-payouts" element={<SellerPayoutsPage />} />
+            <Route path="/payments/user-payouts" element={<UserPayoutsPage />} />
+          </Route>
+
+          {/* Direct Wallet / User Payouts route (linked by withdrawal notifications) */}
+          <Route element={<ProtectedRoute permission="payments" />}>
+            <Route path="/wallet" element={<UserPayoutsPage />} />
           </Route>
         </Route>
       </Routes>

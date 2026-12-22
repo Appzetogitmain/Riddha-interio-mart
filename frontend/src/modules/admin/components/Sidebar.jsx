@@ -379,6 +379,11 @@ const menuGroups = [
             icon: LuIndianRupee,
             label: "Seller Payouts",
           },
+          {
+            path: "/admin/payments/user-payouts",
+            icon: LuIndianRupee,
+            label: "User Payouts",
+          },
         ],
       },
       { path: "/admin/settings", icon: FiSettings, label: "Settings" },

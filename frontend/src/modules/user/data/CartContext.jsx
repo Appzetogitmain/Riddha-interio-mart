@@ -254,30 +254,68 @@ export const CartProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    const calculatePricing = async () => {
-      if (cart.length === 0) {
-        setPricingBreakdown({
-          subtotal: 0,
-          discountAmount: 0,
-          taxAmount: 0,
-          shippingPrice: 0,
-          totalPrice: 0
-        });
-        return;
-      }
-      try {
-        const validItems = cart.filter(item => item && (item._id || item.id));
-        if (validItems.length === 0) {
-          setPricingBreakdown({
-            subtotal: 0,
-            discountAmount: 0,
-            taxAmount: 0,
-            shippingPrice: 0,
-            totalPrice: 0
-          });
-          return;
-        }
+    if (cart.length === 0) {
+      setPricingBreakdown({
+        subtotal: 0,
+        discountAmount: 0,
+        taxAmount: 0,
+        shippingPrice: 0,
+        totalPrice: 0
+      });
+      return;
+    }
 
+    const validItems = cart.filter(item => item && (item._id || item.id));
+    if (validItems.length === 0) {
+      setPricingBreakdown({
+        subtotal: 0,
+        discountAmount: 0,
+        taxAmount: 0,
+        shippingPrice: 0,
+        totalPrice: 0
+      });
+      return;
+    }
+
+    // Instant optimistic pricing update so Order Summary never lags behind Qty clicks
+    setPricingBreakdown(prev => {
+      const prevEnriched = prev?.enrichedItems || [];
+      let optSubtotal = 0;
+      let optDiscount = 0;
+      let optTax = 0;
+      const optEnriched = validItems.map(item => {
+        const pid = String(item._id || item.id);
+        const vid = String(item.variantId || '');
+        const prevLine = prevEnriched.find(
+          x => String(x.product) === pid && String(x.variantId || '') === vid
+        );
+        const qty = Number(item.quantity) || 1;
+        const unitSell = prevLine?.price ?? Number(item.price) ?? 0;
+        const unitMrp = Math.max(prevLine?.mrp ?? Number(item.originalPrice || item.price) ?? unitSell, unitSell);
+        const gstRate = prevLine?.gstRate ?? (item.gstRate !== undefined && item.gstRate !== null ? Number(item.gstRate) : 18);
+        const lineTax = Number((((unitSell * qty) * gstRate) / 100).toFixed(2));
+        optSubtotal += unitMrp * qty;
+        optDiscount += Math.max(0, (unitMrp - unitSell) * qty);
+        optTax += lineTax;
+        return prevLine
+          ? { ...prevLine, quantity: qty, lineTax }
+          : { product: pid, variantId: item.variantId || null, quantity: qty, price: unitSell, mrp: unitMrp, gstRate, lineTax };
+      });
+      const sellingTotal = Math.max(0, optSubtotal - optDiscount);
+      const optShipping = sellingTotal > 0 && sellingTotal < 500 ? 50 : 0;
+      return {
+        subtotal: Number(optSubtotal.toFixed(2)),
+        discountAmount: Number(optDiscount.toFixed(2)),
+        taxAmount: Number(optTax.toFixed(2)),
+        shippingPrice: optShipping,
+        totalPrice: Number((sellingTotal + optTax + optShipping).toFixed(2)),
+        enrichedItems: optEnriched
+      };
+    });
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
         const payload = {
           orderItems: validItems.map(item => ({
             product: item._id || item.id,
@@ -287,15 +325,20 @@ export const CartProvider = ({ children }) => {
           userType: user?.userType
         };
         const response = await api.post('/orders/calculate-pricing', payload);
-        if (response.data.success) {
+        if (!cancelled && response.data.success) {
           setPricingBreakdown(response.data.data);
         }
       } catch (err) {
-        console.error('Failed to calculate pricing breakdown:', err);
+        if (!cancelled) {
+          console.error('Failed to calculate pricing breakdown:', err);
+        }
       }
-    };
+    }, 180);
 
-    calculatePricing();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [cart, user?.userType]);
 
   const cartTotal = pricingBreakdown.totalPrice;

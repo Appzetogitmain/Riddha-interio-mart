@@ -336,6 +336,49 @@ const OrderSchema = new mongoose.Schema({
     rating: Number,
     review: String,
     ratedAt: Date
+  },
+  // Porter-like dynamic logistics & pricing snapshot
+  logistics: {
+    vehicleTypeId: { type: mongoose.Schema.ObjectId, ref: 'VehicleType', default: null },
+    selectedVehicle: {
+      name: { type: String, default: '' },
+      code: { type: String, default: '' },
+      maxWeightKg: { type: Number, default: 0 },
+      maxVolumeCbm: { type: Number, default: 0 }
+    },
+    totalWeightKg: { type: Number, default: 0 },
+    totalVolumeCbm: { type: Number, default: 0 },
+    distanceKm: { type: Number, default: 0 },
+    distanceSource: {
+      type: String,
+      enum: ['google_maps', 'haversine', 'manual'],
+      default: 'haversine'
+    },
+    breakdown: {
+      baseFare: { type: Number, default: 0 },
+      distanceCharge: { type: Number, default: 0 },
+      loadingUnloadingCharge: { type: Number, default: 0 },
+      labourCharge: { type: Number, default: 0 },
+      floorDeliveryCharge: { type: Number, default: 0 },
+      tollParkingCharge: { type: Number, default: 0 },
+      specialHandlingCharge: { type: Number, default: 0 },
+      totalDeliveryCharge: { type: Number, default: 0 }
+    },
+    deliveryAddOns: {
+      floorNumber: { type: Number, default: 0 },
+      hasLift: { type: Boolean, default: true },
+      needsLabour: { type: Boolean, default: false },
+      helperCount: { type: Number, default: 0 }
+    },
+    requiresManualQuote: { type: Boolean, default: false },
+    manualQuoteStatus: {
+      type: String,
+      enum: ['none', 'pending', 'quoted', 'accepted', 'rejected'],
+      default: 'none'
+    },
+    manualQuoteAmount: { type: Number, default: 0 },
+    manualQuoteNotes: { type: String, default: '' },
+    quotedAt: { type: Date, default: null }
   }
 }, {
   timestamps: true

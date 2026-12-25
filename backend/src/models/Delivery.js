@@ -29,19 +29,27 @@ const DeliverySchema = new mongoose.Schema({
     enum: ['Bike', 'Van', 'Truck', 'Bicycle', 'Motorcycle', 'Scooter', 'Car'],
     default: 'Bike'
   },
+  // Reference to Admin-managed VehicleType master
+  vehicleTypeId: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'VehicleType',
+    default: null
+  },
   vehicleNumber: {
     type: String
   },
   vehicleDetails: {
     plateNumber: { type: String, default: '' },
     maxWeightCapacity: { type: Number, default: 20 }, // in kg
-    maxVolumeCapacity: { type: Number, default: 4 }   // maximum concurrent active shipments
+    maxVolumeCapacity: { type: Number, default: 4 },  // maximum concurrent active shipments
+    maxVolumeCbm: { type: Number, default: 0 }        // cargo volume capacity in CBM
   },
   activeShift: {
     isClockedIn: { type: Boolean, default: false },
     clockedInAt: { type: Date, default: null },
     currentPayloadWeight: { type: Number, default: 0 },
-    currentPayloadCount: { type: Number, default: 0 }
+    currentPayloadCount: { type: Number, default: 0 },
+    currentPayloadCbm: { type: Number, default: 0 }
   },
   documents: {
     rc: { type: String, default: "" },

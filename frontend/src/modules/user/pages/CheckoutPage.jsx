@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import CouponSelector from '../components/CouponSelector';
+import api from '../../../shared/utils/api';
 
 /* ── tiny reusable section card ── */
 const Card = ({ children, className = '' }) => (
@@ -33,6 +34,9 @@ const CheckoutPage = () => {
   const { cart, pricingBreakdown, loading: cartLoading } = useCart();
   const { address, isLoggedIn, fetchAddresses, loading: userLoading, user } = useUser();
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [deliveryAddOns, setDeliveryAddOns] = useState({ floorNumber: 0, hasLift: true, needsLabour: false, helperCount: 2 });
+  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   // Safety net: a per-product Max B2C Order Quantity can be set/lowered by the admin/seller
   // after an item was already added to cart (the cart/product pages block it going in, but
@@ -53,9 +57,47 @@ const CheckoutPage = () => {
 
   const subtotal       = pricingBreakdown?.subtotal     || 0;
   const gstAmount      = pricingBreakdown?.taxAmount    || 0;
-  const deliveryCharges= pricingBreakdown?.shippingPrice|| 0;
   const baseDiscount   = pricingBreakdown?.discountAmount|| 0;
   const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+
+  useEffect(() => {
+    if (!cart || cart.length === 0) {
+      setLogisticsEstimate(null);
+      setLogisticsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLogisticsLoading(true);
+    const destAddr = address
+      ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(', ')
+      : '';
+    const timer = setTimeout(() => {
+      api.post('/logistics/estimate', {
+        items: cart.map((item) => ({
+          productId: item.product || item._id,
+          quantity: item.quantity || 1
+        })),
+        destinationAddress: destAddr,
+        deliveryAddOns,
+        orderSubtotal: Math.max(0, subtotal - baseDiscount)
+      })
+        .then(({ data }) => {
+          if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLogisticsLoading(false);
+        });
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cart, address, deliveryAddOns, subtotal, baseDiscount]);
+
+  const deliveryCharges = logisticsEstimate?.isDynamicPricingEnabled
+    ? (logisticsEstimate.requiresManualQuote ? 0 : (logisticsEstimate.breakdown?.totalDeliveryCharge ?? 0))
+    : (pricingBreakdown?.shippingPrice || 0);
   const gstRates = (pricingBreakdown?.enrichedItems || [])
     .map((x) => x.gstRate)
     .filter((r) => r !== undefined && r !== null);
@@ -81,6 +123,7 @@ const CheckoutPage = () => {
     if (address.mobileNumber.length !== 10) { toast.error('Mobile must be 10 digits.'); return; }
     if (address.pincode.length !== 6)       { toast.error('Pincode must be 6 digits.'); return; }
     if (appliedCoupon) sessionStorage.setItem('applied_coupon', JSON.stringify(appliedCoupon));
+    sessionStorage.setItem('delivery_add_ons', JSON.stringify(deliveryAddOns));
     navigate('/payment');
   };
 
@@ -285,10 +328,64 @@ const CheckoutPage = () => {
                 </div>
                 {effectiveGst > 0 && <PriceLine label={gstLabel} value={`+₹${effectiveGst.toLocaleString('en-IN')}`} />}
                 <PriceLine
-                  label="Shipping"
-                  value={deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges}`}
-                  valueClass={deliveryCharges === 0 ? 'text-[#189D91] font-black' : ''}
+                  label={logisticsEstimate?.selectedVehicle?.name ? `Delivery (${logisticsEstimate.selectedVehicle.name})` : 'Shipping'}
+                  value={
+                    !logisticsEstimate && logisticsLoading
+                      ? 'Calculating...'
+                      : logisticsEstimate?.requiresManualQuote
+                      ? 'Manual Quote'
+                      : deliveryCharges === 0
+                      ? 'FREE'
+                      : `₹${deliveryCharges}`
+                  }
+                  valueClass={deliveryCharges === 0 && !logisticsEstimate?.requiresManualQuote ? 'text-[#189D91] font-black' : ''}
                 />
+                {logisticsEstimate?.isDynamicPricingEnabled && (
+                  <div className="p-3 bg-gray-50 border border-gray-100 space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between text-gray-600 font-semibold">
+                      <span>{logisticsEstimate.totalWeightKg} kg · {logisticsEstimate.distanceKm} km</span>
+                      {logisticsEstimate.googleMapsUrl && (
+                        <a
+                          href={logisticsEstimate.googleMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline font-bold"
+                        >
+                          Google Maps ↗
+                        </a>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-gray-200/70">
+                      <label className="flex items-center gap-1.5 text-gray-600">
+                        <span>Floor:</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="50"
+                          value={deliveryAddOns.floorNumber}
+                          onChange={(e) => setDeliveryAddOns((p) => ({ ...p, floorNumber: Math.max(0, Number(e.target.value) || 0) }))}
+                          className="w-12 px-1.5 py-0.5 border border-gray-200 bg-white text-center"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-gray-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={deliveryAddOns.hasLift}
+                          onChange={(e) => setDeliveryAddOns((p) => ({ ...p, hasLift: e.target.checked }))}
+                        />
+                        <span>Lift available</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 text-gray-600 cursor-pointer col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={deliveryAddOns.needsLabour}
+                          onChange={(e) => setDeliveryAddOns((p) => ({ ...p, needsLabour: e.target.checked }))}
+                        />
+                        <span>Request unloading labour</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
                 <AnimatePresence>
                   {appliedCoupon && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">

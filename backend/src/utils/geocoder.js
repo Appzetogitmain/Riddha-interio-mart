@@ -1,4 +1,7 @@
 const axios = require('axios');
+const cacheService = require('../services/cacheService');
+
+const GEOCODE_CACHE_TTL_SECONDS = 86400;
 
 /**
  * Geocodes a text address into latitude and longitude coordinates.
@@ -13,20 +16,29 @@ const geocodeAddress = async (address) => {
     return null;
   }
 
+  const trimmedAddress = address.trim();
+  const cacheKey = `geo:${trimmedAddress.toLowerCase()}`;
+  const cached = cacheService.get(cacheKey);
+  if (cached && typeof cached.latitude === 'number' && typeof cached.longitude === 'number') {
+    return cached;
+  }
+
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
 
   if (apiKey) {
     // 1. Google Maps Geocoding API (Production Setup)
     try {
-      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`;
-      const { data } = await axios.get(url);
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(trimmedAddress)}&key=${apiKey}`;
+      const { data } = await axios.get(url, { timeout: 4000 });
       
       if (data && data.status === 'OK' && data.results && data.results.length > 0) {
         const { lat, lng } = data.results[0].geometry.location;
-        console.log(`[Geocoder] Resolved via Google Maps API: ${address} -> (${lat}, ${lng})`);
-        return { latitude: lat, longitude: lng };
+        const coords = { latitude: lat, longitude: lng };
+        cacheService.set(cacheKey, coords, GEOCODE_CACHE_TTL_SECONDS);
+        console.log(`[Geocoder] Resolved via Google Maps API: ${trimmedAddress} -> (${lat}, ${lng})`);
+        return coords;
       } else {
-        console.warn(`[Geocoder] Google Maps API returned status: ${data.status} for address: ${address}`);
+        console.warn(`[Geocoder] Google Maps API returned status: ${data.status} for address: ${trimmedAddress}`);
       }
     } catch (err) {
       console.error('[Geocoder] Google Maps API request failed:', err.message);
@@ -35,17 +47,19 @@ const geocodeAddress = async (address) => {
 
   // 2. OpenStreetMap Nominatim API Fallback
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedAddress)}&limit=1`;
     const { data } = await axios.get(url, {
       headers: { 'User-Agent': 'RiddhaInterioMartLogistics/1.0' },
-      timeout: 5000
+      timeout: 3000
     });
     
     if (data && data.length > 0) {
       const lat = parseFloat(data[0].lat);
       const lng = parseFloat(data[0].lon);
-      console.log(`[Geocoder] Resolved via OpenStreetMap Nominatim: ${address} -> (${lat}, ${lng})`);
-      return { latitude: lat, longitude: lng };
+      const coords = { latitude: lat, longitude: lng };
+      cacheService.set(cacheKey, coords, GEOCODE_CACHE_TTL_SECONDS);
+      console.log(`[Geocoder] Resolved via OpenStreetMap Nominatim: ${trimmedAddress} -> (${lat}, ${lng})`);
+      return coords;
     }
   } catch (err) {
     console.warn('[Geocoder] OpenStreetMap Nominatim API failed:', err.message);
@@ -61,9 +75,11 @@ const geocodeAddress = async (address) => {
   
   const latitude = parseFloat((jaipurLat + randomLatOffset).toFixed(6));
   const longitude = parseFloat((jaipurLng + randomLngOffset).toFixed(6));
+  const mockCoords = { latitude, longitude };
+  cacheService.set(cacheKey, mockCoords, 3600);
   
-  console.log(`[Geocoder] Sandbox Mode: Generated Mock Coordinates for: ${address} -> (${latitude}, ${longitude})`);
-  return { latitude, longitude };
+  console.log(`[Geocoder] Sandbox Mode: Generated Mock Coordinates for: ${trimmedAddress} -> (${latitude}, ${longitude})`);
+  return mockCoords;
 };
 
 module.exports = {

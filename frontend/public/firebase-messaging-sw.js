@@ -2,8 +2,8 @@
 // Firebase Cloud Messaging Service Worker
 // This file MUST be in the root of the public folder (served at /firebase-messaging-sw.js)
 
-importScripts('https://www.gstatic.com/firebasejs/10.12.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.1/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/12.13.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/12.13.0/firebase-messaging-compat.js');
 
 // NOTE: These values are safe to expose in the service worker.
 // They are non-secret Firebase configuration keys (your Firebase project's public config).

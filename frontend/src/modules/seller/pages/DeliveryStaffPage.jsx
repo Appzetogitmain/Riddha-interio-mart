@@ -5,7 +5,7 @@ import api from '../../../shared/utils/api';
 import toast from 'react-hot-toast';
 import {
   LuTruck, LuPlus, LuSearch, LuPhone, LuCar, LuWallet,
-  LuPackage, LuRotateCcw, LuCalendar, LuMapPin, LuTrash2, LuChevronDown, LuCheck, LuX
+  LuPackage, LuRotateCcw, LuCalendar, LuMapPin, LuTrash2, LuChevronDown, LuCheck, LuX, LuPencil
 } from 'react-icons/lu';
 import { showConfirmModal } from '../../../shared/components/GlobalDialogProvider';
 import Pagination, { usePagination } from '../../../shared/components/Pagination';
@@ -38,18 +38,43 @@ const DeliveryStaffPage = () => {
     setModalOrderStatus('all');
   }, [detailPartnerKey]);
 
-  // Add Staff Form
+  // Add / Edit Staff Form
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingStaffId, setEditingStaffId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [newStaff, setNewStaff] = useState({ name: '', phone: '', vehicleNumber: '', drivingLicense: '' });
+  const [vehicleTypes, setVehicleTypes] = useState([]);
+  const EMPTY_STAFF = {
+    name: '',
+    phone: '',
+    vehicleNumber: '',
+    drivingLicense: '',
+    vehicleTypeId: '',
+    vehicleTypeName: '',
+    maxWeightKg: '',
+    lengthCm: '',
+    widthCm: '',
+    heightCm: '',
+    baseFare: '',
+    baseDistanceKm: '',
+    perKmRate: '',
+    minimumFare: ''
+  };
+  const [newStaff, setNewStaff] = useState(EMPTY_STAFF);
+  const [formErrors, setFormErrors] = useState({});
 
   const fetchOverview = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/seller/staff/overview');
+      const [res, vtRes] = await Promise.all([
+        api.get('/seller/staff/overview'),
+        api.get('/logistics/vehicles').catch(() => null)
+      ]);
       if (res.data?.success) {
         setPartners(res.data.data?.partners || []);
         setSummary(res.data.data?.summary || {});
+      }
+      if (vtRes?.data?.success) {
+        setVehicleTypes(vtRes.data.data || []);
       }
     } catch (err) {
       console.error('Failed to fetch delivery staff overview:', err);
@@ -63,22 +88,123 @@ const DeliveryStaffPage = () => {
     fetchOverview();
   }, []);
 
+  const handleVehicleTypeSelect = (vtId) => {
+    const vt = vehicleTypes.find((v) => v._id === vtId);
+    if (!vt) {
+      setNewStaff((s) => ({ ...s, vehicleTypeId: '', vehicleTypeName: '' }));
+      return;
+    }
+    setNewStaff((s) => ({
+      ...s,
+      vehicleTypeId: vt._id,
+      vehicleTypeName: vt.name,
+      maxWeightKg: String(vt.maxWeightKg ?? ''),
+      lengthCm: String(vt.loadingDimensions?.lengthCm ?? ''),
+      widthCm: String(vt.loadingDimensions?.widthCm ?? ''),
+      heightCm: String(vt.loadingDimensions?.heightCm ?? ''),
+      baseFare: String(vt.baseFare ?? ''),
+      baseDistanceKm: String(vt.baseDistanceKm ?? ''),
+      perKmRate: String(vt.perKmRate ?? ''),
+      minimumFare: String(vt.minimumFare ?? '')
+    }));
+  };
+
+  const validateStaffForm = (data) => {
+    const errors = {};
+    const cleanName = (data.name || '').trim();
+    const cleanPhone = (data.phone || '').replace(/\D/g, '');
+    const cleanVehicleNo = (data.vehicleNumber || '').replace(/[\s-]/g, '').toUpperCase();
+    const cleanDL = (data.drivingLicense || '').trim().toUpperCase();
+
+    if (!cleanName || !/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(cleanName)) {
+      errors.name = 'Enter a valid name (letters only, 2–60 chars)';
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      errors.phone = 'Enter a valid 10-digit mobile number (starts with 6–9)';
+    }
+    if (cleanVehicleNo && !/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(cleanVehicleNo)) {
+      errors.vehicleNumber = 'Invalid format (e.g. MP09AB1234)';
+    }
+    if (cleanDL && !/^[A-Z]{2}[0-9]{2}[\s-]?[0-9]{4,11}$/.test(cleanDL)) {
+      errors.drivingLicense = 'Invalid DL format (e.g. MP09 20200012345)';
+    }
+    if (!data.vehicleTypeId) {
+      errors.vehicleTypeId = 'Select a vehicle type for fare calculation';
+    }
+    return errors;
+  };
+
+  const openAddStaffForm = () => {
+    setEditingStaffId(null);
+    setNewStaff(EMPTY_STAFF);
+    setFormErrors({});
+    setShowAddForm(true);
+  };
+
+  const openEditStaffForm = (staff) => {
+    setEditingStaffId(staff.id);
+    setNewStaff({
+      name: staff.name || '',
+      phone: staff.phone || '',
+      vehicleNumber: staff.vehicleNumber || '',
+      drivingLicense: staff.drivingLicense || '',
+      vehicleTypeId: staff.vehicleTypeId ? String(staff.vehicleTypeId) : '',
+      vehicleTypeName: staff.vehicleTypeName || '',
+      maxWeightKg: staff.maxWeightKg > 0 ? String(staff.maxWeightKg) : '',
+      lengthCm: staff.loadingDimensions?.lengthCm ? String(staff.loadingDimensions.lengthCm) : '',
+      widthCm: staff.loadingDimensions?.widthCm ? String(staff.loadingDimensions.widthCm) : '',
+      heightCm: staff.loadingDimensions?.heightCm ? String(staff.loadingDimensions.heightCm) : '',
+      baseFare: staff.baseFare !== null && staff.baseFare !== undefined ? String(staff.baseFare) : '',
+      baseDistanceKm: staff.baseDistanceKm !== null && staff.baseDistanceKm !== undefined ? String(staff.baseDistanceKm) : '',
+      perKmRate: staff.perKmRate !== null && staff.perKmRate !== undefined ? String(staff.perKmRate) : '',
+      minimumFare: staff.minimumFare !== null && staff.minimumFare !== undefined ? String(staff.minimumFare) : ''
+    });
+    setFormErrors({});
+    setShowAddForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleAddStaff = async (e) => {
     e.preventDefault();
-    if (!newStaff.name.trim() || !newStaff.phone.trim()) {
-      return toast.error('Staff name and phone number are required');
+    const errors = validateStaffForm(newStaff);
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error(Object.values(errors)[0]);
+      return;
     }
     try {
       setSaving(true);
-      const res = await api.post('/seller/staff', newStaff);
+      const payload = {
+        name: newStaff.name.trim(),
+        phone: newStaff.phone.replace(/\D/g, ''),
+        vehicleNumber: newStaff.vehicleNumber.replace(/[\s-]/g, '').toUpperCase(),
+        drivingLicense: newStaff.drivingLicense.trim().toUpperCase(),
+        vehicleTypeId: newStaff.vehicleTypeId,
+        vehicleTypeName: newStaff.vehicleTypeName,
+        maxWeightKg: newStaff.maxWeightKg !== '' ? Number(newStaff.maxWeightKg) : undefined,
+        loadingDimensions: {
+          lengthCm: Number(newStaff.lengthCm) || 0,
+          widthCm: Number(newStaff.widthCm) || 0,
+          heightCm: Number(newStaff.heightCm) || 0
+        },
+        baseFare: newStaff.baseFare !== '' ? Number(newStaff.baseFare) : undefined,
+        baseDistanceKm: newStaff.baseDistanceKm !== '' ? Number(newStaff.baseDistanceKm) : undefined,
+        perKmRate: newStaff.perKmRate !== '' ? Number(newStaff.perKmRate) : undefined,
+        minimumFare: newStaff.minimumFare !== '' ? Number(newStaff.minimumFare) : undefined
+      };
+      const res = editingStaffId
+        ? await api.put(`/seller/staff/${editingStaffId}`, payload)
+        : await api.post('/seller/staff', payload);
       if (res.data?.success) {
-        toast.success('Delivery staff added successfully');
-        setNewStaff({ name: '', phone: '', vehicleNumber: '', drivingLicense: '' });
+        toast.success(editingStaffId ? 'Delivery staff updated successfully' : 'Delivery staff & vehicle added successfully');
+        setNewStaff(EMPTY_STAFF);
+        setEditingStaffId(null);
+        setFormErrors({});
         setShowAddForm(false);
         await fetchOverview();
       }
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to add delivery staff');
+      toast.error(err.response?.data?.error || 'Failed to save delivery staff');
     } finally {
       setSaving(false);
     }
@@ -113,6 +239,11 @@ const DeliveryStaffPage = () => {
       );
     });
   }, [partners, typeFilter, partnerSearch]);
+
+  const sellerStaffList = useMemo(
+    () => partners.filter((p) => p.type === 'seller-managed'),
+    [partners]
+  );
 
   const selectedPartner = useMemo(
     () => partners.find((p) => p.key === selectedPartnerKey) || null,
@@ -205,7 +336,7 @@ const DeliveryStaffPage = () => {
             </Link>
             <button
               type="button"
-              onClick={() => setShowAddForm((v) => !v)}
+              onClick={() => (showAddForm && !editingStaffId ? setShowAddForm(false) : openAddStaffForm())}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold shadow-sm cursor-pointer"
             >
               <LuPlus size={15} />
@@ -236,44 +367,217 @@ const DeliveryStaffPage = () => {
 
         {/* Add Delivery Staff Form */}
         {showAddForm && (
-          <form onSubmit={handleAddStaff} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Add New Delivery Staff</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <input
-                type="text"
-                placeholder="Full Name *"
-                value={newStaff.name}
-                onChange={(e) => setNewStaff((s) => ({ ...s, name: e.target.value }))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
-                required
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number *"
-                value={newStaff.phone}
-                onChange={(e) => setNewStaff((s) => ({ ...s, phone: e.target.value }))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
-                required
-              />
-              <input
-                type="text"
-                placeholder="Vehicle Number (e.g. MP09AB1234)"
-                value={newStaff.vehicleNumber}
-                onChange={(e) => setNewStaff((s) => ({ ...s, vehicleNumber: e.target.value }))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
-              />
-              <input
-                type="text"
-                placeholder="Driving License No."
-                value={newStaff.drivingLicense}
-                onChange={(e) => setNewStaff((s) => ({ ...s, drivingLicense: e.target.value }))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
-              />
+          <form onSubmit={handleAddStaff} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                {editingStaffId ? 'Edit Delivery Staff & Vehicle Details' : 'Add New Delivery Staff & Vehicle Details'}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Provide the delivery boy&apos;s details and vehicle configuration so the system can calculate accurate logistics fares.
+              </p>
             </div>
+
+            {/* Staff Personal & License Details */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Rajesh Kumar"
+                  maxLength={60}
+                  value={newStaff.name}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/[^A-Za-z\s.'-]/g, '');
+                    setNewStaff((s) => ({ ...s, name: val }));
+                    if (formErrors.name) setFormErrors((er) => ({ ...er, name: undefined }));
+                  }}
+                  className={`w-full bg-slate-50 border rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none ${
+                    formErrors.name ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-[#189D91]'
+                  }`}
+                  required
+                />
+                {formErrors.name && <p className="text-[11px] text-rose-600 mt-1">{formErrors.name}</p>}
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number *</label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="10-digit mobile number"
+                  value={newStaff.phone}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                    setNewStaff((s) => ({ ...s, phone: val }));
+                    if (formErrors.phone) setFormErrors((er) => ({ ...er, phone: undefined }));
+                  }}
+                  className={`w-full bg-slate-50 border rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none ${
+                    formErrors.phone ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-[#189D91]'
+                  }`}
+                  required
+                />
+                {formErrors.phone && <p className="text-[11px] text-rose-600 mt-1">{formErrors.phone}</p>}
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Vehicle Number</label>
+                <input
+                  type="text"
+                  maxLength={13}
+                  placeholder="e.g. MP09AB1234"
+                  value={newStaff.vehicleNumber}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9\s-]/g, '');
+                    setNewStaff((s) => ({ ...s, vehicleNumber: val }));
+                    if (formErrors.vehicleNumber) setFormErrors((er) => ({ ...er, vehicleNumber: undefined }));
+                  }}
+                  className={`w-full bg-slate-50 border rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none ${
+                    formErrors.vehicleNumber ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-[#189D91]'
+                  }`}
+                />
+                {formErrors.vehicleNumber && <p className="text-[11px] text-rose-600 mt-1">{formErrors.vehicleNumber}</p>}
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Driving License No.</label>
+                <input
+                  type="text"
+                  maxLength={20}
+                  placeholder="e.g. MP09 20200012345"
+                  value={newStaff.drivingLicense}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9\s-]/g, '');
+                    setNewStaff((s) => ({ ...s, drivingLicense: val }));
+                    if (formErrors.drivingLicense) setFormErrors((er) => ({ ...er, drivingLicense: undefined }));
+                  }}
+                  className={`w-full bg-slate-50 border rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none ${
+                    formErrors.drivingLicense ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-[#189D91]'
+                  }`}
+                />
+                {formErrors.drivingLicense && <p className="text-[11px] text-rose-600 mt-1">{formErrors.drivingLicense}</p>}
+              </div>
+            </div>
+
+            {/* Vehicle Type, Capacity & Logistics Fare Details */}
+            <div className="pt-3 border-t border-slate-100 space-y-3">
+              <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <LuTruck size={14} className="text-[#189D91]" />
+                Vehicle Capacity &amp; Logistics Fare Rate Card
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Vehicle Type *</label>
+                  <select
+                    value={newStaff.vehicleTypeId}
+                    onChange={(e) => handleVehicleTypeSelect(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#189D91]"
+                    required
+                  >
+                    <option value="">Select Vehicle...</option>
+                    {vehicleTypes.map((vt) => (
+                      <option key={vt._id} value={vt._id}>
+                        {vt.name} (Up to {vt.maxWeightKg} kg)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Max Weight (kg)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 750"
+                    value={newStaff.maxWeightKg}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, maxWeightKg: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Length (cm)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 215"
+                    value={newStaff.lengthCm}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, lengthCm: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Width (cm)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 145"
+                    value={newStaff.widthCm}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, widthCm: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Height (cm)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 125"
+                    value={newStaff.heightCm}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, heightCm: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Base Fare (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 300"
+                    value={newStaff.baseFare}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, baseFare: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Base Distance (km)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 2"
+                    value={newStaff.baseDistanceKm}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, baseDistanceKm: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Per-Km Rate (₹/km)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 24"
+                    value={newStaff.perKmRate}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, perKmRate: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Minimum Fare (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 300"
+                    value={newStaff.minimumFare}
+                    onChange={(e) => setNewStaff((s) => ({ ...s, minimumFare: e.target.value }))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#189D91]"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setShowAddForm(false)}
+                onClick={() => { setShowAddForm(false); setEditingStaffId(null); setFormErrors({}); }}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
               >
                 Cancel
@@ -283,7 +587,7 @@ const DeliveryStaffPage = () => {
                 disabled={saving}
                 className="px-5 py-2 rounded-xl bg-[#189D91] hover:bg-[#14847a] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
-                {saving ? 'Saving...' : 'Save Staff'}
+                {saving ? 'Saving...' : editingStaffId ? 'Update Staff' : 'Save Staff'}
               </button>
             </div>
           </form>
@@ -427,8 +731,19 @@ const DeliveryStaffPage = () => {
                 </div>
                 <div className="flex flex-wrap gap-4 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1"><LuPhone size={12} /> {selectedPartner.phone || '—'}</span>
+                  {selectedPartner.vehicleTypeName && (
+                    <span className="inline-flex items-center gap-1">
+                      <LuTruck size={12} /> {selectedPartner.vehicleTypeName}
+                      {selectedPartner.maxWeightKg > 0 ? ` (${selectedPartner.maxWeightKg} kg)` : ''}
+                    </span>
+                  )}
                   {selectedPartner.vehicleNumber && (
                     <span className="inline-flex items-center gap-1"><LuCar size={12} /> {selectedPartner.vehicleNumber}</span>
+                  )}
+                  {selectedPartner.baseFare !== null && selectedPartner.baseFare !== undefined && (
+                    <span className="inline-flex items-center gap-1 text-[#189D91] font-semibold">
+                      Fare: ₹{selectedPartner.baseFare} ({selectedPartner.baseDistanceKm ?? 2}km) + ₹{selectedPartner.perKmRate ?? 0}/km
+                    </span>
                   )}
                   {selectedPartner.drivingLicense && <span>DL: {selectedPartner.drivingLicense}</span>}
                 </div>
@@ -453,18 +768,145 @@ const DeliveryStaffPage = () => {
                   </div>
                 )}
                 {selectedPartner.type === 'seller-managed' && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteStaff(selectedPartner.id, selectedPartner.name)}
-                    className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <LuTrash2 size={13} /> Remove Staff
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditStaffForm(selectedPartner)}
+                      className="px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <LuPencil size={13} /> Edit Staff
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteStaff(selectedPartner.id, selectedPartner.name)}
+                      className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <LuTrash2 size={13} /> Remove Staff
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
           </div>
         )}
+
+        {/* My Delivery Staff List (with Edit & Remove) */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                My Delivery Staff ({sellerStaffList.length})
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Self-managed delivery boys with their vehicle configuration and logistics rate cards.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openAddStaffForm}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#189D91]/10 text-[#189D91] hover:bg-[#189D91]/20 text-xs font-bold cursor-pointer shrink-0"
+            >
+              <LuPlus size={14} /> Add Staff
+            </button>
+          </div>
+          {loading ? (
+            <div className="py-10 text-center text-xs text-slate-400">Loading staff list...</div>
+          ) : sellerStaffList.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-500">
+              No self-managed delivery staff added yet. Click &ldquo;Add Delivery Staff&rdquo; to register your first driver &amp; vehicle.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Staff Name &amp; Phone</th>
+                    <th className="px-4 py-3">Vehicle &amp; Reg. No</th>
+                    <th className="px-4 py-3">Capacity &amp; Dimensions</th>
+                    <th className="px-4 py-3">Fare Rate Card</th>
+                    <th className="px-4 py-3 text-center">Orders</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sellerStaffList.map((staff) => (
+                    <tr key={staff.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => setDetailPartnerKey(staff.key)}
+                          className="font-bold text-slate-900 hover:text-[#189D91] hover:underline text-left cursor-pointer"
+                        >
+                          {staff.name}
+                        </button>
+                        <p className="text-[11px] text-slate-500">{staff.phone}</p>
+                        {staff.drivingLicense && (
+                          <p className="text-[10px] text-slate-400">DL: {staff.drivingLicense}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-800">
+                          {staff.vehicleTypeName || <span className="text-amber-600">Not configured</span>}
+                        </p>
+                        {staff.vehicleNumber && (
+                          <p className="text-[11px] text-slate-500 font-mono">{staff.vehicleNumber}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        <p className="font-semibold text-slate-800">
+                          {staff.maxWeightKg > 0 ? `Up to ${staff.maxWeightKg} kg` : '—'}
+                        </p>
+                        {staff.loadingDimensions?.lengthCm > 0 && (
+                          <p className="text-[10px] text-slate-400">
+                            {staff.loadingDimensions.lengthCm}×{staff.loadingDimensions.widthCm}×{staff.loadingDimensions.heightCm} cm
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {staff.baseFare !== null && staff.baseFare !== undefined ? (
+                          <div>
+                            <p className="font-semibold text-[#189D91]">
+                              ₹{staff.baseFare} ({staff.baseDistanceKm ?? 2} km) + ₹{staff.perKmRate ?? 0}/km
+                            </p>
+                            {staff.minimumFare != null && (
+                              <p className="text-[10px] text-slate-400">Min fare: ₹{staff.minimumFare}</p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="font-bold text-slate-800">{staff.stats?.totalAssigned || 0}</span>
+                        <span className="text-[10px] text-slate-400 block">
+                          {staff.stats?.delivered || 0} delivered
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditStaffForm(staff)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <LuPencil size={12} /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteStaff(staff.id, staff.name)}
+                            className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <LuTrash2 size={12} /> Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
         {/* Order Assignment History Table */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

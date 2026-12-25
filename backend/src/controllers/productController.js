@@ -3,6 +3,34 @@ const Seller = require('../models/Seller');
 const paginate = require('../utils/paginate');
 const escapeRegex = require('../utils/escapeRegex');
 
+// Normalize numeric shipping dimensions & keep Product.weight in sync with shippingDimensions.weightKg
+const syncShippingDimensions = (body) => {
+  if (!body || typeof body !== 'object') return;
+  const sd = body.shippingDimensions;
+  if (sd && typeof sd === 'object') {
+    const num = (v) => (v === '' || v === null || v === undefined ? 0 : Math.max(0, Number(v) || 0));
+    const normalized = {
+      lengthCm: num(sd.lengthCm),
+      widthCm: num(sd.widthCm),
+      heightCm: num(sd.heightCm),
+      weightKg: sd.weightKg === '' || sd.weightKg === null || sd.weightKg === undefined ? null : Math.max(0, Number(sd.weightKg) || 0),
+      isFragile: Boolean(sd.isFragile),
+      requiresHeavyHandling: Boolean(sd.requiresHeavyHandling)
+    };
+    body.shippingDimensions = normalized;
+    if (normalized.weightKg !== null && normalized.weightKg > 0 && (body.weight === undefined || body.weight === null || body.weight === '')) {
+      body.weight = normalized.weightKg;
+    }
+  }
+  if (body.weight !== undefined && body.weight !== null && body.weight !== '') {
+    const w = Math.max(0, Number(body.weight) || 0);
+    body.weight = w;
+    if (body.shippingDimensions && (body.shippingDimensions.weightKg === null || body.shippingDimensions.weightKg === 0)) {
+      body.shippingDimensions.weightKg = w;
+    }
+  }
+};
+
 // @desc    Get all products (Filter by Verified Sellers only for Public)
 exports.getProducts = async (req, res, next) => {
   try {
@@ -578,6 +606,7 @@ exports.getSearchSuggestions = async (req, res, next) => {
 exports.createProduct = async (req, res, next) => {
   try {
     const { source = 'new' } = req.body;
+    syncShippingDimensions(req.body);
     
     // Clean up empty string fields to avoid BSON CastErrors
     ['category', 'subcategory', 'subsubcategory', 'brand'].forEach(field => {
@@ -1060,6 +1089,7 @@ exports.deleteProduct = async (req, res, next) => {
 // @desc    Update product
 exports.updateProduct = async (req, res, next) => {
   try {
+    syncShippingDimensions(req.body);
     let product = await Product.findById(req.params.id);
 
     if (!product) {

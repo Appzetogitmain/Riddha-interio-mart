@@ -17,25 +17,206 @@ exports.getStaff = async (req, res) => {
 // @access  Private/Seller
 exports.createStaff = async (req, res) => {
   try {
-    const { name, phone, vehicleNumber, drivingLicense, drivingLicenseImage } = req.body;
+    const {
+      name,
+      phone,
+      vehicleNumber,
+      drivingLicense,
+      drivingLicenseImage,
+      vehicleTypeId,
+      vehicleTypeName,
+      maxWeightKg,
+      loadingDimensions,
+      baseFare,
+      baseDistanceKm,
+      perKmRate,
+      minimumFare
+    } = req.body;
 
-    if (!name || !name.trim()) {
-      return res.status(400).json({ success: false, error: 'Staff name is required' });
+    const cleanName = (name || '').trim();
+    const cleanPhone = (phone || '').replace(/\D/g, '');
+    const cleanVehicleNo = (vehicleNumber || '').replace(/[\s-]/g, '').toUpperCase();
+    const cleanDL = (drivingLicense || '').trim().toUpperCase();
+
+    if (!cleanName || !/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(cleanName)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid full name (letters only, 2-60 characters)'
+      });
     }
-    if (!phone || !phone.trim()) {
-      return res.status(400).json({ success: false, error: 'Staff phone number is required' });
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid 10-digit mobile number starting with 6-9'
+      });
     }
+    if (cleanVehicleNo && !/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(cleanVehicleNo)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid vehicle number format (e.g. MP09AB1234)'
+      });
+    }
+    if (cleanDL && !/^[A-Z]{2}[0-9]{2}[\s-]?[0-9]{4,11}$/.test(cleanDL)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid driving license format (e.g. MP09 20200012345)'
+      });
+    }
+
+    let linkedVehicle = null;
+    if (vehicleTypeId) {
+      const VehicleType = require('../models/VehicleType');
+      linkedVehicle = await VehicleType.findById(vehicleTypeId).lean();
+    }
+
+    const toOptionalNum = (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+
+    const dims = {
+      lengthCm: Math.max(0, Number(loadingDimensions?.lengthCm) || linkedVehicle?.loadingDimensions?.lengthCm || 0),
+      widthCm: Math.max(0, Number(loadingDimensions?.widthCm) || linkedVehicle?.loadingDimensions?.widthCm || 0),
+      heightCm: Math.max(0, Number(loadingDimensions?.heightCm) || linkedVehicle?.loadingDimensions?.heightCm || 0)
+    };
+    const eff = linkedVehicle?.packingEfficiency || 0.85;
+    const computedCbm =
+      dims.lengthCm > 0 && dims.widthCm > 0 && dims.heightCm > 0
+        ? Number((((dims.lengthCm * dims.widthCm * dims.heightCm) / 1000000) * eff).toFixed(4))
+        : (linkedVehicle?.maxVolumeCbm || 0);
+
+    const resolvedMaxWeight = toOptionalNum(maxWeightKg) ?? (linkedVehicle?.maxWeightKg || 0);
 
     const staff = await SellerStaff.create({
       seller: req.user.id,
-      name: name.trim(),
-      phone: phone.trim(),
-      vehicleNumber: (vehicleNumber || '').trim(),
-      drivingLicense: (drivingLicense || '').trim(),
+      name: cleanName,
+      phone: cleanPhone,
+      vehicleNumber: cleanVehicleNo,
+      vehicleTypeId: linkedVehicle?._id || null,
+      vehicleTypeName: (vehicleTypeName || linkedVehicle?.name || '').trim(),
+      vehicleCode: (linkedVehicle?.code || '').trim(),
+      maxWeightKg: resolvedMaxWeight,
+      loadingDimensions: dims,
+      maxVolumeCbm: computedCbm,
+      baseFare: toOptionalNum(baseFare) ?? (linkedVehicle ? linkedVehicle.baseFare : null),
+      baseDistanceKm: toOptionalNum(baseDistanceKm) ?? (linkedVehicle ? linkedVehicle.baseDistanceKm : null),
+      perKmRate: toOptionalNum(perKmRate) ?? (linkedVehicle ? linkedVehicle.perKmRate : null),
+      minimumFare: toOptionalNum(minimumFare) ?? (linkedVehicle ? linkedVehicle.minimumFare : null),
+      drivingLicense: cleanDL,
       drivingLicenseImage: (drivingLicenseImage || '').trim()
     });
 
     res.status(201).json({ success: true, data: staff });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Update a delivery staff member for the logged-in seller
+// @route   PUT /api/seller/staff/:id
+// @access  Private/Seller
+exports.updateStaff = async (req, res) => {
+  try {
+    const staff = await SellerStaff.findById(req.params.id);
+    if (!staff || !staff.isActive) {
+      return res.status(404).json({ success: false, error: 'Staff member not found' });
+    }
+    if (staff.seller.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Not authorized' });
+    }
+
+    const {
+      name,
+      phone,
+      vehicleNumber,
+      drivingLicense,
+      drivingLicenseImage,
+      vehicleTypeId,
+      vehicleTypeName,
+      maxWeightKg,
+      loadingDimensions,
+      baseFare,
+      baseDistanceKm,
+      perKmRate,
+      minimumFare
+    } = req.body;
+
+    const cleanName = (name ?? staff.name ?? '').trim();
+    const cleanPhone = (phone ?? staff.phone ?? '').replace(/\D/g, '');
+    const cleanVehicleNo = (vehicleNumber ?? staff.vehicleNumber ?? '').replace(/[\s-]/g, '').toUpperCase();
+    const cleanDL = (drivingLicense ?? staff.drivingLicense ?? '').trim().toUpperCase();
+
+    if (!cleanName || !/^[A-Za-z][A-Za-z\s.'-]{1,59}$/.test(cleanName)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid full name (letters only, 2-60 characters)'
+      });
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid 10-digit mobile number starting with 6-9'
+      });
+    }
+    if (cleanVehicleNo && !/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(cleanVehicleNo)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid vehicle number format (e.g. MP09AB1234)'
+      });
+    }
+    if (cleanDL && !/^[A-Z]{2}[0-9]{2}[\s-]?[0-9]{4,11}$/.test(cleanDL)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid driving license format (e.g. MP09 20200012345)'
+      });
+    }
+
+    let linkedVehicle = null;
+    if (vehicleTypeId) {
+      const VehicleType = require('../models/VehicleType');
+      linkedVehicle = await VehicleType.findById(vehicleTypeId).lean();
+    }
+
+    const toOptionalNum = (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+
+    const dims = {
+      lengthCm: Math.max(0, Number(loadingDimensions?.lengthCm) || linkedVehicle?.loadingDimensions?.lengthCm || 0),
+      widthCm: Math.max(0, Number(loadingDimensions?.widthCm) || linkedVehicle?.loadingDimensions?.widthCm || 0),
+      heightCm: Math.max(0, Number(loadingDimensions?.heightCm) || linkedVehicle?.loadingDimensions?.heightCm || 0)
+    };
+    const eff = linkedVehicle?.packingEfficiency || 0.85;
+    const computedCbm =
+      dims.lengthCm > 0 && dims.widthCm > 0 && dims.heightCm > 0
+        ? Number((((dims.lengthCm * dims.widthCm * dims.heightCm) / 1000000) * eff).toFixed(4))
+        : (linkedVehicle?.maxVolumeCbm || 0);
+
+    staff.name = cleanName;
+    staff.phone = cleanPhone;
+    staff.vehicleNumber = cleanVehicleNo;
+    staff.drivingLicense = cleanDL;
+    if (drivingLicenseImage !== undefined) {
+      staff.drivingLicenseImage = String(drivingLicenseImage || '').trim();
+    }
+    if (vehicleTypeId !== undefined) {
+      staff.vehicleTypeId = linkedVehicle?._id || null;
+      staff.vehicleTypeName = (vehicleTypeName || linkedVehicle?.name || '').trim();
+      staff.vehicleCode = (linkedVehicle?.code || '').trim();
+    }
+    staff.maxWeightKg = toOptionalNum(maxWeightKg) ?? (linkedVehicle?.maxWeightKg || 0);
+    staff.loadingDimensions = dims;
+    staff.maxVolumeCbm = computedCbm;
+    staff.baseFare = toOptionalNum(baseFare) ?? (linkedVehicle ? linkedVehicle.baseFare : null);
+    staff.baseDistanceKm = toOptionalNum(baseDistanceKm) ?? (linkedVehicle ? linkedVehicle.baseDistanceKm : null);
+    staff.perKmRate = toOptionalNum(perKmRate) ?? (linkedVehicle ? linkedVehicle.perKmRate : null);
+    staff.minimumFare = toOptionalNum(minimumFare) ?? (linkedVehicle ? linkedVehicle.minimumFare : null);
+
+    await staff.save();
+    res.status(200).json({ success: true, data: staff });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -134,6 +315,16 @@ exports.getStaffOverview = async (req, res) => {
         name: s.name,
         phone: s.phone,
         vehicleNumber: s.vehicleNumber || '',
+        vehicleTypeId: s.vehicleTypeId || null,
+        vehicleTypeName: s.vehicleTypeName || '',
+        vehicleCode: s.vehicleCode || '',
+        maxWeightKg: Number(s.maxWeightKg || 0),
+        loadingDimensions: s.loadingDimensions || { lengthCm: 0, widthCm: 0, heightCm: 0 },
+        maxVolumeCbm: Number(s.maxVolumeCbm || 0),
+        baseFare: s.baseFare ?? null,
+        baseDistanceKm: s.baseDistanceKm ?? null,
+        perKmRate: s.perKmRate ?? null,
+        minimumFare: s.minimumFare ?? null,
         drivingLicense: s.drivingLicense || '',
         rating: 4.9,
         wallet: null,

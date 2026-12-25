@@ -40,7 +40,10 @@ exports.broadcastNewOrder = async (orderId) => {
     // If order already has a deliveryBoy, do not dispatch
     if (order.deliveryBoy) return;
 
-    const orderWeight = await calculateOrderWeight(order);
+    const orderWeight = order.logistics?.totalWeightKg > 0
+      ? order.logistics.totalWeightKg
+      : await calculateOrderWeight(order);
+    const orderCbm = order.logistics?.totalVolumeCbm || 0;
     const eligibleVehicles = getEligibleVehicles(orderWeight);
     const pincode = order.shippingAddress?.pincode;
 
@@ -49,12 +52,34 @@ exports.broadcastNewOrder = async (orderId) => {
       return;
     }
 
+    // Match by dynamic VehicleTypeId when logistics vehicle is set, with legacy vehicleType fallback
+    let vehicleMatchQuery = { vehicleType: { $in: eligibleVehicles } };
+    if (order.logistics?.vehicleTypeId) {
+      const VehicleType = require('../models/VehicleType');
+      const fittingTypes = await VehicleType.find({
+        isActive: true,
+        maxWeightKg: { $gte: orderWeight },
+        ...(orderCbm > 0 ? { $or: [{ maxVolumeCbm: 0 }, { maxVolumeCbm: { $gte: orderCbm } }] } : {})
+      }).select('_id legacyCategory').lean();
+
+      if (fittingTypes.length > 0) {
+        const fittingIds = fittingTypes.map((v) => v._id);
+        const fittingLegacy = [...new Set(fittingTypes.map((v) => v.legacyCategory).filter(Boolean))];
+        vehicleMatchQuery = {
+          $or: [
+            { vehicleTypeId: { $in: fittingIds } },
+            { vehicleTypeId: null, vehicleType: { $in: fittingLegacy.length > 0 ? fittingLegacy : eligibleVehicles } }
+          ]
+        };
+      }
+    }
+
     // Find online, clocked-in, under-capacity riders in the service pincode zone
     const riders = await Delivery.find({
       status: 'Available',
       'activeShift.isClockedIn': true,
       servicePincodes: pincode,
-      vehicleType: { $in: eligibleVehicles }
+      ...vehicleMatchQuery
     });
 
     // Filter riders who have rejected this order in the last 24 hours
@@ -80,6 +105,11 @@ exports.broadcastNewOrder = async (orderId) => {
       const weightLimit = rider.vehicleDetails?.maxWeightCapacity || 20;
       const currentWeight = rider.activeShift?.currentPayloadWeight || 0;
       if (currentWeight + orderWeight > weightLimit) return false;
+
+      // 4. Check cargo CBM capacity if configured
+      const cbmLimit = rider.vehicleDetails?.maxVolumeCbm || 0;
+      const currentCbm = rider.activeShift?.currentPayloadCbm || 0;
+      if (cbmLimit > 0 && orderCbm > 0 && currentCbm + orderCbm > cbmLimit) return false;
 
       return true;
     });

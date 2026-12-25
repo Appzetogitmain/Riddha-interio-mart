@@ -77,6 +77,111 @@ const DeliveryOptionsForm = ({ formData, handleFieldChange }) => {
       </div>
 
       {/* Free / Reduced Delivery */}
+      {/* Shipping Dimensions & Weight (Porter-like Logistics) */}
+      <div className="space-y-3 pt-4 border-t border-slate-100">
+        <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider ml-1 block">
+          Shipping Dimensions & Weight (For Auto Vehicle Selection)
+        </label>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <span className="text-[10px] text-slate-500 block mb-1">Length (cm)</span>
+            <input
+              type="number"
+              min="0"
+              placeholder="e.g. 120"
+              value={formData.shippingDimensions?.lengthCm ?? ''}
+              onChange={(e) =>
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  lengthCm: e.target.value
+                })
+              }
+              className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+            />
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block mb-1">Width (cm)</span>
+            <input
+              type="number"
+              min="0"
+              placeholder="e.g. 80"
+              value={formData.shippingDimensions?.widthCm ?? ''}
+              onChange={(e) =>
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  widthCm: e.target.value
+                })
+              }
+              className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+            />
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block mb-1">Height (cm)</span>
+            <input
+              type="number"
+              min="0"
+              placeholder="e.g. 60"
+              value={formData.shippingDimensions?.heightCm ?? ''}
+              onChange={(e) =>
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  heightCm: e.target.value
+                })
+              }
+              className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+            />
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block mb-1">Weight (kg)</span>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              placeholder="e.g. 25"
+              value={formData.shippingDimensions?.weightKg ?? formData.weight ?? ''}
+              onChange={(e) => {
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  weightKg: e.target.value
+                });
+                handleFieldChange('weight', e.target.value);
+              }}
+              className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-1">
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(formData.shippingDimensions?.isFragile)}
+              onChange={(e) =>
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  isFragile: e.target.checked
+                })
+              }
+              className="w-4 h-4 rounded accent-amber-600"
+            />
+            Fragile (Special Handling)
+          </label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(formData.shippingDimensions?.requiresHeavyHandling)}
+              onChange={(e) =>
+                handleFieldChange('shippingDimensions', {
+                  ...(formData.shippingDimensions || {}),
+                  requiresHeavyHandling: e.target.checked
+                })
+              }
+              className="w-4 h-4 rounded accent-amber-600"
+            />
+            Heavy / Multi-Person Handling
+          </label>
+        </div>
+      </div>
+
       <div className="space-y-3 pt-4 border-t border-slate-100">
         <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider ml-1 block">
           Eligible for Free / Reduced Delivery

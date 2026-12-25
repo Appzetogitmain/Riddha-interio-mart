@@ -9,7 +9,7 @@ const { notifyAdminNewDelivery, notifyDeliveryApproval } = require('../socket');
 // @access  Public
 exports.registerDelivery = async (req, res, next) => {
   try {
-    const { fullName, email, password, phone, vehicleType, vehicleNumber, documents, referralCode, termsSignature, termsVersion } = req.body;
+    const { fullName, email, password, phone, vehicleType, vehicleTypeId, vehicleNumber, documents, referralCode, termsSignature, termsVersion } = req.body;
 
     if (await checkEmailExists(email)) {
       return res.status(400).json({ success: false, error: 'Email already registered' });
@@ -30,13 +30,28 @@ exports.registerDelivery = async (req, res, next) => {
       referredBy = referrer._id;
     }
 
+    let resolvedVehicleType = vehicleType || 'Bike';
+    let resolvedVehicleTypeId = vehicleTypeId || null;
+    const vehicleDetails = { plateNumber: vehicleNumber || '' };
+    if (resolvedVehicleTypeId) {
+      const VehicleType = require('../models/VehicleType');
+      const vt = await VehicleType.findById(resolvedVehicleTypeId).lean();
+      if (vt) {
+        resolvedVehicleType = vt.legacyCategory || resolvedVehicleType;
+        vehicleDetails.maxWeightCapacity = vt.maxWeightKg || 20;
+        vehicleDetails.maxVolumeCbm = vt.maxVolumeCbm || 0;
+      }
+    }
+
     const delivery = await Delivery.create({ 
       fullName, 
       email, 
       password, 
       phone, 
-      vehicleType, 
-      vehicleNumber, 
+      vehicleType: resolvedVehicleType,
+      vehicleTypeId: resolvedVehicleTypeId,
+      vehicleNumber,
+      vehicleDetails,
       documents,
       referredBy,
       termsSignature: termsSignature || '',

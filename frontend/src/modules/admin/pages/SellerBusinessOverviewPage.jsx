@@ -435,7 +435,7 @@ const SellerBusinessOverviewPage = () => {
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
                     <h3 className="text-sm font-bold text-slate-900 mb-4">Yearly Business Performance</h3>
                     <div className="h-72 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 288 }}>
                         <BarChart data={yearlyReport}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                           <XAxis dataKey="year" tick={{ fontSize: 11 }} />

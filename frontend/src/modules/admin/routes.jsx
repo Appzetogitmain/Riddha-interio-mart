@@ -54,6 +54,7 @@ const AddInventoryPage = React.lazy(() => import('./pages/AddInventoryPage'));
 const EditInventoryPage = React.lazy(() => import('./pages/EditInventoryPage'));
 const FleetConsole = React.lazy(() => import('./pages/FleetConsole'));
 const AssignDeliveryPage = React.lazy(() => import('./pages/DeliveryAssignment'));
+const LogisticsManagementPage = React.lazy(() => import('./pages/LogisticsManagementPage'));
 const AddProductFlowPage = React.lazy(() => import('./pages/AddProductFlowPage'));
 const StockManagement = React.lazy(() => import('./pages/StockManagement'));
 const BulkProductUpload = React.lazy(() => import('./pages/BulkProductUpload'));
@@ -155,6 +156,7 @@ const AdminRoutes = () => {
             <Route path="/delivery" element={<FleetConsole />} />
             <Route path="/delivery/pending" element={<FleetConsole />} />
             <Route path="/delivery/assign" element={<AssignDeliveryPage />} />
+            <Route path="/delivery/logistics" element={<LogisticsManagementPage />} />
           </Route>
 
           {/* Sellers & Registry */}

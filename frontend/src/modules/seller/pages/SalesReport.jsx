@@ -201,7 +201,7 @@ const SalesReport = () => {
 
               {/* Multi-Line Chart */}
               <div className="h-64 w-full">
-                 <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                 <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 320, height: 240 }}>
                     <AreaChart data={chartData}>
                        <defs>
                           <linearGradient id="colorMain" x1="0" y1="0" x2="0" y2="1">
@@ -247,7 +247,7 @@ const SalesReport = () => {
               <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-900 mb-6">Top Products Revenue</h3>
               <div className="flex flex-col md:flex-row items-center justify-between gap-8">
                  <div className="w-full h-48 md:h-56 max-w-[240px]">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 320, height: 240 }}>
                        <PieChart>
                           <Pie
                             data={pieData}

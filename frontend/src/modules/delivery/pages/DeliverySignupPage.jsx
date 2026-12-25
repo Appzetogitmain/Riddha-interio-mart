@@ -43,10 +43,21 @@ const DeliverySignupPage = () => {
   const [formData, setFormData] = useState(() => ({
     fullName: '', email: '', phone: '',
     password: '', confirmPassword: '',
-    vehicleType: 'Bike', vehicleNumber: '',
+    vehicleType: 'Bike', vehicleTypeId: '', vehicleNumber: '',
     referralCode: '',
     ...(initialDraft.formData || {}),
   }));
+  const [vehicleTypes, setVehicleTypes] = useState([]);
+
+  useEffect(() => {
+    api.get('/logistics/vehicles')
+      .then(({ data }) => {
+        if (data?.success && Array.isArray(data.data)) {
+          setVehicleTypes(data.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [documents, setDocuments] = useState(() => ({
     rc: '', dl: '', aadhar: '', bankDetails: '', insurance: '', pollution: '',
     ...(initialDraft.documents || {}),
@@ -188,7 +199,7 @@ const DeliverySignupPage = () => {
     if (trimmedReferral && !/^[A-Z0-9-]{4,20}$/.test(trimmedReferral)) {
       errors.referralCode = 'Invalid referral code format';
     }
-    if (!['Bike', 'Van', 'Truck'].includes(formData.vehicleType)) {
+    if (!formData.vehicleType && !formData.vehicleTypeId) {
       errors.vehicleType = 'Please select a valid vehicle type';
     }
     if (!trimmedVehicle || !/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(trimmedVehicle)) {
@@ -224,6 +235,7 @@ const DeliverySignupPage = () => {
         password: formData.password,
         phone: formData.phone,
         vehicleType: formData.vehicleType,
+        vehicleTypeId: formData.vehicleTypeId || undefined,
         vehicleNumber: trimmedVehicle,
         documents,
         referralCode: trimmedReferral,
@@ -435,11 +447,35 @@ const DeliverySignupPage = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className={LABEL}>Vehicle Type *</label>
-                      <select name="vehicleType" value={formData.vehicleType} onChange={handleChange} className={INPUT}>
-                        <option>Bike</option>
-                        <option>Van</option>
-                        <option>Truck</option>
-                      </select>
+                      {vehicleTypes.length > 0 ? (
+                        <select
+                          name="vehicleTypeId"
+                          value={formData.vehicleTypeId || ''}
+                          onChange={(e) => {
+                            const selected = vehicleTypes.find((v) => v._id === e.target.value);
+                            setFormData((prev) => ({
+                              ...prev,
+                              vehicleTypeId: e.target.value,
+                              vehicleType: selected?.legacyCategory || prev.vehicleType || 'Van'
+                            }));
+                          }}
+                          className={INPUT}
+                          required
+                        >
+                          <option value="">Select your vehicle</option>
+                          {vehicleTypes.map((v) => (
+                            <option key={v._id} value={v._id}>
+                              {v.name} (Up to {v.maxWeightKg} kg)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <select name="vehicleType" value={formData.vehicleType} onChange={handleChange} className={INPUT}>
+                          <option>Bike</option>
+                          <option>Van</option>
+                          <option>Truck</option>
+                        </select>
+                      )}
                       {fieldErrors.vehicleType && (
                         <p className="text-[10px] text-red-500 font-bold mt-1 uppercase tracking-wider">{fieldErrors.vehicleType}</p>
                       )}

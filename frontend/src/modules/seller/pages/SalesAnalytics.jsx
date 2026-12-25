@@ -192,7 +192,7 @@ const SalesAnalytics = () => {
             </div>
             <div className="h-72">
               {revenueTrends.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 260 }}>
                   <AreaChart data={revenueTrends}>
                     <defs>
                       <linearGradient id="salesAnalyticsRev" x1="0" y1="0" x2="0" y2="1">
@@ -229,7 +229,7 @@ const SalesAnalytics = () => {
             </div>
             <div className="h-72">
               {revenueTrends.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 260 }}>
                   <BarChart data={revenueTrends}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} />

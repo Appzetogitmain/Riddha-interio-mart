@@ -211,6 +211,11 @@ const menuGroups = [
             icon: FiTruck,
             label: "Assign Delivery",
           },
+          {
+            path: "/admin/delivery/logistics",
+            icon: FiSliders,
+            label: "Logistics & Pricing",
+          },
         ],
       },
       {

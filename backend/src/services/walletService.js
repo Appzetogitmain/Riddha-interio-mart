@@ -573,9 +573,24 @@ class WalletService {
       const exists = wallet.transactions.some(t => t.idempotencyKey === idempotencyKey);
       if (exists) return wallet;
 
-      // Dynamically load delivery fee from SystemSettings
+      // Dynamically load per-vehicle payout when available, else fallback to SystemSettings
       let settings = await SystemSettings.findOne().session(session);
-      const deliveryFee = (settings && settings.deliveryCommissionRate !== undefined) ? settings.deliveryCommissionRate : 50;
+      let deliveryFee = (settings && settings.deliveryCommissionRate !== undefined) ? settings.deliveryCommissionRate : 50;
+
+      const Order = require('../models/Order');
+      const orderDoc = await Order.findById(orderId).select('shippingPrice logistics').session(session).lean();
+      if (orderDoc?.logistics?.vehicleTypeId) {
+        const VehicleType = require('../models/VehicleType');
+        const vt = await VehicleType.findById(orderDoc.logistics.vehicleTypeId).session(session).lean();
+        if (vt) {
+          const baseCharge = Number(orderDoc.logistics?.breakdown?.totalDeliveryCharge || orderDoc.shippingPrice || 0);
+          if (vt.driverPayoutType === 'fixed' && vt.driverPayoutValue > 0) {
+            deliveryFee = Number(vt.driverPayoutValue);
+          } else if (vt.driverPayoutType === 'percentage' && baseCharge > 0) {
+            deliveryFee = Number(((baseCharge * (vt.driverPayoutValue || 75)) / 100).toFixed(2));
+          }
+        }
+      }
 
       // Credit delivery fee
       wallet.earningsBalance = Number((wallet.earningsBalance + deliveryFee).toFixed(2));

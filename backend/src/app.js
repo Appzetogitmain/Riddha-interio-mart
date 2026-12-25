@@ -227,6 +227,7 @@ app.use('/api/admin/sellers', adminVendorRoutes);
 
 const sellerStaffRoutes = require('./routes/sellerStaffRoutes');
 app.use('/api/seller/staff', sellerStaffRoutes);
+app.use('/api/logistics', require('./routes/logisticsRoutes'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Welcome to Riddha Mart API' });

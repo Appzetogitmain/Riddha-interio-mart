@@ -309,7 +309,54 @@ exports.addOrderItems = async (req, res) => {
       const resolvedSellerCoords = sellerCoords || { latitude: 26.9230, longitude: 75.7950 };
       
       const itemsPriceAfterCoupon = Number((groupPricing.subtotal - groupPricing.discountAmount - couponDiscount).toFixed(2));
-      const finalOrderTotal = Number((itemsPriceAfterCoupon + taxCalculation.totalTax + groupPricing.shippingPrice).toFixed(2));
+
+      // Porter-like dynamic logistics calculation (non-blocking fallback to groupPricing.shippingPrice if disabled)
+      let effectiveShippingPrice = groupPricing.shippingPrice;
+      let orderLogisticsData = undefined;
+      try {
+        const { calculateOrderLogistics } = require('../services/logisticsPricingService');
+        const productIds = group.items.map((i) => i.product).filter(Boolean);
+        const prodDocs = await Product.find({ _id: { $in: productIds } })
+          .select('weight shippingDimensions dimensions specifications')
+          .session(session)
+          .lean();
+        const prodDocMap = new Map(prodDocs.map((p) => [String(p._id), p]));
+        const logisticsItems = group.items.map((i) => ({
+          product: prodDocMap.get(String(i.product)) || { weight: 1.5 },
+          quantity: i.quantity
+        }));
+
+        const logisticsResult = await calculateOrderLogistics({
+          items: logisticsItems,
+          originCoords: resolvedSellerCoords,
+          destinationCoords: resolvedShippingCoords,
+          deliveryAddOns: req.body.deliveryAddOns || {},
+          orderSubtotal: itemsPriceAfterCoupon
+        });
+
+        if (logisticsResult.isDynamicPricingEnabled) {
+          effectiveShippingPrice = logisticsResult.requiresManualQuote
+            ? 0
+            : logisticsResult.breakdown.totalDeliveryCharge;
+        }
+
+        orderLogisticsData = {
+          vehicleTypeId: logisticsResult.vehicleTypeId,
+          selectedVehicle: logisticsResult.selectedVehicle || { name: '', code: '', maxWeightKg: 0, maxVolumeCbm: 0 },
+          totalWeightKg: logisticsResult.totalWeightKg,
+          totalVolumeCbm: logisticsResult.totalVolumeCbm,
+          distanceKm: logisticsResult.distanceKm,
+          distanceSource: logisticsResult.distanceSource,
+          breakdown: logisticsResult.breakdown,
+          deliveryAddOns: logisticsResult.deliveryAddOns,
+          requiresManualQuote: logisticsResult.requiresManualQuote,
+          manualQuoteStatus: logisticsResult.requiresManualQuote ? 'pending' : 'none'
+        };
+      } catch (logErr) {
+        console.warn('[createOrder] Dynamic logistics calculation skipped:', logErr.message);
+      }
+
+      const finalOrderTotal = Number((itemsPriceAfterCoupon + taxCalculation.totalTax + effectiveShippingPrice).toFixed(2));
       const orderNumber = await generateOrderNumber();
 
       const order = new Order({
@@ -321,7 +368,7 @@ exports.addOrderItems = async (req, res) => {
         shippingAddress,
         paymentMethod,
         itemsPrice: itemsPriceAfterCoupon,
-        shippingPrice: groupPricing.shippingPrice,
+        shippingPrice: effectiveShippingPrice,
         taxAmount: taxCalculation.totalTax,
         cgst: taxCalculation.cgst,
         sgst: taxCalculation.sgst,
@@ -334,7 +381,7 @@ exports.addOrderItems = async (req, res) => {
           cgst: taxCalculation.cgst,
           sgst: taxCalculation.sgst,
           igst: taxCalculation.igst,
-          shippingPrice: groupPricing.shippingPrice,
+          shippingPrice: effectiveShippingPrice,
           discountAmount: groupPricing.discountAmount + couponDiscount,
           totalPrice: finalOrderTotal
         },
@@ -345,7 +392,8 @@ exports.addOrderItems = async (req, res) => {
         status: (isCod || isWallet) ? 'Processing' : 'Pending',
         businessDetails,
         shippingCoordinates: resolvedShippingCoords,
-        sellerCoordinates: resolvedSellerCoords
+        sellerCoordinates: resolvedSellerCoords,
+        ...(orderLogisticsData ? { logistics: orderLogisticsData } : {})
       });
 
       // Save order inside database transaction session
@@ -1052,7 +1100,9 @@ exports.assignOrderToDeliveryBoy = async (req, res) => {
 
       if (staffId) {
         const SellerStaff = require('../models/SellerStaff');
-        const staff = await SellerStaff.findById(staffId);
+        const VehicleType = require('../models/VehicleType');
+        const { calculateOrderLogistics } = require('../services/logisticsPricingService');
+        const staff = await SellerStaff.findById(staffId).lean();
         if (staff) {
           order.deliveryPartnerDetails = {
             partnerId: staff._id,
@@ -1060,9 +1110,89 @@ exports.assignOrderToDeliveryBoy = async (req, res) => {
             phone: staff.phone,
             photo: staff.photo || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
             rating: 4.9,
-            vehicle: 'Delivery Van',
+            vehicle: staff.vehicleTypeName || 'Delivery Van',
             vehicleNo: staff.vehicleNumber || ''
           };
+
+          // Apply logistics fare calculation using the assigned staff's vehicle & rate card
+          if (staff.vehicleTypeId || staff.baseFare !== null || staff.maxWeightKg > 0) {
+            try {
+              const linkedVt = staff.vehicleTypeId
+                ? await VehicleType.findById(staff.vehicleTypeId).lean()
+                : null;
+              const preferredVehicle = {
+                _id: linkedVt?._id || staff._id,
+                name: staff.vehicleTypeName || linkedVt?.name || 'Seller Vehicle',
+                code: staff.vehicleCode || linkedVt?.code || 'SELLER_STAFF',
+                maxWeightKg: staff.maxWeightKg > 0 ? staff.maxWeightKg : (linkedVt?.maxWeightKg || 1000),
+                maxVolumeCbm: staff.maxVolumeCbm > 0 ? staff.maxVolumeCbm : (linkedVt?.maxVolumeCbm || 0),
+                loadingDimensions: staff.loadingDimensions?.lengthCm > 0
+                  ? staff.loadingDimensions
+                  : (linkedVt?.loadingDimensions || { lengthCm: 0, widthCm: 0, heightCm: 0 }),
+                baseFare: staff.baseFare !== null && staff.baseFare !== undefined ? staff.baseFare : (linkedVt?.baseFare || 0),
+                baseDistanceKm: staff.baseDistanceKm !== null && staff.baseDistanceKm !== undefined ? staff.baseDistanceKm : (linkedVt?.baseDistanceKm || 2),
+                perKmRate: staff.perKmRate !== null && staff.perKmRate !== undefined ? staff.perKmRate : (linkedVt?.perKmRate || 0),
+                minimumFare: staff.minimumFare !== null && staff.minimumFare !== undefined ? staff.minimumFare : (linkedVt?.minimumFare || 0),
+                driverPayoutType: linkedVt?.driverPayoutType || 'percentage',
+                driverPayoutValue: linkedVt?.driverPayoutValue ?? 100
+              };
+
+              const itemProductIds = (order.orderItems || [])
+                .map((i) => i.product?._id || i.product)
+                .filter(Boolean);
+              const prodDocs = itemProductIds.length > 0
+                ? await Product.find({ _id: { $in: itemProductIds } })
+                    .select('weight shippingDimensions dimensions specifications')
+                    .lean()
+                : [];
+              const prodDocMap = new Map(prodDocs.map((p) => [String(p._id), p]));
+
+              const hydratedItems = (order.orderItems || []).map((item) => {
+                const pid = String(item.product?._id || item.product || '');
+                return {
+                  product: prodDocMap.get(pid) || item.product || item,
+                  quantity: Number(item.qty || item.quantity || 1)
+                };
+              });
+
+              const destAddr = [
+                order.shippingAddress?.fullAddress,
+                order.shippingAddress?.city,
+                order.shippingAddress?.pincode
+              ].filter(Boolean).join(', ');
+
+              const existingLogistics = order.logistics?.toObject
+                ? order.logistics.toObject()
+                : (order.logistics || {});
+              const existingAddOns = existingLogistics.deliveryAddOns || {};
+
+              const estimate = await calculateOrderLogistics({
+                items: hydratedItems,
+                originCoords: order.sellerCoordinates,
+                destinationCoords: order.shippingCoordinates,
+                destinationAddress: destAddr,
+                deliveryAddOns: existingAddOns,
+                orderSubtotal: Number(order.itemsPrice || order.totalPrice || 0),
+                preferredVehicle
+              });
+
+              order.logistics = {
+                ...existingLogistics,
+                vehicleTypeId: estimate.vehicleTypeId,
+                selectedVehicle: estimate.selectedVehicle,
+                totalWeightKg: estimate.totalWeightKg,
+                totalVolumeCbm: estimate.totalVolumeCbm,
+                distanceKm: estimate.distanceKm,
+                distanceSource: estimate.distanceSource,
+                googleMapsUrl: estimate.googleMapsUrl,
+                deliveryAddOns: estimate.deliveryAddOns || existingAddOns,
+                breakdown: estimate.breakdown,
+                driverPayout: estimate.driverPayout
+              };
+            } catch (logErr) {
+              console.warn('[AssignStaff] Failed to compute staff vehicle logistics:', logErr.message);
+            }
+          }
         }
       }
 
@@ -1084,8 +1214,8 @@ exports.assignOrderToDeliveryBoy = async (req, res) => {
       order.deliveryStatus = 'Pending';
       order.deliveryAssignmentTime = Date.now();
 
-      const User = require('../models/User');
-      const dBoy = await User.findById(deliveryBoyId);
+      const Delivery = require('../models/Delivery');
+      const dBoy = await Delivery.findById(deliveryBoyId);
       if (dBoy) {
         order.deliveryPartnerDetails = {
           partnerId: dBoy._id,

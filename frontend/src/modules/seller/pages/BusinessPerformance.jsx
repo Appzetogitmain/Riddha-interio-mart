@@ -141,7 +141,7 @@ const BusinessPerformance = () => {
               <p className="text-xs text-slate-500">Breakdown of orders this month</p>
             </div>
             <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 224 }}>
                 <PieChart>
                   <Pie
                     data={pieData}

@@ -76,6 +76,26 @@ async function getMessaging() {
   }
 }
 
+function deleteIndexedDB(name) {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') return resolve();
+    try {
+      const req = indexedDB.deleteDatabase(name);
+      const timer = setTimeout(resolve, 1500);
+      req.onsuccess = () => { clearTimeout(timer); resolve(); };
+      req.onerror = () => { clearTimeout(timer); resolve(); };
+      req.onblocked = () => { clearTimeout(timer); resolve(); };
+    } catch {
+      resolve();
+    }
+  });
+}
+
+function isIndexedDBVersionError(err) {
+  const msg = String(err?.message || '').toLowerCase();
+  return err?.name === 'VersionError' || (msg.includes('requested version') && msg.includes('existing version'));
+}
+
 /**
  * Request browser notification permission and retrieve the FCM token.
  * @returns {string|null} FCM registration token or null if unavailable.
@@ -112,10 +132,24 @@ async function requestPermissionAndGetToken() {
     const { getToken } = await import('firebase/messaging');
     const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 
-    const token = await getToken(messaging, {
-      vapidKey,
-      serviceWorkerRegistration: swRegistration,
-    });
+    let token;
+    try {
+      token = await getToken(messaging, {
+        vapidKey,
+        serviceWorkerRegistration: swRegistration,
+      });
+    } catch (tokenErr) {
+      if (!isIndexedDBVersionError(tokenErr)) throw tokenErr;
+      // Recover from stale IndexedDB schema left by an older/newer Firebase SDK
+      await Promise.all([
+        deleteIndexedDB('firebase-messaging-database'),
+        deleteIndexedDB('firebase-installations-database'),
+      ]);
+      token = await getToken(messaging, {
+        vapidKey,
+        serviceWorkerRegistration: swRegistration,
+      });
+    }
 
     if (token) {
       console.log('[FCM] Registration token obtained:', token.slice(0, 20) + '...');

@@ -231,6 +231,16 @@ const OrderCard = ({ order, onAccept, onReject, onUpdateStatus, onVerifyOtp, onR
                >
                  <LuFileText size={14} /> E-Way Bill
                </button>
+               {order.address && (
+                 <a
+                   href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.address)}&travelmode=driving`}
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 rounded-lg transition-all"
+                 >
+                   <LuNavigation size={13} /> Google Maps
+                 </a>
+               )}
             </div>
             
             {order.status === 'Accepted' && (

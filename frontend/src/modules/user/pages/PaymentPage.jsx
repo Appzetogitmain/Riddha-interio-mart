@@ -32,6 +32,8 @@ const PaymentPage = () => {
     reason: "",
   });
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   // Load applied coupon from checkout session storage
   useEffect(() => {
@@ -107,14 +109,56 @@ const PaymentPage = () => {
   const subtotal = pricingBreakdown?.subtotal || 0;
   const baseDiscount = pricingBreakdown?.discountAmount || 0;
   const gstAmount = pricingBreakdown?.taxAmount || 0;
-  const deliveryCharges = pricingBreakdown?.shippingPrice || 0;
+  const sellingBeforeCoupon = Math.max(0, subtotal - baseDiscount);
+
+  useEffect(() => {
+    if (!cart || cart.length === 0) {
+      setLogisticsEstimate(null);
+      setLogisticsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLogisticsLoading(true);
+    let savedAddOns = {};
+    try {
+      savedAddOns = JSON.parse(sessionStorage.getItem("delivery_add_ons") || "{}");
+    } catch {
+      savedAddOns = {};
+    }
+    const destAddr = address
+      ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(", ")
+      : "";
+    api
+      .post("/logistics/estimate", {
+        items: cart.map((item) => ({
+          productId: item.product || item._id || item.id,
+          quantity: item.quantity || 1,
+        })),
+        destinationAddress: destAddr,
+        deliveryAddOns: savedAddOns,
+        orderSubtotal: sellingBeforeCoupon,
+      })
+      .then(({ data }) => {
+        if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLogisticsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cart, address, sellingBeforeCoupon]);
+
+  const deliveryCharges = logisticsEstimate?.isDynamicPricingEnabled
+    ? (logisticsEstimate.requiresManualQuote ? 0 : (logisticsEstimate.breakdown?.totalDeliveryCharge ?? 0))
+    : (pricingBreakdown?.shippingPrice || 0);
   const gstRates = (pricingBreakdown?.enrichedItems || [])
     .map((x) => x.gstRate)
     .filter((r) => r !== undefined && r !== null);
   const uniqueGstRates = [...new Set(gstRates)];
   const gstLabel = uniqueGstRates.length === 1 ? `GST (${uniqueGstRates[0]}%)` : 'GST';
   const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
-  const sellingBeforeCoupon = Math.max(0, subtotal - baseDiscount);
   const baseTotal = sellingBeforeCoupon;
   const couponRatio = sellingBeforeCoupon > 0
     ? Math.max(0, sellingBeforeCoupon - couponDiscount) / sellingBeforeCoupon
@@ -158,10 +202,11 @@ const PaymentPage = () => {
         },
         paymentMethod: "Wallet",
         itemsPrice: baseTotal,
-        shippingPrice: 0,
+        shippingPrice: deliveryCharges,
         totalPrice: finalTotal,
         couponCode: appliedCoupon?.code,
         businessDetails: user?.businessDetails,
+        deliveryAddOns: JSON.parse(sessionStorage.getItem("delivery_add_ons") || "{}"),
       };
 
       const response = await api.post("/orders", orderData);
@@ -172,6 +217,7 @@ const PaymentPage = () => {
 
         // Clear coupon data from session
         sessionStorage.removeItem("applied_coupon");
+        sessionStorage.removeItem("delivery_add_ons");
 
         setTimeout(() => {
           toast.success("Order placed successfully with your wallet balance!", { id: walletToast });
@@ -214,10 +260,11 @@ const PaymentPage = () => {
         },
         paymentMethod: "COD",
         itemsPrice: baseTotal,
-        shippingPrice: 0,
+        shippingPrice: deliveryCharges,
         totalPrice: finalTotal,
         couponCode: appliedCoupon?.code,
         businessDetails: user?.businessDetails,
+        deliveryAddOns: JSON.parse(sessionStorage.getItem("delivery_add_ons") || "{}"),
       };
 
       const response = await api.post("/orders", orderData);
@@ -228,6 +275,7 @@ const PaymentPage = () => {
 
         // Clear coupon data from session
         sessionStorage.removeItem("applied_coupon");
+        sessionStorage.removeItem("delivery_add_ons");
 
         setTimeout(() => {
           toast.success("COD Order placed successfully!", { id: codToast });
@@ -294,10 +342,11 @@ const PaymentPage = () => {
         },
         paymentMethod: "Online",
         itemsPrice: baseTotal,
-        shippingPrice: 0,
+        shippingPrice: deliveryCharges,
         totalPrice: finalTotal,
         couponCode: appliedCoupon?.code,
         businessDetails: user?.businessDetails,
+        deliveryAddOns: JSON.parse(sessionStorage.getItem("delivery_add_ons") || "{}"),
       };
 
       const response = await api.post("/orders", orderData);
@@ -739,11 +788,30 @@ const PaymentPage = () => {
                 )}
 
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500 font-medium">Shipping</span>
+                  <span className="text-gray-500 font-medium">
+                    {logisticsEstimate?.selectedVehicle?.name
+                      ? `Delivery (${logisticsEstimate.selectedVehicle.name})`
+                      : "Shipping"}
+                  </span>
                   <span className="text-[#189D91] font-bold uppercase tracking-wide">
-                    {deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges.toLocaleString("en-IN")}`}
+                    {!logisticsEstimate && logisticsLoading
+                      ? "Calculating..."
+                      : logisticsEstimate?.requiresManualQuote
+                      ? "Manual Quote"
+                      : deliveryCharges === 0
+                      ? "FREE"
+                      : `₹${deliveryCharges.toLocaleString("en-IN")}`}
                   </span>
                 </div>
+                {logisticsEstimate?.isDynamicPricingEnabled && (
+                  <div className="text-[11px] text-gray-500 flex justify-between">
+                    <span>
+                      {logisticsEstimate.totalWeightKg} kg
+                      {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ""}
+                      {` · ${logisticsEstimate.distanceKm} km`}
+                    </span>
+                  </div>
+                )}
 
                 <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
                   <span className="text-xl font-extrabold text-gray-900">Total</span>

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../data/CartContext';
 import { useUser } from '../data/UserContext';
+import api from '../../../shared/utils/api';
 import { FiArrowRight, FiShoppingBag, FiTrash2, FiClock, FiPlus, FiMinus, FiX, FiArrowLeft, FiStar } from 'react-icons/fi';
 import Button from '../../../shared/components/Button';
 import { getDeliveryEstimate } from '../../../shared/utils/delivery';
@@ -22,6 +23,8 @@ const CartPage = () => {
 
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkPrefill, setBulkPrefill] = useState(null);
+  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   const handleIncrement = async (item) => {
     const nextQty = item.quantity + 1;
@@ -40,12 +43,53 @@ const CartPage = () => {
     }
   };
 
-  // Price Calculations (securely driven by backend pricing engine)
+  // Price Calculations (securely driven by backend pricing + logistics engine)
   const mrpValue = pricingBreakdown?.subtotal || 0;
   const discountOnMRP = pricingBreakdown?.discountAmount || 0;
-  const deliveryCharges = pricingBreakdown?.shippingPrice || 0;
+  const sellingSubtotal = Math.max(0, mrpValue - discountOnMRP);
   const gstAmount = pricingBreakdown?.taxAmount || 0;
-  const totalPrice = pricingBreakdown?.totalPrice || 0;
+
+  useEffect(() => {
+    if (!cart || cart.length === 0) {
+      setLogisticsEstimate(null);
+      setLogisticsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLogisticsLoading(true);
+    const destAddr = address
+      ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(', ')
+      : '';
+    const timer = setTimeout(() => {
+      api
+        .post('/logistics/estimate', {
+          items: cart.map((item) => ({
+            productId: item._id || item.id || item.product,
+            quantity: item.quantity || 1,
+          })),
+          destinationAddress: destAddr,
+          orderSubtotal: sellingSubtotal,
+        })
+        .then(({ data }) => {
+          if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLogisticsLoading(false);
+        });
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cart, address, sellingSubtotal]);
+
+  const deliveryCharges = logisticsEstimate?.isDynamicPricingEnabled
+    ? (logisticsEstimate.requiresManualQuote ? 0 : (logisticsEstimate.breakdown?.totalDeliveryCharge ?? 0))
+    : (pricingBreakdown?.shippingPrice || 0);
+  const totalPrice = logisticsEstimate?.isDynamicPricingEnabled
+    ? Number(Math.max(0, sellingSubtotal + gstAmount + deliveryCharges).toFixed(2))
+    : (pricingBreakdown?.totalPrice || 0);
   const gstRates = (pricingBreakdown?.enrichedItems || [])
     .map((x) => x.gstRate)
     .filter((r) => r !== undefined && r !== null);
@@ -262,11 +306,28 @@ const CartPage = () => {
                   </div>
                 )}
                 <div className="flex justify-between text-[15px]">
-                  <span className="text-gray-500 font-medium">Shipping</span>
+                  <span className="text-gray-500 font-medium">
+                    {logisticsEstimate?.selectedVehicle?.name
+                      ? `Delivery (${logisticsEstimate.selectedVehicle.name})`
+                      : 'Shipping'}
+                  </span>
                   <span className="text-[#189D91] font-bold uppercase tracking-wide">
-                    {deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges?.toLocaleString('en-IN')}`}
+                    {!logisticsEstimate && logisticsLoading
+                      ? 'Calculating...'
+                      : logisticsEstimate?.requiresManualQuote
+                      ? 'Manual Quote'
+                      : deliveryCharges === 0
+                      ? 'FREE'
+                      : `₹${deliveryCharges?.toLocaleString('en-IN')}`}
                   </span>
                 </div>
+                {logisticsEstimate?.isDynamicPricingEnabled && (
+                  <div className="text-[11px] text-gray-500">
+                    {logisticsEstimate.totalWeightKg} kg
+                    {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ''}
+                    {logisticsEstimate.distanceKm > 0 ? ` · ${logisticsEstimate.distanceKm} km` : ''}
+                  </div>
+                )}
 
                 <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
                   <span className="text-[22px] font-extrabold text-gray-900">Total</span>
@@ -409,11 +470,28 @@ const CartPage = () => {
             </div>
           )}
           <div className="flex justify-between items-center text-[15px] font-medium text-gray-800">
-            <span>Shipping</span>
-            <span className={deliveryCharges === 0 ? 'font-semibold text-[#189D91]' : 'font-semibold text-gray-900'}>
-              {deliveryCharges === 0 ? 'FREE' : `₹${deliveryCharges?.toLocaleString('en-IN')}`}
+            <span>
+              {logisticsEstimate?.selectedVehicle?.name
+                ? `Delivery (${logisticsEstimate.selectedVehicle.name})`
+                : 'Shipping'}
+            </span>
+            <span className={deliveryCharges === 0 && !logisticsEstimate?.requiresManualQuote ? 'font-semibold text-[#189D91]' : 'font-semibold text-gray-900'}>
+              {!logisticsEstimate && logisticsLoading
+                ? 'Calculating...'
+                : logisticsEstimate?.requiresManualQuote
+                ? 'Manual Quote'
+                : deliveryCharges === 0
+                ? 'FREE'
+                : `₹${deliveryCharges?.toLocaleString('en-IN')}`}
             </span>
           </div>
+          {logisticsEstimate?.isDynamicPricingEnabled && (
+            <div className="text-[11px] text-gray-500">
+              {logisticsEstimate.totalWeightKg} kg
+              {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ''}
+              {logisticsEstimate.distanceKm > 0 ? ` · ${logisticsEstimate.distanceKm} km` : ''}
+            </div>
+          )}
 
           <div className="pt-4 mt-2 flex justify-between items-center">
             <span className="text-[18px] font-extrabold text-gray-900">Total</span>

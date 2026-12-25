@@ -272,7 +272,7 @@ const Dashboard = () => {
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Generating Insights...</p>
                 </div>
               ) : (
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 320, height: 250 }}>
                   <AreaChart data={revenueTrends}>
                     <defs>
                       <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
@@ -313,7 +313,7 @@ const Dashboard = () => {
             <p className="text-sm text-slate-500 mb-8">Distribution of fulfillment</p>
             
             <div className="h-[250px] w-full relative mb-6 select-none">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 320, height: 250 }}>
                 <PieChart>
                   <Pie
                     data={pieChartData}

@@ -304,6 +304,15 @@ const ProductSchema = new mongoose.Schema({
     required: true,
     default: 1.5
   },
+  // Structured numeric shipping dimensions for Porter-like logistics & CBM calculation
+  shippingDimensions: {
+    lengthCm: { type: Number, default: 0, min: 0 },
+    widthCm: { type: Number, default: 0, min: 0 },
+    heightCm: { type: Number, default: 0, min: 0 },
+    weightKg: { type: Number, default: null, min: 0 },
+    isFragile: { type: Boolean, default: false },
+    requiresHeavyHandling: { type: Boolean, default: false }
+  },
   rejectionReason: {
     type: String,
     default: ''

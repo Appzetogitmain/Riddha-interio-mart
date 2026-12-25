@@ -170,7 +170,7 @@ const AnalyticsPage = () => {
 
             {/* Recharts Area Chart */}
             <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 260 }}>
                 <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 10, bottom: 5 }}>
                   <defs>
                     <linearGradient id="analyticsColorCurrent" x1="0" y1="0" x2="0" y2="1">

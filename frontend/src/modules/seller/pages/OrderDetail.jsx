@@ -555,6 +555,34 @@ const OrderDetail = () => {
                 <p className="text-xs font-black text-slate-700 uppercase tracking-widest mb-3 flex items-center gap-1.5">
                   <LuTruck size={12} className="text-seller-primary" /> Delivery
                 </p>
+                {order.logistics && (order.logistics.totalWeightKg > 0 || order.logistics.selectedVehicle?.name) && (
+                  <div className="mb-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-[11px]">
+                    <div className="flex items-center justify-between font-bold text-slate-800">
+                      <span>
+                        {order.logistics.requiresManualQuote
+                          ? 'Manual Freight Quote'
+                          : `Vehicle: ${order.logistics.selectedVehicle?.name || 'Standard'}`}
+                      </span>
+                      {order.shippingAddress?.fullAddress && (
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                            order.shippingCoordinates?.latitude
+                              ? `${order.shippingCoordinates.latitude},${order.shippingCoordinates.longitude}`
+                              : `${order.shippingAddress.fullAddress}, ${order.shippingAddress.city}, ${order.shippingAddress.pincode}`
+                          )}&travelmode=driving`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline font-semibold"
+                        >
+                          Google Maps ↗
+                        </a>
+                      )}
+                    </div>
+                    <p className="text-slate-500">
+                      {order.logistics.totalWeightKg} kg · {order.logistics.totalVolumeCbm} CBM · {order.logistics.distanceKm} km
+                    </p>
+                  </div>
+                )}
                 {order.deliveryStatus === 'None' ? (
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-slate-500">No delivery method assigned yet.</p>

@@ -22,6 +22,57 @@ const SellerStaffSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  vehicleTypeId: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'VehicleType',
+    default: null
+  },
+  vehicleTypeName: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  vehicleCode: {
+    type: String,
+    trim: true,
+    uppercase: true,
+    default: ''
+  },
+  maxWeightKg: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  loadingDimensions: {
+    lengthCm: { type: Number, min: 0, default: 0 },
+    widthCm: { type: Number, min: 0, default: 0 },
+    heightCm: { type: Number, min: 0, default: 0 }
+  },
+  maxVolumeCbm: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  baseFare: {
+    type: Number,
+    min: 0,
+    default: null
+  },
+  baseDistanceKm: {
+    type: Number,
+    min: 0,
+    default: null
+  },
+  perKmRate: {
+    type: Number,
+    min: 0,
+    default: null
+  },
+  minimumFare: {
+    type: Number,
+    min: 0,
+    default: null
+  },
   drivingLicense: {
     type: String,
     trim: true,

@@ -47,7 +47,7 @@ const Sparkline = ({ data = [30, 45, 35, 50, 40, 60, 55], color = "#189D91" }) =
   const chartData = data.map((val, idx) => ({ id: idx, value: val }));
   return (
     <div className="h-8 w-14 xl:w-16 shrink-0 overflow-hidden">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 64, height: 32 }}>
         <AreaChart data={chartData} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
           <Area
             type="monotone"
@@ -416,7 +416,7 @@ const DashboardPage = () => {
             </div>
 
             <div className="h-[300px] min-h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 300 }}>
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorRevPremium" x1="0" y1="0" x2="0" y2="1">
@@ -533,7 +533,7 @@ const DashboardPage = () => {
             </div>
             
             <div className="h-[200px] w-full relative my-4">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 200, height: 200 }}>
                 <PieChart>
                   <Pie
                     data={statusPieData}
@@ -575,7 +575,7 @@ const DashboardPage = () => {
             </div>
             
             <div className="h-[200px] w-full relative my-4">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 200, height: 200 }}>
                 <PieChart>
                   <Pie
                     data={paymentPieData}

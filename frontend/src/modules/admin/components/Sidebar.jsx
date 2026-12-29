@@ -202,7 +202,7 @@ const menuGroups = [
           },
           { path: "/admin/delivery", icon: FiGrid, label: "Manage Delivery" },
           {
-            path: "/admin/delivery?add=1",
+            path: "/admin/delivery/add",
             icon: FiPlus,
             label: "Add Delivery Boy",
           },

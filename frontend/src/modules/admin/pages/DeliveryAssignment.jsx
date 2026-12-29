@@ -201,13 +201,15 @@ const AssignDeliveryPage = () => {
             <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-deep-espresso/30 px-2">Select Delivery Partner</h3>
             
             {!selectedOrder ? (
-              <div className="bg-deep-espresso rounded-[2.5rem] p-12 text-center text-white relative overflow-hidden shadow-2xl">
+              <div className="bg-white rounded-[2.5rem] border-2 border-dashed border-soft-oatmeal p-12 text-center text-deep-espresso relative overflow-hidden shadow-sm">
                  {/* Decorative background */}
-                 <div className="absolute top-0 right-0 w-32 h-32 bg-warm-sand/20 rounded-full blur-3xl -mr-16 -mt-16 opacity-50"></div>
+                 <div className="absolute top-0 right-0 w-32 h-32 bg-warm-sand/15 rounded-full blur-3xl -mr-16 -mt-16 opacity-70"></div>
                  
-                 <LuCircleAlert size={48} className="mx-auto text-warm-sand/40 mb-6" />
-                 <h4 className="font-display font-bold text-2xl italic mb-3">No Order Selected</h4>
-                 <p className="text-white/50 text-sm font-medium tracking-wide">Select a pending order from the left to start assigning a professional partner from your network.</p>
+                 <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-warm-sand/10 flex items-center justify-center text-warm-sand">
+                   <LuCircleAlert size={36} />
+                 </div>
+                 <h4 className="font-display font-bold text-2xl italic text-deep-espresso mb-3">No Order Selected</h4>
+                 <p className="text-dusty-cocoa text-sm font-medium tracking-wide">Select a pending order from the left to start assigning a professional partner from your network.</p>
               </div>
             ) : (
               <div className="bg-white rounded-[2.5rem] border-2 border-deep-espresso p-8 shadow-2xl space-y-8 animate-in zoom-in-95 duration-300">

@@ -95,6 +95,7 @@ const menuItems = [
       { path: "/seller/delivery/failed", label: "Failed Delivery" },
       { path: "/seller/delivery/proof-of-delivery", label: "Proof of Delivery" },
       { path: "/seller/delivery-staff", label: "Self-Managed Staff" },
+      { path: "/seller/vehicles", label: "My Vehicles (Add Own)" },
     ],
   },
   {

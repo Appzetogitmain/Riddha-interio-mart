@@ -14,7 +14,7 @@ const fmtCurrency = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { maximu
 const fmtDateTime = (d) =>
   d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
-const DeliveryStaffPage = () => {
+const DeliveryStaffPage = ({ defaultOpenVehicleForm = false }) => {
   const [loading, setLoading] = useState(true);
   const [partners, setPartners] = useState([]);
   const [summary, setSummary] = useState({ totalStaff: 0, totalInAppPartners: 0, totalAssignedOrders: 0, totalReturnedOrders: 0 });
@@ -39,8 +39,17 @@ const DeliveryStaffPage = () => {
   }, [detailPartnerKey]);
 
   // Add / Edit Staff Form
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(Boolean(defaultOpenVehicleForm));
   const [editingStaffId, setEditingStaffId] = useState(null);
+
+  useEffect(() => {
+    if (defaultOpenVehicleForm) {
+      setEditingStaffId(null);
+      setNewStaff(EMPTY_STAFF);
+      setFormErrors({});
+      setShowAddForm(true);
+    }
+  }, [defaultOpenVehicleForm]);
   const [saving, setSaving] = useState(false);
   const [vehicleTypes, setVehicleTypes] = useState([]);
   const EMPTY_STAFF = {
@@ -89,6 +98,14 @@ const DeliveryStaffPage = () => {
   }, []);
 
   const handleVehicleTypeSelect = (vtId) => {
+    if (vtId === 'custom') {
+      setNewStaff((s) => ({
+        ...s,
+        vehicleTypeId: 'custom',
+        vehicleTypeName: vehicleTypes.some((v) => v.name === s.vehicleTypeName) ? '' : s.vehicleTypeName
+      }));
+      return;
+    }
     const vt = vehicleTypes.find((v) => v._id === vtId);
     if (!vt) {
       setNewStaff((s) => ({ ...s, vehicleTypeId: '', vehicleTypeName: '' }));
@@ -130,6 +147,8 @@ const DeliveryStaffPage = () => {
     }
     if (!data.vehicleTypeId) {
       errors.vehicleTypeId = 'Select a vehicle type for fare calculation';
+    } else if (data.vehicleTypeId === 'custom' && !(data.vehicleTypeName || '').trim()) {
+      errors.vehicleTypeName = 'Enter custom vehicle name';
     }
     return errors;
   };
@@ -148,7 +167,7 @@ const DeliveryStaffPage = () => {
       phone: staff.phone || '',
       vehicleNumber: staff.vehicleNumber || '',
       drivingLicense: staff.drivingLicense || '',
-      vehicleTypeId: staff.vehicleTypeId ? String(staff.vehicleTypeId) : '',
+      vehicleTypeId: staff.vehicleTypeId ? String(staff.vehicleTypeId) : (staff.vehicleTypeName ? 'custom' : ''),
       vehicleTypeName: staff.vehicleTypeName || '',
       maxWeightKg: staff.maxWeightKg > 0 ? String(staff.maxWeightKg) : '',
       lengthCm: staff.loadingDimensions?.lengthCm ? String(staff.loadingDimensions.lengthCm) : '',
@@ -179,8 +198,8 @@ const DeliveryStaffPage = () => {
         phone: newStaff.phone.replace(/\D/g, ''),
         vehicleNumber: newStaff.vehicleNumber.replace(/[\s-]/g, '').toUpperCase(),
         drivingLicense: newStaff.drivingLicense.trim().toUpperCase(),
-        vehicleTypeId: newStaff.vehicleTypeId,
-        vehicleTypeName: newStaff.vehicleTypeName,
+        vehicleTypeId: newStaff.vehicleTypeId === 'custom' ? null : newStaff.vehicleTypeId,
+        vehicleTypeName: (newStaff.vehicleTypeName || '').trim(),
         maxWeightKg: newStaff.maxWeightKg !== '' ? Number(newStaff.maxWeightKg) : undefined,
         loadingDimensions: {
           lengthCm: Number(newStaff.lengthCm) || 0,
@@ -478,7 +497,29 @@ const DeliveryStaffPage = () => {
                         {vt.name} (Up to {vt.maxWeightKg} kg)
                       </option>
                     ))}
+                    <option value="custom">+ Other / Custom Vehicle</option>
                   </select>
+                  {newStaff.vehicleTypeId === 'custom' && (
+                    <div className="mt-2">
+                      <input
+                        type="text"
+                        placeholder="Enter vehicle name (e.g. E-Rickshaw, Tempo)"
+                        value={newStaff.vehicleTypeName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewStaff((s) => ({ ...s, vehicleTypeName: val }));
+                          setFormErrors((prev) => ({ ...prev, vehicleTypeName: undefined }));
+                        }}
+                        className={`w-full bg-slate-50 border rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none ${
+                          formErrors.vehicleTypeName ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-[#189D91]'
+                        }`}
+                        required
+                      />
+                      {formErrors.vehicleTypeName && (
+                        <p className="text-[11px] text-rose-600 mt-1">{formErrors.vehicleTypeName}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Max Weight (kg)</label>

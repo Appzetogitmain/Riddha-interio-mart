@@ -81,6 +81,7 @@ const SellerRoutes = () => {
         <Route path="/delivery/proof-of-delivery" element={<DeliveryShippingPage mode="proof-of-delivery" />} />
         <Route path="/assign-delivery" element={<AssignDeliveryBoy />} />
         <Route path="/delivery-staff" element={<DeliveryStaffPage />} />
+        <Route path="/vehicles" element={<DeliveryStaffPage defaultOpenVehicleForm />} />
         <Route path="/account" element={<SellerAccountPage />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="product/add" element={<AddProduct />} />

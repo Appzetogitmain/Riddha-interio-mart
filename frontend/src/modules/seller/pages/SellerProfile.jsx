@@ -34,6 +34,7 @@ import api from '../../../shared/utils/api';
 import { uploadImage } from '../../../shared/utils/upload';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import LocationPicker from '../../../shared/components/LocationPicker';
 
 const STORE_SECTIONS = [
   { id: 'store-profile', label: 'Store Profile', path: '/seller/profile' },
@@ -102,6 +103,11 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
       
       if (profileRes.data.success && profileRes.data.data) {
         const s = profileRes.data.data;
+        const rawCoords = Array.isArray(s.location?.coordinates?.coordinates)
+          ? s.location.coordinates.coordinates
+          : s.location?.coordinates;
+        const savedLng = Array.isArray(rawCoords) && rawCoords.length === 2 ? Number(rawCoords[0]) : null;
+        const savedLat = Array.isArray(rawCoords) && rawCoords.length === 2 ? Number(rawCoords[1]) : null;
         setProfileData({
           shopName: s.shopName || "",
           fullName: s.fullName || "",
@@ -109,7 +115,7 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
           phone: s.phone || "",
           avatar: s.avatar || "",
           signatureImage: s.signatureImage || "",
-          shopAddress: s.shopAddress || "",
+          shopAddress: s.shopAddress || s.location?.address || "",
           gstNumber: s.gstNumber || "",
           panNumber: s.panNumber || "",
           hsnNumber: s.hsnNumber || "",
@@ -119,7 +125,15 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
           status: s.status || "pending",
           verificationStatus: s.verificationStatus || "unverified",
           region: s.region || "pan_india",
-          location: s.location || {},
+          location: {
+            ...(s.location || {}),
+            address: s.location?.address || s.shopAddress || "",
+            city: s.location?.city || "",
+            state: s.location?.state || "",
+            zipCode: s.location?.zipCode || "",
+            latitude: savedLat,
+            longitude: savedLng,
+          },
           deliveryCapabilities: s.deliveryCapabilities || {},
           tier: s.isVerified ? "Premium Seller" : "Standard Seller",
           rating: 4.8, 
@@ -151,15 +165,44 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
     fetchProfile();
   }, [fetchProfile]);
 
+  const handleLocationSelect = (loc) => {
+    setProfileData((prev) => {
+      const nextAddress = loc.fullAddress || prev.shopAddress;
+      return {
+        ...prev,
+        shopAddress: nextAddress,
+        location: {
+          ...(prev.location || {}),
+          address: nextAddress,
+          city: loc.city || prev.location?.city || "",
+          state: loc.state || prev.location?.state || "",
+          zipCode: loc.pincode || prev.location?.zipCode || "",
+          latitude: loc.latitude ?? prev.location?.latitude ?? null,
+          longitude: loc.longitude ?? prev.location?.longitude ?? null,
+        }
+      };
+    });
+  };
+
   const handleSave = async (e) => {
     if (e) e.preventDefault();
     setIsSaving(true);
     try {
+      const loc = profileData.location || {};
+      const fullAddrText = profileData.shopAddress || loc.address || "";
       const { data } = await api.put('/auth/seller/profile', {
         fullName: profileData.fullName,
         email: profileData.email,
         shopName: profileData.shopName,
-        shopAddress: profileData.shopAddress,
+        shopAddress: fullAddrText,
+        location: {
+          address: fullAddrText,
+          city: loc.city || "",
+          state: loc.state || "",
+          zipCode: loc.zipCode || "",
+          latitude: loc.latitude ?? null,
+          longitude: loc.longitude ?? null,
+        },
         phone: profileData.phone,
         avatar: profileData.avatar,
         gstNumber: profileData.gstNumber,
@@ -167,13 +210,27 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
         hsnNumber: profileData.hsnNumber
       });
       if (data.success && data.data) {
+        const updated = data.data;
+        const rawCoords = Array.isArray(updated.location?.coordinates?.coordinates)
+          ? updated.location.coordinates.coordinates
+          : updated.location?.coordinates;
+        setProfileData((prev) => ({
+          ...prev,
+          shopAddress: updated.shopAddress || prev.shopAddress,
+          location: {
+            ...(updated.location || prev.location),
+            latitude: Array.isArray(rawCoords) && rawCoords.length === 2 ? Number(rawCoords[1]) : prev.location?.latitude,
+            longitude: Array.isArray(rawCoords) && rawCoords.length === 2 ? Number(rawCoords[0]) : prev.location?.longitude,
+          }
+        }));
         setIsEditing(false);
         toast.success('Profile updated successfully.');
         setUser({ 
           ...currentUser, 
-          fullName: data.data.fullName, 
-          avatar: data.data.avatar, 
-          shopName: data.data.shopName 
+          fullName: updated.fullName, 
+          avatar: updated.avatar, 
+          shopName: updated.shopName,
+          shopAddress: updated.shopAddress
         });
       }
     } catch (err) {
@@ -354,9 +411,30 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
                   <label className="text-xs font-semibold text-slate-600">Phone</label>
                   <input type="text" value={profileData.phone} onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
                 </div>
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="text-xs font-semibold text-slate-600">Pin Store Location on Map</label>
+                  <LocationPicker
+                    compact
+                    latitude={profileData.location?.latitude}
+                    longitude={profileData.location?.longitude}
+                    onLocationSelect={handleLocationSelect}
+                  />
+                </div>
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-600">Store Address</label>
+                  <label className="text-xs font-semibold text-slate-600">Store / Street Address</label>
                   <input type="text" value={profileData.shopAddress} onChange={(e) => setProfileData({ ...profileData, shopAddress: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">City</label>
+                  <input type="text" value={profileData.location?.city || ''} onChange={(e) => setProfileData({ ...profileData, location: { ...profileData.location, city: e.target.value } })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">State</label>
+                  <input type="text" value={profileData.location?.state || ''} onChange={(e) => setProfileData({ ...profileData, location: { ...profileData.location, state: e.target.value } })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600">Pincode</label>
+                  <input type="text" maxLength={6} value={profileData.location?.zipCode || ''} onChange={(e) => setProfileData({ ...profileData, location: { ...profileData.location, zipCode: e.target.value.replace(/\D/g, '').slice(0, 6) } })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:border-seller-primary" />
                 </div>
                 <div className="sm:col-span-2 flex justify-end">
                   <button type="submit" disabled={isSaving} className="px-5 py-2.5 rounded-xl bg-seller-primary text-white text-xs font-semibold hover:bg-seller-dark disabled:opacity-50">
@@ -1042,9 +1120,29 @@ const SellerProfile = ({ activeSection = 'store-profile' }) => {
                         <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Phone Number</label>
                         <input type="tel" value={profileData.phone} onChange={(e) => setProfileData({...profileData, phone: e.target.value})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none" />
                      </div>
+                     <div className="space-y-2 md:col-span-2">
+                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Pin Store Location on Map</label>
+                        <LocationPicker
+                          latitude={profileData.location?.latitude}
+                          longitude={profileData.location?.longitude}
+                          onLocationSelect={handleLocationSelect}
+                        />
+                     </div>
                      <div className="space-y-1.5 md:col-span-2">
-                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Store Address</label>
-                        <textarea value={profileData.shopAddress} onChange={(e) => setProfileData({...profileData, shopAddress: e.target.value})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none h-28 resize-none" />
+                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Store / Street Address</label>
+                        <textarea value={profileData.shopAddress} onChange={(e) => setProfileData({...profileData, shopAddress: e.target.value})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none h-24 resize-none" />
+                     </div>
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">City</label>
+                        <input type="text" placeholder="e.g. Indore" value={profileData.location?.city || ''} onChange={(e) => setProfileData({...profileData, location: {...profileData.location, city: e.target.value}})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none" />
+                     </div>
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">State</label>
+                        <input type="text" placeholder="e.g. Madhya Pradesh" value={profileData.location?.state || ''} onChange={(e) => setProfileData({...profileData, location: {...profileData.location, state: e.target.value}})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none" />
+                     </div>
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">Pincode</label>
+                        <input type="text" maxLength={6} placeholder="6-digit pincode" value={profileData.location?.zipCode || ''} onChange={(e) => setProfileData({...profileData, location: {...profileData.location, zipCode: e.target.value.replace(/\D/g, '').slice(0, 6)}})} className="w-full bg-slate-50 border-none rounded-xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-seller-primary/10 transition-all outline-none" />
                      </div>
                      <div className="space-y-1.5">
                         <label className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider ml-1">GSTIN Number</label>

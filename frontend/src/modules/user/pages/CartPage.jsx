@@ -13,6 +13,8 @@ import OfferTag from '../components/OfferTag';
 import RequestQuoteButton from '../components/RFQ/RequestQuoteButton';
 import BulkOrderModal from '../components/BulkOrderModal';
 import ProductImage from '../../../shared/components/ProductImage';
+import ShippingBreakdownCard from '../../../shared/components/ShippingBreakdownCard';
+import { getCachedLogisticsEstimate, setCachedLogisticsEstimate } from '../../../shared/utils/logisticsCache';
 
 const CartPage = () => {
   const { cart, updateQuantity, removeFromCart, pricingBreakdown, getLinePricing } = useCart();
@@ -23,7 +25,7 @@ const CartPage = () => {
 
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkPrefill, setBulkPrefill] = useState(null);
-  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsEstimate, setLogisticsEstimate] = useState(() => getCachedLogisticsEstimate(cart, address));
   const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   const handleIncrement = async (item) => {
@@ -60,6 +62,10 @@ const CartPage = () => {
     const destAddr = address
       ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(', ')
       : '';
+    const destCoords =
+      address && Number.isFinite(Number(address.latitude)) && Number.isFinite(Number(address.longitude)) && (Number(address.latitude) !== 0 || Number(address.longitude) !== 0)
+        ? { latitude: Number(address.latitude), longitude: Number(address.longitude) }
+        : null;
     const timer = setTimeout(() => {
       api
         .post('/logistics/estimate', {
@@ -68,10 +74,14 @@ const CartPage = () => {
             quantity: item.quantity || 1,
           })),
           destinationAddress: destAddr,
+          destinationCoords: destCoords,
           orderSubtotal: sellingSubtotal,
         })
         .then(({ data }) => {
-          if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+          if (!cancelled && data?.success) {
+            setLogisticsEstimate(data.data);
+            setCachedLogisticsEstimate(cart, address, data.data);
+          }
         })
         .catch(() => {})
         .finally(() => {
@@ -322,11 +332,7 @@ const CartPage = () => {
                   </span>
                 </div>
                 {logisticsEstimate?.isDynamicPricingEnabled && (
-                  <div className="text-[11px] text-gray-500">
-                    {logisticsEstimate.totalWeightKg} kg
-                    {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ''}
-                    {logisticsEstimate.distanceKm > 0 ? ` · ${logisticsEstimate.distanceKm} km` : ''}
-                  </div>
+                  <ShippingBreakdownCard logisticsEstimate={logisticsEstimate} />
                 )}
 
                 <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
@@ -486,11 +492,7 @@ const CartPage = () => {
             </span>
           </div>
           {logisticsEstimate?.isDynamicPricingEnabled && (
-            <div className="text-[11px] text-gray-500">
-              {logisticsEstimate.totalWeightKg} kg
-              {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ''}
-              {logisticsEstimate.distanceKm > 0 ? ` · ${logisticsEstimate.distanceKm} km` : ''}
-            </div>
+            <ShippingBreakdownCard logisticsEstimate={logisticsEstimate} />
           )}
 
           <div className="pt-4 mt-2 flex justify-between items-center">

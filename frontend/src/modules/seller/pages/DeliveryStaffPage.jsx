@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageWrapper from '../components/PageWrapper';
 import api from '../../../shared/utils/api';
@@ -39,6 +39,7 @@ const DeliveryStaffPage = ({ defaultOpenVehicleForm = false }) => {
   }, [detailPartnerKey]);
 
   // Add / Edit Staff Form
+  const formRef = useRef(null);
   const [showAddForm, setShowAddForm] = useState(Boolean(defaultOpenVehicleForm));
   const [editingStaffId, setEditingStaffId] = useState(null);
 
@@ -161,13 +162,16 @@ const DeliveryStaffPage = ({ defaultOpenVehicleForm = false }) => {
   };
 
   const openEditStaffForm = (staff) => {
+    const matchedVt = staff.vehicleTypeId
+      ? vehicleTypes.find((v) => String(v._id) === String(staff.vehicleTypeId))
+      : null;
     setEditingStaffId(staff.id);
     setNewStaff({
       name: staff.name || '',
       phone: staff.phone || '',
       vehicleNumber: staff.vehicleNumber || '',
       drivingLicense: staff.drivingLicense || '',
-      vehicleTypeId: staff.vehicleTypeId ? String(staff.vehicleTypeId) : (staff.vehicleTypeName ? 'custom' : ''),
+      vehicleTypeId: matchedVt ? String(matchedVt._id) : (staff.vehicleTypeName ? 'custom' : ''),
       vehicleTypeName: staff.vehicleTypeName || '',
       maxWeightKg: staff.maxWeightKg > 0 ? String(staff.maxWeightKg) : '',
       lengthCm: staff.loadingDimensions?.lengthCm ? String(staff.loadingDimensions.lengthCm) : '',
@@ -180,7 +184,9 @@ const DeliveryStaffPage = ({ defaultOpenVehicleForm = false }) => {
     });
     setFormErrors({});
     setShowAddForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const handleAddStaff = async (e) => {
@@ -386,7 +392,7 @@ const DeliveryStaffPage = ({ defaultOpenVehicleForm = false }) => {
 
         {/* Add Delivery Staff Form */}
         {showAddForm && (
-          <form onSubmit={handleAddStaff} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <form ref={formRef} onSubmit={handleAddStaff} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5 scroll-mt-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 {editingStaffId ? 'Edit Delivery Staff & Vehicle Details' : 'Add New Delivery Staff & Vehicle Details'}

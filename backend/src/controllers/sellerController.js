@@ -291,7 +291,24 @@ exports.getSellerMe = async (req, res, next) => {
 // @desc    Update Seller Profile
 exports.updateSellerProfile = async (req, res, next) => {
   try {
-    const { fullName, email, phone, shopName, shopAddress, avatar, gstNumber, panNumber, hsnNumber, gstDoc, panDoc, shopDoc, bankDetails, signatureImage, sellingCategories } = req.body;
+    const {
+      fullName,
+      email,
+      phone,
+      shopName,
+      shopAddress,
+      location,
+      avatar,
+      gstNumber,
+      panNumber,
+      hsnNumber,
+      gstDoc,
+      panDoc,
+      shopDoc,
+      bankDetails,
+      signatureImage,
+      sellingCategories
+    } = req.body;
 
     const seller = await Seller.findById(req.user.id);
     if (!seller) return res.status(404).json({ success: false, error: 'Seller not found' });
@@ -304,12 +321,21 @@ exports.updateSellerProfile = async (req, res, next) => {
       }
     }
 
+    const existingLoc = seller.location || {};
+    const nextAddressLine = location?.address !== undefined ? location.address : (shopAddress !== undefined ? shopAddress : existingLoc.address || '');
+    const nextCity = location?.city !== undefined ? location.city : (existingLoc.city || '');
+    const nextState = location?.state !== undefined ? location.state : (existingLoc.state || '');
+    const nextZip = location?.zipCode !== undefined ? location.zipCode : (existingLoc.zipCode || '');
+    const combinedShopAddress = shopAddress !== undefined
+      ? shopAddress
+      : [nextAddressLine, nextCity, nextState, nextZip].filter(Boolean).join(', ') || seller.shopAddress;
+
     const fieldsToUpdate = {
       fullName: fullName || seller.fullName,
       email: email || seller.email,
       phone: phone || seller.phone,
       shopName: shopName || seller.shopName,
-      shopAddress: shopAddress || seller.shopAddress,
+      shopAddress: combinedShopAddress,
       avatar: avatar || seller.avatar,
       gstNumber: gstNumber !== undefined ? gstNumber : seller.gstNumber,
       panNumber: panNumber !== undefined ? panNumber : seller.panNumber,
@@ -319,6 +345,38 @@ exports.updateSellerProfile = async (req, res, next) => {
       shopDoc: shopDoc !== undefined ? shopDoc : seller.shopDoc,
       signatureImage: signatureImage !== undefined ? signatureImage : seller.signatureImage
     };
+
+    // Update structured location & coordinates (prefer explicit coordinates, else geocode address)
+    if (location !== undefined || shopAddress !== undefined) {
+      const lat = Number(location?.latitude);
+      const lng = Number(location?.longitude);
+      let resolvedCoords = existingLoc.coordinates?.coordinates || [88.3639, 22.5726];
+
+      if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+        resolvedCoords = [lng, lat];
+      } else {
+        const textToGeocode = [nextAddressLine, nextCity, nextState, nextZip].filter(Boolean).join(', ') || combinedShopAddress;
+        if (textToGeocode) {
+          const { geocodeAddress } = require('../utils/geocoder');
+          const geo = await geocodeAddress(textToGeocode);
+          if (geo && Number.isFinite(geo.latitude) && Number.isFinite(geo.longitude)) {
+            resolvedCoords = [geo.longitude, geo.latitude];
+          }
+        }
+      }
+
+      fieldsToUpdate.location = {
+        address: nextAddressLine,
+        city: nextCity,
+        state: nextState,
+        zipCode: nextZip,
+        country: location?.country || existingLoc.country || 'India',
+        coordinates: {
+          type: 'Point',
+          coordinates: resolvedCoords
+        }
+      };
+    }
 
     if (Array.isArray(sellingCategories)) {
       fieldsToUpdate.sellingCategories = sellingCategories;

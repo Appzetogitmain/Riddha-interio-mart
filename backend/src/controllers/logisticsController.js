@@ -7,6 +7,34 @@ const { seedLogisticsDefaults } = require('../utils/seedLogisticsDefaults');
 const { calculateOrderLogistics } = require('../services/logisticsPricingService');
 const { buildGoogleMapsUrl } = require('../services/distanceService');
 
+const extractSellerCoords = (seller) => {
+  const raw = Array.isArray(seller?.location?.coordinates?.coordinates)
+    ? seller.location.coordinates.coordinates
+    : seller?.location?.coordinates;
+  if (Array.isArray(raw) && raw.length === 2) {
+    const [lng, lat] = raw.map(Number);
+    const isUntouchedKolkataDefault =
+      Math.abs(lng - 88.3639) < 0.0001 &&
+      Math.abs(lat - 22.5726) < 0.0001 &&
+      Boolean(seller?.shopAddress || seller?.location?.city) &&
+      !/kolkata/i.test(`${seller?.shopAddress || ''} ${seller?.location?.city || ''}`);
+    if (!isUntouchedKolkataDefault && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+  return null;
+};
+
+const getDefaultPlatformOrigin = () => {
+  const lat = Number(process.env.DEFAULT_ORIGIN_LAT);
+  const lng = Number(process.env.DEFAULT_ORIGIN_LNG);
+  const coords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)
+    ? { latitude: lat, longitude: lng }
+    : null;
+  const address = process.env.DEFAULT_ORIGIN_ADDRESS || '';
+  return { coords, address };
+};
+
 // @desc    Estimate delivery vehicle, road distance, Google Maps redirect URL & fare breakdown
 // @route   POST /api/logistics/estimate
 // @access  Public / Private
@@ -49,24 +77,96 @@ exports.estimateDelivery = async (req, res, next) => {
       };
     });
 
-    let resolvedOriginAddress = originAddress;
-    if (!resolvedOriginAddress && (sellerId || products[0]?.seller)) {
-      const seller = await Seller.findById(sellerId || products[0].seller).select('shopAddress').lean();
-      if (seller?.shopAddress) resolvedOriginAddress = seller.shopAddress;
+    // If caller explicitly supplied originCoords, originAddress, or sellerId (e.g., Admin Simulator), run single estimate
+    if (originCoords || originAddress || sellerId) {
+      let resolvedOriginCoords = originCoords;
+      let resolvedOriginAddress = originAddress;
+      if (sellerId) {
+        const seller = await Seller.findById(sellerId).select('shopAddress location').lean();
+        if (!resolvedOriginCoords) resolvedOriginCoords = extractSellerCoords(seller);
+        if (!resolvedOriginAddress && seller?.shopAddress) resolvedOriginAddress = seller.shopAddress;
+      }
+
+      const estimate = await calculateOrderLogistics({
+        items: hydratedItems,
+        originCoords: resolvedOriginCoords,
+        destinationCoords,
+        originAddress: resolvedOriginAddress,
+        destinationAddress,
+        manualDistanceKm,
+        deliveryAddOns,
+        orderSubtotal: Number(orderSubtotal) || 0
+      });
+
+      return res.status(200).json({ success: true, data: estimate });
     }
 
-    const estimate = await calculateOrderLogistics({
-      items: hydratedItems,
-      originCoords,
-      destinationCoords,
-      originAddress: resolvedOriginAddress,
-      destinationAddress,
-      manualDistanceKm,
-      deliveryAddOns,
-      orderSubtotal: Number(orderSubtotal) || 0
-    });
+    // Group cart items by seller to mirror createOrder's per-seller logistics calculation
+    const groupsMap = new Map();
+    for (const entry of hydratedItems) {
+      const key = entry.product?.seller ? String(entry.product.seller) : 'platform';
+      if (!groupsMap.has(key)) groupsMap.set(key, []);
+      groupsMap.get(key).push(entry);
+    }
 
-    res.status(200).json({ success: true, data: estimate });
+    const sellerIds = [...groupsMap.keys()].filter((k) => k !== 'platform');
+    const sellers = sellerIds.length > 0
+      ? await Seller.find({ _id: { $in: sellerIds } }).select('shopAddress location').lean()
+      : [];
+    const sellerMap = new Map(sellers.map((s) => [String(s._id), s]));
+    const defaultOrigin = getDefaultPlatformOrigin();
+
+    const groupKeys = [...groupsMap.keys()];
+    const groupEstimates = await Promise.all(
+      groupKeys.map(async (key) => {
+        const seller = key !== 'platform' ? sellerMap.get(key) : null;
+        const resolvedOriginCoords = extractSellerCoords(seller) || (key === 'platform' ? defaultOrigin.coords : null);
+        const resolvedOriginAddress = seller?.shopAddress || (key === 'platform' ? defaultOrigin.address : '');
+
+        const est = await calculateOrderLogistics({
+          items: groupsMap.get(key),
+          originCoords: resolvedOriginCoords,
+          destinationCoords,
+          originAddress: resolvedOriginAddress,
+          destinationAddress,
+          manualDistanceKm,
+          deliveryAddOns,
+          orderSubtotal: groupKeys.length === 1 ? (Number(orderSubtotal) || 0) : 0
+        });
+        return { sellerId: key, ...est };
+      })
+    );
+
+    if (groupEstimates.length === 1) {
+      const { sellerId: _sid, ...singleEstimate } = groupEstimates[0];
+      return res.status(200).json({ success: true, data: singleEstimate });
+    }
+
+    // Combine multi-seller estimates into a unified response
+    const sumBreakdownField = (field) =>
+      Number(groupEstimates.reduce((acc, g) => acc + (Number(g.breakdown?.[field]) || 0), 0).toFixed(2));
+
+    const combined = {
+      ...groupEstimates[0],
+      requiresManualQuote: groupEstimates.some((g) => g.requiresManualQuote),
+      totalWeightKg: Number(groupEstimates.reduce((acc, g) => acc + (Number(g.totalWeightKg) || 0), 0).toFixed(2)),
+      totalVolumeCbm: Number(groupEstimates.reduce((acc, g) => acc + (Number(g.totalVolumeCbm) || 0), 0).toFixed(4)),
+      distanceKm: Number(groupEstimates.reduce((acc, g) => acc + (Number(g.distanceKm) || 0), 0).toFixed(2)),
+      breakdown: {
+        baseFare: sumBreakdownField('baseFare'),
+        distanceCharge: sumBreakdownField('distanceCharge'),
+        loadingUnloadingCharge: sumBreakdownField('loadingUnloadingCharge'),
+        labourCharge: sumBreakdownField('labourCharge'),
+        floorDeliveryCharge: sumBreakdownField('floorDeliveryCharge'),
+        tollParkingCharge: sumBreakdownField('tollParkingCharge'),
+        specialHandlingCharge: sumBreakdownField('specialHandlingCharge'),
+        totalDeliveryCharge: sumBreakdownField('totalDeliveryCharge')
+      },
+      driverPayout: Number(groupEstimates.reduce((acc, g) => acc + (Number(g.driverPayout) || 0), 0).toFixed(2)),
+      sellerEstimates: groupEstimates
+    };
+
+    res.status(200).json({ success: true, data: combined });
   } catch (err) {
     next(err);
   }

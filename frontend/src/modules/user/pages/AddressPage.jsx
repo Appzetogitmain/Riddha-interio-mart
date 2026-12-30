@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useUser } from '../data/UserContext';
 import { FiArrowLeft, FiHome, FiMapPin, FiCheck } from 'react-icons/fi';
 import Button from '../../../shared/components/Button';
+import LocationPicker from '../../../shared/components/LocationPicker';
 import toast from 'react-hot-toast';
 
 const FIELDS = {
@@ -23,6 +24,7 @@ const AddressPage = () => {
   const [formData, setFormData] = useState({
     fullName: '', mobileNumber: '', pincode: '', fullAddress: '',
     landmark: '', city: '', addressType: 'Home', isDefault: true,
+    latitude: null, longitude: null, placeId: '', formattedAddress: '',
   });
   const [errors, setErrors] = useState({});
 
@@ -165,7 +167,31 @@ const AddressPage = () => {
           {/* Right Column: Address Details + Submit */}
           <div className="space-y-5">
             <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Address Details</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91]">Pin Delivery Location</p>
+            <LocationPicker
+              latitude={formData.latitude}
+              longitude={formData.longitude}
+              onLocationSelect={(loc) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  latitude: loc.latitude ?? prev.latitude,
+                  longitude: loc.longitude ?? prev.longitude,
+                  placeId: loc.placeId ?? prev.placeId,
+                  formattedAddress: loc.formattedAddress ?? prev.formattedAddress,
+                  fullAddress: loc.fullAddress || prev.fullAddress,
+                  city: loc.city || prev.city,
+                  pincode: loc.pincode || prev.pincode,
+                }));
+                setErrors((prev) => ({
+                  ...prev,
+                  ...(loc.fullAddress ? { fullAddress: '' } : {}),
+                  ...(loc.city ? { city: '' } : {}),
+                  ...(loc.pincode ? { pincode: '' } : {}),
+                }));
+              }}
+            />
+
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#189D91] pt-2">Address Details</p>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">

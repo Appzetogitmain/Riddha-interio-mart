@@ -337,7 +337,9 @@ async function calculateOrderLogistics({
       name: selectedVehicle.name,
       code: selectedVehicle.code,
       maxWeightKg: selectedVehicle.maxWeightKg,
-      maxVolumeCbm: selectedVehicle.maxVolumeCbm
+      maxVolumeCbm: selectedVehicle.maxVolumeCbm,
+      baseDistanceKm: Number(selectedVehicle.baseDistanceKm) || 0,
+      perKmRate: Number(selectedVehicle.perKmRate) || 0
     },
     totalWeightKg,
     totalVolumeCbm,

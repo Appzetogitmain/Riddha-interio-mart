@@ -36,6 +36,22 @@ const AddressSchema = new mongoose.Schema({
     enum: ['Home', 'Work', 'Other'],
     default: 'Home'
   },
+  latitude: {
+    type: Number,
+    default: null
+  },
+  longitude: {
+    type: Number,
+    default: null
+  },
+  placeId: {
+    type: String,
+    default: ''
+  },
+  formattedAddress: {
+    type: String,
+    default: ''
+  },
   isDefault: {
     type: Boolean,
     default: false

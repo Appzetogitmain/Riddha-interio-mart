@@ -10,6 +10,8 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import CouponSelector from '../components/CouponSelector';
+import ShippingBreakdownCard from '../../../shared/components/ShippingBreakdownCard';
+import { getCachedLogisticsEstimate, setCachedLogisticsEstimate } from '../../../shared/utils/logisticsCache';
 import api from '../../../shared/utils/api';
 
 /* ── tiny reusable section card ── */
@@ -35,7 +37,7 @@ const CheckoutPage = () => {
   const { address, isLoggedIn, fetchAddresses, loading: userLoading, user } = useUser();
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [deliveryAddOns, setDeliveryAddOns] = useState({ floorNumber: 0, hasLift: true, needsLabour: false, helperCount: 2 });
-  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsEstimate, setLogisticsEstimate] = useState(() => getCachedLogisticsEstimate(cart, address));
   const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   // Safety net: a per-product Max B2C Order Quantity can be set/lowered by the admin/seller
@@ -71,6 +73,10 @@ const CheckoutPage = () => {
     const destAddr = address
       ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(', ')
       : '';
+    const destCoords =
+      address && Number.isFinite(Number(address.latitude)) && Number.isFinite(Number(address.longitude)) && (Number(address.latitude) !== 0 || Number(address.longitude) !== 0)
+        ? { latitude: Number(address.latitude), longitude: Number(address.longitude) }
+        : null;
     const timer = setTimeout(() => {
       api.post('/logistics/estimate', {
         items: cart.map((item) => ({
@@ -78,11 +84,15 @@ const CheckoutPage = () => {
           quantity: item.quantity || 1
         })),
         destinationAddress: destAddr,
+        destinationCoords: destCoords,
         deliveryAddOns,
         orderSubtotal: Math.max(0, subtotal - baseDiscount)
       })
         .then(({ data }) => {
-          if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+          if (!cancelled && data?.success) {
+            setLogisticsEstimate(data.data);
+            setCachedLogisticsEstimate(cart, address, data.data);
+          }
         })
         .catch(() => {})
         .finally(() => {
@@ -341,21 +351,10 @@ const CheckoutPage = () => {
                   valueClass={deliveryCharges === 0 && !logisticsEstimate?.requiresManualQuote ? 'text-[#189D91] font-black' : ''}
                 />
                 {logisticsEstimate?.isDynamicPricingEnabled && (
-                  <div className="p-3 bg-gray-50 border border-gray-100 space-y-2 text-[11px]">
-                    <div className="flex items-center justify-between text-gray-600 font-semibold">
-                      <span>{logisticsEstimate.totalWeightKg} kg · {logisticsEstimate.distanceKm} km</span>
-                      {logisticsEstimate.googleMapsUrl && (
-                        <a
-                          href={logisticsEstimate.googleMapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline font-bold"
-                        >
-                          Google Maps ↗
-                        </a>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-gray-200/70">
+                  <div className="space-y-2">
+                    <ShippingBreakdownCard logisticsEstimate={logisticsEstimate} />
+                    <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl space-y-2 text-[11px]">
+                      <div className="grid grid-cols-2 gap-2">
                       <label className="flex items-center gap-1.5 text-gray-600">
                         <span>Floor:</span>
                         <input
@@ -384,6 +383,7 @@ const CheckoutPage = () => {
                         <span>Request unloading labour</span>
                       </label>
                     </div>
+                  </div>
                   </div>
                 )}
                 <AnimatePresence>

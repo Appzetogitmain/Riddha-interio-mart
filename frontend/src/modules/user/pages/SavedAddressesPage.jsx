@@ -8,12 +8,14 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import ProfileBreadcrumb from '../components/ProfileBreadcrumb';
+import LocationPicker from '../../../shared/components/LocationPicker';
 
 /* ── Inline edit form ── */
 const AddressForm = ({ initial = {}, onSave, onCancel, saving }) => {
   const [form, setForm] = useState({
     fullName: '', mobileNumber: '', pincode: '', fullAddress: '',
     landmark: '', city: '', addressType: 'Home', isDefault: false,
+    latitude: null, longitude: null, placeId: '', formattedAddress: '',
     ...initial,
   });
   const [errors, setErrors] = useState({});
@@ -49,6 +51,29 @@ const AddressForm = ({ initial = {}, onSave, onCancel, saving }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3 pt-3 border-t border-gray-100 mt-3">
+      <LocationPicker
+        compact
+        latitude={form.latitude}
+        longitude={form.longitude}
+        onLocationSelect={(loc) => {
+          setForm((prev) => ({
+            ...prev,
+            latitude: loc.latitude ?? prev.latitude,
+            longitude: loc.longitude ?? prev.longitude,
+            placeId: loc.placeId ?? prev.placeId,
+            formattedAddress: loc.formattedAddress ?? prev.formattedAddress,
+            fullAddress: loc.fullAddress || prev.fullAddress,
+            city: loc.city || prev.city,
+            pincode: loc.pincode || prev.pincode,
+          }));
+          setErrors((prev) => ({
+            ...prev,
+            ...(loc.fullAddress ? { fullAddress: '' } : {}),
+            ...(loc.city ? { city: '' } : {}),
+            ...(loc.pincode ? { pincode: '' } : {}),
+          }));
+        }}
+      />
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 space-y-1">
           <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Full Name *</label>

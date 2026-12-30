@@ -1,4 +1,42 @@
 const Address = require('../models/Address');
+const { geocodeAddress } = require('../utils/geocoder');
+
+const hasValidCoords = (lat, lng) =>
+  Number.isFinite(Number(lat)) &&
+  Number.isFinite(Number(lng)) &&
+  (Number(lat) !== 0 || Number(lng) !== 0);
+
+async function resolveAddressCoords(payload, fallbackExisting = null) {
+  const lat = payload.latitude !== undefined ? Number(payload.latitude) : Number(fallbackExisting?.latitude);
+  const lng = payload.longitude !== undefined ? Number(payload.longitude) : Number(fallbackExisting?.longitude);
+
+  const addressTextChanged = fallbackExisting && (
+    (payload.fullAddress !== undefined && payload.fullAddress !== fallbackExisting.fullAddress) ||
+    (payload.city !== undefined && payload.city !== fallbackExisting.city) ||
+    (payload.pincode !== undefined && payload.pincode !== fallbackExisting.pincode)
+  );
+  const newCoordsProvided = hasValidCoords(payload.latitude, payload.longitude);
+
+  if (newCoordsProvided) {
+    return { latitude: Number(payload.latitude), longitude: Number(payload.longitude) };
+  }
+
+  if (!addressTextChanged && hasValidCoords(lat, lng)) {
+    return { latitude: lat, longitude: lng };
+  }
+
+  const fullAddress = payload.fullAddress ?? fallbackExisting?.fullAddress ?? '';
+  const city = payload.city ?? fallbackExisting?.city ?? '';
+  const pincode = payload.pincode ?? fallbackExisting?.pincode ?? '';
+  const addrText = [fullAddress, city, pincode].filter(Boolean).join(', ');
+  if (addrText) {
+    const geo = await geocodeAddress(addrText);
+    if (geo && hasValidCoords(geo.latitude, geo.longitude)) {
+      return { latitude: geo.latitude, longitude: geo.longitude };
+    }
+  }
+  return {};
+}
 
 // @desc    Get user addresses
 // @route   GET /api/address
@@ -62,8 +100,11 @@ exports.addAddress = async (req, res) => {
       await Address.updateMany({ user: req.user.id }, { isDefault: false });
     }
 
+    const coords = await resolveAddressCoords(req.body);
+
     const address = await Address.create({
       ...req.body,
+      ...coords,
       user: req.user.id
     });
 
@@ -97,10 +138,16 @@ exports.updateAddress = async (req, res) => {
       await Address.updateMany({ user: req.user.id }, { isDefault: false });
     }
 
-    address = await Address.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const coords = await resolveAddressCoords(req.body, address);
+
+    address = await Address.findByIdAndUpdate(
+      req.params.id,
+      { ...req.body, ...coords },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
 
     res.status(200).json({
       success: true,

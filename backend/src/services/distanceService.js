@@ -96,15 +96,30 @@ async function calculateRoadDistance({
     return { ...cached, googleMapsUrl };
   }
 
-  // 1. Optional Google Maps Distance Matrix (if key exists)
+  // 1. Optional Google Maps Routes API (v2) with legacy Distance Matrix fallback
   if (useGoogleMaps) {
     try {
-      const url = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${resolvedOrigin.latitude},${resolvedOrigin.longitude}&destinations=${resolvedDest.latitude},${resolvedDest.longitude}&mode=driving&key=${process.env.GOOGLE_MAPS_API_KEY}`;
-      const { data } = await axios.get(url, { timeout: 5000 });
-      const element = data?.rows?.[0]?.elements?.[0];
-      if (data?.status === 'OK' && element?.status === 'OK' && element?.distance?.value >= 0) {
+      const routesUrl = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+      const { data: routesData } = await axios.post(
+        routesUrl,
+        {
+          origin: { location: { latLng: { latitude: resolvedOrigin.latitude, longitude: resolvedOrigin.longitude } } },
+          destination: { location: { latLng: { latitude: resolvedDest.latitude, longitude: resolvedDest.longitude } } },
+          travelMode: 'DRIVE'
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': process.env.GOOGLE_MAPS_API_KEY,
+            'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'
+          },
+          timeout: 5000
+        }
+      );
+      const distanceMeters = routesData?.routes?.[0]?.distanceMeters;
+      if (Number.isFinite(distanceMeters) && distanceMeters >= 0) {
         const result = {
-          distanceKm: Number((element.distance.value / 1000).toFixed(2)),
+          distanceKm: Number((distanceMeters / 1000).toFixed(2)),
           distanceSource: 'google_maps',
           originCoords: resolvedOrigin,
           destinationCoords: resolvedDest
@@ -112,8 +127,25 @@ async function calculateRoadDistance({
         cacheService.set(cacheKey, result, cacheTtlSeconds);
         return { ...result, googleMapsUrl };
       }
-    } catch (err) {
-      console.warn('[DistanceService] Google Distance Matrix failed, falling back:', err.message);
+    } catch (routesErr) {
+      // Fallback to legacy Distance Matrix API if Routes API is not enabled
+      try {
+        const url = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${resolvedOrigin.latitude},${resolvedOrigin.longitude}&destinations=${resolvedDest.latitude},${resolvedDest.longitude}&mode=driving&key=${process.env.GOOGLE_MAPS_API_KEY}`;
+        const { data } = await axios.get(url, { timeout: 5000 });
+        const element = data?.rows?.[0]?.elements?.[0];
+        if (data?.status === 'OK' && element?.status === 'OK' && element?.distance?.value >= 0) {
+          const result = {
+            distanceKm: Number((element.distance.value / 1000).toFixed(2)),
+            distanceSource: 'google_maps',
+            originCoords: resolvedOrigin,
+            destinationCoords: resolvedDest
+          };
+          cacheService.set(cacheKey, result, cacheTtlSeconds);
+          return { ...result, googleMapsUrl };
+        }
+      } catch (dmErr) {
+        console.warn('[DistanceService] Google Maps distance lookup failed, falling back:', routesErr.message || dmErr.message);
+      }
     }
   }
 

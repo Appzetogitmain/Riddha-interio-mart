@@ -291,16 +291,44 @@ exports.addOrderItems = async (req, res) => {
       const isCod = paymentMethod === 'COD';
       const isWallet = paymentMethod === 'Wallet';
       
-      // Geocode Shipping Address
+      // Resolve Shipping Coordinates (prefer pinned coordinates from address, else geocode text)
       const shippingAddressText = `${shippingAddress.fullAddress}, ${shippingAddress.city}, ${shippingAddress.pincode}`;
-      const shippingCoords = await geocodeAddress(shippingAddressText);
+      const hasPinnedShippingCoords =
+        Number.isFinite(Number(shippingAddress.latitude)) &&
+        Number.isFinite(Number(shippingAddress.longitude)) &&
+        (Number(shippingAddress.latitude) !== 0 || Number(shippingAddress.longitude) !== 0);
+      const shippingCoords = hasPinnedShippingCoords
+        ? { latitude: Number(shippingAddress.latitude), longitude: Number(shippingAddress.longitude) }
+        : await geocodeAddress(shippingAddressText);
       
-      // Geocode Seller Address
+      // Resolve Seller Coordinates (prefer seller.location.coordinates, else geocode shopAddress)
       let sellerCoords = null;
+      let sellerOriginAddress = process.env.DEFAULT_ORIGIN_ADDRESS || '';
       if (group.sellerType === 'Seller') {
-        const sellerObj = await Seller.findById(group.seller).session(session);
-        if (sellerObj && sellerObj.shopAddress) {
-          sellerCoords = await geocodeAddress(sellerObj.shopAddress);
+        const sellerObj = await Seller.findById(group.seller).select('shopAddress location').session(session);
+        if (sellerObj) {
+          sellerOriginAddress = sellerObj.shopAddress || sellerOriginAddress;
+          const locCoords = Array.isArray(sellerObj.location?.coordinates?.coordinates)
+            ? sellerObj.location.coordinates.coordinates
+            : sellerObj.location?.coordinates;
+          const isUntouchedKolkataDefault =
+            Array.isArray(locCoords) &&
+            locCoords.length === 2 &&
+            Math.abs(Number(locCoords[0]) - 88.3639) < 0.0001 &&
+            Math.abs(Number(locCoords[1]) - 22.5726) < 0.0001 &&
+            Boolean(sellerObj.shopAddress || sellerObj.location?.city) &&
+            !/kolkata/i.test(`${sellerObj.shopAddress || ''} ${sellerObj.location?.city || ''}`);
+          if (!isUntouchedKolkataDefault && Array.isArray(locCoords) && locCoords.length === 2 && (Number(locCoords[0]) !== 0 || Number(locCoords[1]) !== 0)) {
+            sellerCoords = { latitude: Number(locCoords[1]), longitude: Number(locCoords[0]) };
+          } else if (sellerObj.shopAddress) {
+            sellerCoords = await geocodeAddress(sellerObj.shopAddress);
+          }
+        }
+      } else {
+        const defLat = Number(process.env.DEFAULT_ORIGIN_LAT);
+        const defLng = Number(process.env.DEFAULT_ORIGIN_LNG);
+        if (Number.isFinite(defLat) && Number.isFinite(defLng) && (defLat !== 0 || defLng !== 0)) {
+          sellerCoords = { latitude: defLat, longitude: defLng };
         }
       }
       
@@ -330,6 +358,8 @@ exports.addOrderItems = async (req, res) => {
           items: logisticsItems,
           originCoords: resolvedSellerCoords,
           destinationCoords: resolvedShippingCoords,
+          originAddress: sellerOriginAddress,
+          destinationAddress: shippingAddressText,
           deliveryAddOns: req.body.deliveryAddOns || {},
           orderSubtotal: itemsPriceAfterCoupon
         });

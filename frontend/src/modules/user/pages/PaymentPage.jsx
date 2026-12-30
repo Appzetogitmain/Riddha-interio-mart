@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../data/CartContext";
 import { useUser } from "../data/UserContext";
+import ShippingBreakdownCard from "../../../shared/components/ShippingBreakdownCard";
+import { getCachedLogisticsEstimate, setCachedLogisticsEstimate } from "../../../shared/utils/logisticsCache";
 import {
   FiArrowLeft,
   FiChevronDown,
@@ -32,7 +34,7 @@ const PaymentPage = () => {
     reason: "",
   });
   const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [logisticsEstimate, setLogisticsEstimate] = useState(null);
+  const [logisticsEstimate, setLogisticsEstimate] = useState(() => getCachedLogisticsEstimate(cart, address));
   const [logisticsLoading, setLogisticsLoading] = useState(false);
 
   // Load applied coupon from checkout session storage
@@ -128,6 +130,10 @@ const PaymentPage = () => {
     const destAddr = address
       ? [address.fullAddress, address.city, address.pincode].filter(Boolean).join(", ")
       : "";
+    const destCoords =
+      address && Number.isFinite(Number(address.latitude)) && Number.isFinite(Number(address.longitude)) && (Number(address.latitude) !== 0 || Number(address.longitude) !== 0)
+        ? { latitude: Number(address.latitude), longitude: Number(address.longitude) }
+        : null;
     api
       .post("/logistics/estimate", {
         items: cart.map((item) => ({
@@ -135,11 +141,15 @@ const PaymentPage = () => {
           quantity: item.quantity || 1,
         })),
         destinationAddress: destAddr,
+        destinationCoords: destCoords,
         deliveryAddOns: savedAddOns,
         orderSubtotal: sellingBeforeCoupon,
       })
       .then(({ data }) => {
-        if (!cancelled && data?.success) setLogisticsEstimate(data.data);
+        if (!cancelled && data?.success) {
+          setLogisticsEstimate(data.data);
+          setCachedLogisticsEstimate(cart, address, data.data);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -804,13 +814,7 @@ const PaymentPage = () => {
                   </span>
                 </div>
                 {logisticsEstimate?.isDynamicPricingEnabled && (
-                  <div className="text-[11px] text-gray-500 flex justify-between">
-                    <span>
-                      {logisticsEstimate.totalWeightKg} kg
-                      {logisticsEstimate.totalVolumeCbm > 0 ? ` · ${logisticsEstimate.totalVolumeCbm} m³` : ""}
-                      {` · ${logisticsEstimate.distanceKm} km`}
-                    </span>
-                  </div>
+                  <ShippingBreakdownCard logisticsEstimate={logisticsEstimate} />
                 )}
 
                 <div className="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">

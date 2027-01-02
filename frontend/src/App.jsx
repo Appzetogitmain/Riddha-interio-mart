@@ -59,13 +59,14 @@ function App() {
   const isCheckoutPath = checkoutPaths.includes(location.pathname);
   const shouldHideHeader = isDashboardLayout || isCheckoutPath || (userSpecialPaths.includes(location.pathname) && isMobile) || isTrackOrderPath;
 
-  useEffect(() => {
-    // Show location popup on every fresh app open/session on user-facing pages
-    const popupShownThisSession = sessionStorage.getItem('locationPopupShown') === 'true';
-    if (!popupShownThisSession && !isDashboardLayout) {
-      setShowPincodeModal(true);
-    }
-  }, [isDashboardLayout]);
+  // Auto-open location popup temporarily disabled
+  // useEffect(() => {
+  //   // Show location popup on every fresh app open/session on user-facing pages
+  //   const popupShownThisSession = sessionStorage.getItem('locationPopupShown') === 'true';
+  //   if (!popupShownThisSession && !isDashboardLayout) {
+  //     setShowPincodeModal(true);
+  //   }
+  // }, [isDashboardLayout]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
